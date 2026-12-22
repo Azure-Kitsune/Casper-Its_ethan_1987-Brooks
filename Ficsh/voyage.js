@@ -329,7 +329,7 @@ function render(now,sorted){
  }
  ctx.restore()
  if((mode==="cast"||mode==="waiting"||lifting)&&world3D?.paint(now,null,y,f)){
-  if(lifting)liftFish(now,c+.28*f/1.68,y-.26*f/1.68)
+  if(lifting)liftFish(now,world3D.tip.x,world3D.tip.y)
  }else drawRod(now)
 }
 function drawRod(now){
@@ -480,7 +480,7 @@ function walk(now,dt){
  }
  finishLight(light)
  if(!rendered)drawRod(now)
- else if(lifting)liftFish(now,w/2+.28*f/1.68,horizon-.26*f/1.68)
+ else if(lifting)liftFish(now,world3D.tip.x,world3D.tip.y)
  const dx=45-p.x*90,dy=43.8-p.y*60
  const diff=Math.atan2(dx,-dy)-p.angle
  const angle=Math.atan2(Math.sin(diff),Math.cos(diff))
@@ -490,6 +490,8 @@ function walk(now,dt){
 }
 
 
+const landingHook=new Image()
+landingHook.src="../fish/hook.svg"
 // Draw the catch on the same line as the bobber, before showing its details.
 function liftFish(now,tipX,tipY){
  const {sheet,cols,rows,col,row,start}=lifting
@@ -500,7 +502,18 @@ function liftFish(now,tipX,tipY){
  const angle=1.05-.86*rise+.14*Math.sin(t*17)
  const x=w/2+Math.sin(t*6)*size*.06
  const y=water-h*.145*rise+Math.sin(t*10)*4
- line("#fff8de",1.5,tipX,tipY,x-.41*size*Math.cos(angle),y-.41*size*Math.sin(angle))
+ const mouthX=x-.46*size*Math.cos(angle),mouthY=y-.46*size*Math.sin(angle)
+ const tilt=Math.atan2(tipX-mouthX,mouthY-tipY)
+ const scale=Math.min(.32,size/930)
+ ctx.save()
+ ctx.translate(mouthX,mouthY)
+ ctx.rotate(tilt)
+ if(landingHook.naturalWidth){
+  ctx.filter=["none","sepia(1) hue-rotate(155deg) saturate(4)","sepia(1) saturate(4)"][s.hook]
+  ctx.drawImage(landingHook,-42*scale,-115*scale,80*scale,130*scale)
+ }
+ ctx.restore()
+ line("#fff8de",1.25,tipX,tipY,mouthX+22*scale*Math.cos(tilt)+115*scale*Math.sin(tilt),mouthY+22*scale*Math.sin(tilt)-115*scale*Math.cos(tilt))
  if(t<.75){
   ctx.save()
   ctx.globalAlpha=1-t/.75

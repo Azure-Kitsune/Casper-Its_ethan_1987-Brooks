@@ -473,24 +473,7 @@ const world3D=(()=>{
  }))
  water.rotation.x=-Math.PI/2;water.position.y=-.23
  land.add(water)
- const rod=new T.Group()
- camera.add(rod)
- const grip=[.32,-.43,-.42],tip=[.28,.26,-1.68]
- beam(rod,0x173148,grip,tip,.014)
- beam(rod,0xba8041,grip,[.31,-.28,-.69],.032)
- mesh(rod,tube,0xdeb562,.29,-.255,-.71,.065,.09,.065).rotation.z=Math.PI/2
- for(let i=1;i<6;i++){
-  const t=i/5
-  mesh(rod,sphere,0xffcf77,.32-.04*t,-.43+.69*t,-.42-1.26*t,.021,.021,.021)
- }
- const float=mesh(camera,sphere,0xff322a,0,0,0,.12,.18,.12)
- float.material.emissive.setHex(0xf5330e)
- const ripple=new T.Mesh(new T.RingGeometry(.92,1,40),new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide}))
- ripple.rotation.x=-Math.PI/2
- camera.add(ripple)
- mesh(float,sphere,0xffffff,0,-.42,0,1,.55,1)
- const line=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xfff8da}))
- camera.add(line)
+ const tackle=makeTackle(T,camera)
  function paint(now,p,horizon,f,light){
   if(light){
    sun.intensity=.3+light.daylight*2
@@ -518,35 +501,10 @@ const world3D=(()=>{
   camera.rotation.y=p?-p.angle:0
   camera.fov=2*Math.atan(h/(2*f))*180/Math.PI
   camera.setViewOffset(w,h,0,h/2-horizon,w,h)
-  rod.visible=!!lifting||mode==='cast'||mode==='waiting'
-  float.visible=line.visible=rod.visible&&!lifting
-  ripple.visible=false
-  if(rod.visible){
-   const u=Math.min(1,Math.max(0,(now-castTime)/690))
-   const shake=Math.max(0,1-(now-twitch)/400)*Math.sin(now/30)
-   rod.rotation.x=.52*Math.sin(u*Math.PI)+shake*.09+(mode==='cast' ? .055*Math.sin(now/70):0)
-   const depth=2+u*Math.max(16,(camera.position.y+.23)*f/(h*.49-horizon))
-   float.position.set((1-u)*.65,-camera.position.y-.23+Math.sin(u*Math.PI)*3.5+Math.sin(now*.006)*.06+shake*.14,-depth)
-   const size=Math.max(.12,depth*5/f)
-   float.scale.set(size,size*1.5,size)
-   if(float.visible&&u===1){
-    ripple.visible=true
-    const pulse=(now%1250)/1250
-    ripple.position.copy(float.position)
-    ripple.position.y+=.08
-    ripple.scale.setScalar(size*(1.6+pulse*5))
-    ripple.material.opacity=.85*(1-pulse)
-   }
-   const end=new T.Vector3(...tip).applyQuaternion(rod.quaternion)
-   const points=line.geometry.attributes.position
-   points.setXYZ(0,end.x,end.y,end.z)
-   points.setXYZ(1,float.position.x,float.position.y,float.position.z)
-   points.needsUpdate=true
-   line.frustumCulled=false
-  }
+  tackle.update(now,horizon,f,camera.position.y)
   renderer.render(scene,camera)
   ctx.drawImage(renderer.domElement,0,0,w,h)
   return true
  }
- return {paint,hasBackdrop:id=>!!horizonArt.get(id)}
+ return {paint,tip:tackle.tip,hasBackdrop:id=>!!horizonArt.get(id)}
 })()
