@@ -86,7 +86,7 @@ $("shake").onclick=()=>{
 }
 const keyName=e=>({ArrowUp:"w",ArrowDown:"s",ArrowLeft:"a",ArrowRight:"d"}[e.key]||e.key.toLowerCase())
 window.addEventListener("keydown",e=>{
- if(panel.hidden||$("store").open||mode==="dive")return
+ if(panel.hidden||document.querySelector("dialog[open]")||mode==="dive")return
  const k=keyName(e)
  if(!ocean.hidden&&["w","a","s","d"].includes(k)){e.preventDefault();keys.add(k);return}
  if(!["q","e","z"," ","f","b","escape"].includes(k))return

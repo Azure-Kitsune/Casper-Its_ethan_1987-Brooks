@@ -28,3 +28,7 @@ function watersForIslands(){
  }
  return pools
 }
+
+const offshore=[[],[3,3],[4,4],[4,5,5]]
+const waters=[[0,1,0,1,2,3],[2,3,3,0,1,4],[1,1,0,4,4,5]]
+const ports=["Pine Island","Sunset Cay","Frost Isle"]

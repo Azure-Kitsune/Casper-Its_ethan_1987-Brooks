@@ -82,6 +82,7 @@ body:not(.aboard) #helm,.casting #helm{display:none}
 <button id="action" class="gold">Cast line</button>
 <small id="bag"></small>
 <button id="sell"></button>
+<button id="collectionButton">Fish collection</button>
 <small>Island shop</small>
 <div class="row"><button id="shop">Tackle &amp; boats</button><button id="scuba"></button></div>
 <small id="save"></small>
@@ -92,6 +93,8 @@ body:not(.aboard) #helm,.casting #helm{display:none}
 <select id="category" aria-label="Shop category"><option value="level">Fishing rods</option><option value="bait">Bait &amp; lures</option><option value="boat">Boatyard</option></select>
 <div id="items"></div>
 </dialog>
+<link rel="stylesheet" href="../collection.css">
+<script src="../collection.js"></script>
 <script src="fish.js"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
@@ -116,10 +119,9 @@ const catalog={
   ["Cabin cruiser",350,"30 ft • Twin engines • Find Moonfin in deep water at every island"]
  ]
 }
-const offshore=[[],[3,3],[4,4],[4,5,5]]
-const waters=[[0,1,0,1,2,3],[2,3,3,0,1,4],[1,1,0,4,4,5]]
 let s={cash:0,level:0,gear:false,bag:[],place:0},mode="",frame,timer,x,left,width
 try{Object.assign(s,JSON.parse(localStorage.ficsh1||"{}"))}catch{}
+const islandBook=collection("islands",s.bag)
 s.owned ??= {level:Array.from({length:s.level+1},(_,i)=>i),boat:[0]}
 s.boat ??= 0
 s.bait ??= 0
@@ -206,7 +208,7 @@ function change(m,t){
  cancelAnimationFrame(frame);clearInterval(timer);mode=m;say(t)
  document.body.classList.toggle("hooked",m==="cast");document.body.classList.toggle("casting",m==="cast"||m==="waiting");$("action").disabled=m==="waiting";$("shake").hidden=m!=="cast"&&m!=="waiting";$("track").hidden=m!=="cast";$("dive").hidden=m!=="dive"
  $("action").textContent=m==="waiting"?"Waiting for a bite…":m==="cast"?"E · Reel in":m==="dive"?"Surface":"Z · Cast line"
- for(const id of ["sell","island","shop","scuba"])$(id).disabled=!!m
+ for(const id of ["sell","island","shop","scuba","collectionButton"])$(id).disabled=!!m
  draw()
 }
 function play(on){
@@ -214,7 +216,6 @@ function play(on){
  change("","Z casts your line. Q shakes the bait. E reels in after a bite.")
  if(!on)$("sky").style.filter="none"
 }
-const ports=["Pine Island","Sunset Cay","Frost Isle"]
 $("menu").onclick=()=>play(false)
 
 $("action").onclick=()=>{
@@ -224,7 +225,7 @@ $("action").onclick=()=>{
   if(s.bait && --s.stock[s.bait]===0)s.bait=0
   if(x<left||x>left+width)return change("","It got away! Try again when the bar is in green.")
 
-  s.bag.push(i);change("","Caught "+fish[i].name+"! "+fish[i].rarity+" • "+fish[i].value+" coins");showCatch(i)
+  islandBook.unlock(fish[i].name);s.bag.push(i);change("","Caught "+fish[i].name+"! "+fish[i].rarity+" • "+fish[i].value+" coins");showCatch(i)
   return
  }
  shakes=0

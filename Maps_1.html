@@ -17,7 +17,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 .card{text-align:left;transition:.16s}
 .card:hover,.card:focus-visible{transform:translateY(-4px);border-color:#ffcb69}
 img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
-footer{padding:16px}
+footer{padding:16px;flex-direction:column;text-align:center}
+.card b{display:grid;place-items:center;width:84px;height:48px;padding:0;border-radius:14px}
 strong{display:block;font-size:19px}
 span,p{color:#afced6;font-size:14px}
 b,#cast{background:#ffcb69;color:#112635;border-radius:10px;padding:8px 12px;font-weight:900;border:none}
@@ -61,6 +62,7 @@ h2{margin-bottom:0}
 </style>
 <main>
 <header><div><small>FISHING ATLAS</small><h1>Choose a map</h1></div><output id="count">0 caught</output></header>
+<button id="collectionButton">Fish collection</button>
 <section aria-label="Fishing maps"></section>
 </main>
 <dialog aria-labelledby="place">
@@ -76,19 +78,10 @@ h2{margin-bottom:0}
 <p id="status" aria-live="polite"></p>
 <button id="cast">Cast line</button>
 </dialog>
+<link rel="stylesheet" href="collection.css">
+<script src="collection.js"></script>
 <script>
-const maps = [
- ['Pirate Village','Saltwater harbor',['Mackerel','Red snapper','Goldfin tuna']],
- ['Deserted Island','Tropical shallows',['Clownfish','Parrotfish','Reef shark']],
- ['Sahra Desert','Hidden oasis',['Tilapia','Catfish','Sand perch']],
- ['Volcanic Islands','Lava coast',['Rockfish','Fire eel','Ember marlin']],
- ['Glacier Bay','Arctic fjord',['Arctic char','Cod','Icefin salmon']],
- ['Moonlit Marsh','Quiet wetlands',['Bass','Pike','Moon carp']],
- ['Cursed Ship','Phantom waters',['Ghost eel','Skullfin','Spectral shark']],
- ['Abandoned Store','Flooded aisles',['Shelf perch','Rusty carp','Shopping cart catfish']],
- ['Candy Land','Bubblegum lagoon',['Gummy guppy','Licorice eel','Sugarplum ray']],
- ['Waterbottle Explosion','Soda springs',['Bubble bass','Fizzfin','Rocket tuna']]
-]
+const atlasBook=collection("atlas")
 const $=s=>document.querySelector(s)
 const lake=$('#lake'),picture=$('#catch')
 for(let j=0;j<24;j++){
@@ -113,7 +106,7 @@ maps.forEach(([name,water,fish])=>{
  const scene="maps/"+name.toLowerCase().replaceAll(" ","-")+".jpg"
  const card=document.createElement('button')
  card.className='card'
- card.innerHTML='<img alt=""><footer><div><strong>'+name+'</strong><span>'+water+'</span></div><b aria-hidden="true">→</b></footer>'
+ card.innerHTML='<img alt=""><footer><div><strong>'+name+'</strong><span>'+water+'</span></div><b aria-hidden="true"><svg width="38" height="32" viewBox="0 0 38 32" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16H34M22 4L34 16 22 28"/></svg></b></footer>'
  card.firstChild.src=scene
  card.onclick=()=>{
   current=fish
@@ -140,6 +133,7 @@ cast.onclick=()=>{
  if(bite){
   const caught=current[Math.floor(Math.random()*current.length)]
   reset('You caught '+(/^[aeiou]/i.test(caught)?'an ':'a ')+caught+'!')
+  atlasBook.unlock(caught)
   showCatch(caught)
   $('#count').textContent=++total+' caught'
   return
