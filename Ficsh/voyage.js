@@ -149,7 +149,10 @@ function sail(now){
  b.turn=stopped?0:keys.has("d")-keys.has("a")
  b.bank+=(b.turn-b.bank)*(1-Math.exp(-5*dt))
  b.a+=b.turn*dt*1.5
- const speed=stopped?0:(keys.has("w")-.6*keys.has("s"))*(38+10*s.boat)
+ const throttle=keys.has("w")||keys.has("s")
+  ?keys.has("w")-.6*keys.has("s")
+  :trolling?0.35:0
+ const speed=stopped?0:throttle*(38+10*s.boat)
  b.v+=(speed-b.v)*(1-Math.exp(-dt*4))
  if(stopped)b.v=0
  b.x+=Math.cos(b.a)*b.v*dt;b.y+=Math.sin(b.a)*b.v*dt

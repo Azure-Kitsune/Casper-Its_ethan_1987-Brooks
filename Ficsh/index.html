@@ -357,7 +357,7 @@ $("action").onclick=()=>{
   return
  }
  shakes=0
- change("waiting",trolling?"Trolling • Drive with WASD or arrows. Q shakes the bait.":"Line cast. Press Q to shake the bait or wait for a bite.")
+ change("waiting",trolling?"Trolling • Cruising forward. A/D steer, W speeds up, S reverses.":"Line cast. Press Q to shake the bait or wait for a bite.")
  castTime=performance.now()
  timer=setTimeout(hookFish,2400+Math.random()*1400)
 }
@@ -399,7 +399,7 @@ $("scuba").onclick=()=>{
 <script src="three.min.js"></script>
 <script src="tackle.js"></script>
 <script src="island3d.js?v=152"></script>
-<script src="voyage.js?v=165"></script>
+<script src="voyage.js?v=166"></script>
 <script>
 const picker=$("picker")
 function chooseMap(){
