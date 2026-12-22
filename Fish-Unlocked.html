@@ -55,7 +55,6 @@
 </nav>
 <main id="gallery" class="fishBook" aria-label="Fish collection">
 <div class="bookTop"><div><span id="heading">Fish collection</span><div class="progress" aria-live="polite"></div></div>
- <button id="unlockAll" hidden>Unlock all fish</button>
  <button class="missing" aria-pressed="false">Missing only</button>
  <select id="sort" aria-label="Sort fish">
   <option value="recent">Sort · New first</option>
@@ -142,27 +141,10 @@ if(params.get('missing')==='1'){
  filter.setAttribute('aria-pressed','true')
  sort.value='rare'
 }
-const unlockAll=document.getElementById('unlockAll')
-unlockAll.onclick=()=>{
- try{
-  for(const key of ['islands','atlas']){
-   const storageKey='ficsh.collection.'+key
-   const names=new Set(JSON.parse(localStorage.getItem(storageKey)||'[]'))
-   for(const item of entries)if(item.group===key)names.add(item.name)
-   localStorage.setItem(storageKey,JSON.stringify([...names]))
-   owned[key]=names
-  }
-  filter.setAttribute('aria-pressed','false')
- }catch{
-  document.getElementById('oddsNote').textContent='Could not save all unlocks. Check browser storage and try again.'
- }
- render()
-}
 sort.onchange=render
  function render(){
   const missing=filter.getAttribute('aria-pressed')==='true'
   const count=entries.filter(isCaught).length
-  unlockAll.hidden=group!=="all"||count===entries.length
   book.querySelector('.progress').textContent=count+' of '+entries.length+' caught · '+(entries.length-count)+' missing'
   grid.replaceChildren()
   const visible=entries.filter(item=>!missing||!isCaught(item))

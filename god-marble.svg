@@ -10,7 +10,6 @@
   </filter>
   <path id="veins" d="M-20 65L30 37 42 16 85 -20M62 104L81 65 119 45 132 17 169 -15M138 99L162 48 201 29 232 -17M214 104L262 62 276 34 344 3"/>
  </defs>
- <rect width="320" height="80" fill="#fff"/>
  <g filter="url(#stone)" fill="none" stroke="url(#gold)">
   <use href="#veins" stroke="#dcd7ce" stroke-width="14" opacity=".48"/>
   <use href="#veins" stroke-width="4"/>

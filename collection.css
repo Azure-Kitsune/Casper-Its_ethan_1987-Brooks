@@ -47,8 +47,7 @@ dialog.collectionWindow{width:min(960px,96vw);height:90dvh;padding:0;background:
 .fishTile:nth-child(3n+1){--vein-position:12% 25%}
 .fishTile:nth-child(3n+2){--vein-position:83% 70%}
 .fishTile .rarity,.catchText,#landing #caughtName,#landing #caughtInfo,.fishTile .speciesName{
- background:var(--tone) url("god-marble.svg") var(--vein-position) / 320px 80px;
- background-blend-mode:multiply;
+ background:var(--tone) url("god-marble.svg?v=163") var(--vein-position) / 320px 80px;
  font-weight:900;
 }
 .catchText,#landing #caughtName,#landing #caughtInfo,.fishTile .speciesName{
