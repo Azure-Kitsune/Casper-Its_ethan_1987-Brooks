@@ -47,11 +47,12 @@ article small{margin:5px 0;font-weight:400}
 article button{font-size:14px;min-width:100px}
 button:disabled{opacity:.6;cursor:default}
 .aboard section{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:8px;width:min(96%,470px);padding:10px 14px}
-.aboard section>:not(#message,#track,#action,#shake,#helm){display:none}
+.aboard section>:not(#message,#track,#action,#shake,#stopFishing,#helm){display:none}
 .aboard p{min-height:0;margin:0 0 6px;font-size:14px;text-align:center}
 .aboard button{padding:8px;font-size:14px;touch-action:none;user-select:none}
 .aboard.casting #action{width:55%}
 #shake{width:42%}
+#stopFishing{width:100%;margin-top:12px;background:#512738;color:#ffd8d5;border-color:#b75c68}
 #helm{display:flex;gap:5px;margin-bottom:7px}
 #helm button{flex:1}
 body:not(.aboard) #helm,.casting #helm{display:none}
@@ -89,6 +90,7 @@ body:not(.aboard) #helm,.casting #helm{display:none}
 <div id="helm"><button data-key="a">A ↶</button><button data-key="w">W ▲</button><button data-key="s">S ▼</button><button data-key="d">D ↷</button><button id="services" hidden>Shop</button><button id="port">F · Exit</button></div>
 <button id="shake" hidden>Q · Shake</button>
 <button id="action" class="gold">Cast line</button>
+<button id="stopFishing" hidden>Stop fishing</button>
 <small id="bag"></small>
 <button id="sell"></button>
 <button id="collectionButton">Fish collection</button>
@@ -284,6 +286,7 @@ function change(m,t){
  $("landing").hidden=true
  cancelAnimationFrame(frame);clearInterval(timer);mode=m;say(t)
  document.body.classList.toggle("hooked",m==="cast");document.body.classList.toggle("casting",m==="cast"||m==="waiting");$("action").disabled=m==="waiting";$("shake").hidden=m!=="cast"&&m!=="waiting";$("track").hidden=m!=="cast";$("dive").hidden=m!=="dive"
+ $("stopFishing").hidden=m!=="cast"&&m!=="waiting"
  $("action").textContent=m==="waiting"?"Waiting for a bite…":m==="cast"?"E · Reel in":m==="dive"?"Surface":"Z · Cast line"
  for(const id of ["sell","island","shop","scuba","collectionButton"])$(id).disabled=!!m
  draw()
@@ -296,6 +299,11 @@ function play(on){
 }
 $("menu").onclick=()=>play(false)
 
+$("stopFishing").onclick=()=>{
+ if(mode!=="waiting"&&mode!=="cast")return
+ change("","Line pulled in. Ready to cast again.")
+ $("action").focus()
+}
 $("action").onclick=()=>{
  if(mode==="dive")return change("","Back on the dock.")
  if(mode==="cast"){

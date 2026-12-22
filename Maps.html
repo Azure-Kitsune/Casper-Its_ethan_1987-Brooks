@@ -26,6 +26,7 @@ dialog{color:inherit;width:min(94vw,900px,112vh);text-align:center;overflow:auto
 dialog::backdrop{background:#02101de0}
 #close{position:absolute;right:10px;top:10px;background:#071925;border:none;border-radius:50%;width:36px;height:36px;font-size:24px}
 #cast{margin:0 0 24px;min-width:160px;padding:14px}
+#stopFishing{background:#512738;color:#ffd8d5;border:1px solid #b75c68;border-radius:10px;padding:13px;margin:0 6px 24px}
 #cast:disabled{background:#a6c6cb;cursor:wait}
 h2{margin-bottom:0}
 #status{color:#72eed3;font-weight:bold}
@@ -84,6 +85,7 @@ h2{margin-bottom:0}
 <p id="fish"></p>
 <p id="status" aria-live="polite"></p>
 <button id="cast">Cast line</button>
+<button id="stopFishing" hidden>Stop fishing</button>
 </dialog>
 <link rel="stylesheet" href="collection.css">
 <script src="collection.js"></script>
@@ -200,7 +202,13 @@ destinations.forEach(([name,water,fish],id)=>{
  }
  $('section').append(card)
 })
+const stopFishing=$('#stopFishing')
+stopFishing.onclick=()=>{
+ reset('Line pulled in. Ready to cast again.')
+ cast.focus()
+}
 function reset(message){
+ stopFishing.hidden=true
  clearTimeout(timer)
  lake.className=''
  bite=false
@@ -219,6 +227,7 @@ cast.onclick=()=>{
   $('#count').textContent=++total+' caught'
   return
  }
+ stopFishing.hidden=false
  lake.className='waiting'
  cast.disabled=true
  cast.textContent='Waiting…'

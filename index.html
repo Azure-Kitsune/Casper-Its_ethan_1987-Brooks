@@ -34,6 +34,7 @@
   <dialog id="settings" aria-labelledby="settingsTitle">
     <header><strong id="settingsTitle">Settings</strong><button id="resume" aria-label="Close settings">×</button></header>
     <button id="equipment">Boats &amp; hooks</button>
+    <button id="missingHere">Missing fish here</button>
     <button id="localFish">5 new fish here</button>
     <button id="showFish">Fish collection · 149</button>
     <button id="leave">Leave game</button>
@@ -73,26 +74,29 @@
     const collection = document.querySelector('#collection')
     const region = collection.querySelector('select')
     const gallery = collection.querySelector('iframe')
+    let missingOnly=false
     function loadCollection() {
       game.contentWindow.postMessage({type:'fish-guide'}, '*')
     }
     window.addEventListener('message',event=>{
       if(event.source!==game.contentWindow || event.data?.type!=='fish-guide' || !collection.open)return
       const {place,boat,hook,bait}=event.data
-      const params=new URLSearchParams({group:region.value,place,boat,hook,bait,v:149})
+      const params=new URLSearchParams({group:region.value,place,boat,hook,bait,missing:Number(missingOnly),v:150})
       gallery.src='Fish-Unlocked.html?'+params
     })
+    document.querySelector('#missingHere').onclick = () => openCollection('local',true)
     document.querySelector('#localFish').onclick = () => openCollection('here')
     document.querySelector('#openCollection').onclick = () => openCollection('all')
     document.querySelector('#showFish').onclick = () => openCollection('all')
-    function openCollection(view) {
+    function openCollection(view,missing=false) {
+      missingOnly=missing
       region.value=view
       settings.close()
       collection.showModal()
       loadCollection()
     }
     game.addEventListener("load",()=>{if(collection.open)loadCollection()})
-    region.onchange = loadCollection
+    region.onchange = () => { missingOnly=false; loadCollection() }
     collection.onclose = () => { if (!collection.open) gallery.removeAttribute('src') }
     for (const dialog of [settings, collection]) {
       dialog.addEventListener('close', () => {

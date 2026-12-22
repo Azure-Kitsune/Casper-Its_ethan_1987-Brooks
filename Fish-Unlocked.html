@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fish collection</title>
 <style>
-.fishBook button{
+.fishBook button,.fishBook select{
  font:700 14px system-ui;color:#b6fff0;background:#103c48;border:1px solid #42918f;
  border-radius:12px;padding:10px 14px;cursor:pointer
 }
@@ -14,7 +14,7 @@
  background:#091e30;font:600 16px system-ui;text-align:center;border:1px solid #386172;border-radius:28px;overflow:clip
 }
 .fishBook::backdrop{background:#010b17d9}
-.bookTop{border-radius:27px 27px 0 0;display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:1;background:#102e40;padding:16px;text-align:left;font-size:21px}
+.bookTop{flex-wrap:wrap;border-radius:27px 27px 0 0;display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:1;background:#102e40;padding:16px;text-align:left;font-size:21px}
 .progress{color:#8edae1;font-size:13px;font-weight:500;margin-top:4px}
 .fishBook .missing{margin-left:auto}
 .fishGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:14px;padding:18px}
@@ -56,8 +56,13 @@
 <a style="color:#79e5dc" href="?islands">Ficsh islands</a>
 </nav>
 <main id="gallery" class="fishBook" aria-label="Fish collection">
-<div class="bookTop"><div>Fish collection<div class="progress" aria-live="polite"></div></div>
- <button class="missing" aria-pressed="false">Missing only</button></div>
+<div class="bookTop"><div><span id="heading">Fish collection</span><div class="progress" aria-live="polite"></div></div>
+ <button class="missing" aria-pressed="false">Missing only</button>
+ <select id="sort" aria-label="Sort fish">
+  <option value="recent">Sort · New first</option>
+  <option value="rare">Sort · Rarest first</option>
+  <option value="name">Sort · Name A–Z</option>
+ </select></div>
  <div id="oddsNote"></div>
  <div class="fishGrid"></div>
 </main>
@@ -93,7 +98,7 @@ function islandEntries(){
    return count?ports[j]+' · '+(100*count/pool.length).toFixed(2)+'%':null
   }).filter(Boolean)
   const regions=ports.filter((_,j)=>pools[j].includes(i))
-  const info=odds.join("\n")||'Requires an upgraded boat'
+  const info=local?odds.find(line=>line.startsWith(locationName+' · ')):odds.join("\n")||'Requires an upgraded boat'
   const item={name,rarity,info,regions,recent,group:'islands'}
   if(image)return {...item,image:image.src}
   const last=i>=32,cols=last?3:2,rows=last?3:4,cell=last?i-32:i%8
@@ -124,14 +129,25 @@ try{
 const isCaught=item=>owned[item.group].has(item.name)
 const book=document.getElementById('gallery')
 const filter=book.querySelector('.missing'),grid=book.querySelector('.fishGrid')
+const sort=document.getElementById('sort')
+const tiers=['Common','Uncommon','Rare','Legendary']
+const byName=(a,b)=>a.name.localeCompare(b.name)
+if(local)document.getElementById('heading').textContent=locationName
+if(params.get('missing')==='1'){
+ filter.setAttribute('aria-pressed','true')
+ sort.value='rare'
+}
+sort.onchange=render
  function render(){
   const missing=filter.getAttribute('aria-pressed')==='true'
   const count=entries.filter(isCaught).length
   book.querySelector('.progress').textContent=count+' of '+entries.length+' caught · '+(entries.length-count)+' missing'
   grid.replaceChildren()
-  for(const item of entries){
+  const visible=entries.filter(item=>!missing||!isCaught(item))
+  if(sort.value==='rare')visible.sort((a,b)=>tiers.indexOf(b.rarity)-tiers.indexOf(a.rarity)||byName(a,b))
+  if(sort.value==='name')visible.sort(byName)
+  for(const item of visible){
    const unlocked=isCaught(item)
-   if(missing&&unlocked)continue
    const card=document.createElement('div')
    card.className='fishTile'
    card.innerHTML='<div class="portrait"><div class="species"></div></div><div class="speciesName"></div><div class="region"></div><div class="rarity"></div>'
@@ -155,7 +171,7 @@ const filter=book.querySelector('.missing'),grid=book.querySelector('.fishGrid')
    badge.textContent=item.rarity+(item.chance?' · '+item.chance+'%':'')
    grid.append(card)
   }
-  if(!grid.children.length)grid.textContent='You caught every fish!'
+  if(!grid.children.length)grid.textContent=local?'You caught every fish in '+locationName+'!':'You caught every fish!'
  }
  filter.onclick=()=>{
   filter.setAttribute('aria-pressed',String(filter.getAttribute('aria-pressed')!=='true'))
