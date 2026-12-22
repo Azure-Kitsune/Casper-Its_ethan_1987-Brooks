@@ -133,23 +133,78 @@ function line(color,size,...points){
  for(let i=0;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1])
  ctx.stroke()
 }
-// The sky occupies 38% of sea.png. Anchor its waterline to the camera horizon.
-function drawSea(left,width,horizon){
- const height=h*1.1
- ctx.drawImage(sea,left,horizon-height*.38,width,height)
+// Eight real minutes per day, starting just before sunrise.
+let dayStart
+function drawSea(now,horizon,heading){
+ if(dayStart===undefined)dayStart=now
+ const hours=(5.5+(now-dayStart)/20000)%24
+ const phase=(hours-6)*Math.PI/12
+ const altitude=Math.sin(phase)
+ const clamp=x=>Math.max(0,Math.min(1,x))
+ const daylight=clamp((altitude+.18)*2.7)
+ const twilight=clamp(1-Math.abs(altitude)*3.5)
+ function color(night,day,dusk){
+  const rgb=day.map((v,i)=>Math.round((night[i]+(v-night[i])*daylight)*(1-twilight)+dusk[i]*twilight))
+  return 'rgb('+rgb.join(',')+')'
+ }
+ const sky=ctx.createLinearGradient(0,0,0,horizon)
+ sky.addColorStop(0,color([5,12,38],[26,120,202],[58,49,115]))
+ sky.addColorStop(.72,color([19,37,77],[125,203,245],[242,126,103]))
+ sky.addColorStop(1,color([41,65,99],[217,240,255],[255,201,103]))
+ ctx.fillStyle=sky
+ ctx.fillRect(0,0,w,horizon+1)
+ const drift=Math.sin(heading)
+ ctx.save()
+ if(sea.naturalWidth){
+  // Sample only the left side to exclude the photograph's fixed sun and reflection.
+  const sw=sea.naturalWidth,sh=sea.naturalHeight
+  const left=-w*.12*(1+drift)
+  ctx.globalAlpha=.16+.24*twilight
+  ctx.drawImage(sea,0,0,sw*.64,sh*.37,left,0,w*1.25,horizon)
+  ctx.globalAlpha=1
+  ctx.drawImage(sea,0,sh*.39,sw*.64,sh*.61,left,horizon,w*1.25,h-horizon)
+ }
+ ctx.globalAlpha=.32+.5*(1-daylight)
+ ctx.fillStyle=color([4,16,45],[0,128,162],[133,64,53])
+ ctx.fillRect(0,horizon,w,h-horizon)
+ ctx.beginPath();ctx.rect(0,0,w,horizon);ctx.clip()
+ ctx.globalAlpha=(1-daylight)*(1-twilight)
+ if(ctx.globalAlpha>0){
+  for(let i=0;i<110;i++)oval((i*137.47-drift*90+w)%w,(i*73.3)%(horizon*.93),1,1,'#e7f6ff')
+ }
+ const moon=altitude<-.14
+ const visibility=moon?clamp((-altitude-.14)*8):clamp((altitude+.14)*12)
+ const x=w*(.5-.37*Math.cos(phase)*(moon?-1:1)-.07*drift)
+ const y=horizon*(1-.78*(moon?-altitude:altitude))
+ const r=Math.max(7,Math.min(w,h)*.026)
+ const light=moon?'#d7ebff':'#fff5bc'
+ const glow=ctx.createRadialGradient(x,y,r,x,y,r*7)
+ glow.addColorStop(0,moon?'#abdcff88':'#ffdf89ef')
+ glow.addColorStop(1,moon?'#abdcff00':'#ffdf8900')
+ ctx.globalAlpha=visibility
+ ctx.fillStyle=glow;ctx.fillRect(x-7*r,y-7*r,14*r,14*r)
+ oval(x,y,r,r,light)
+ ctx.restore()
+ ctx.save()
+ ctx.fillStyle=light
+ for(let i=0;i<110;i++){
+  const depth=i/110
+  const width=r*(.3+depth*2.8)
+  ctx.globalAlpha=(1-depth)*(.27+.2*Math.sin(i*51+now*.003))*visibility*(moon?1:clamp(1+altitude*10))
+  ctx.fillRect(x+width*(Math.sin(i*37+now*.001)-.5),horizon+depth*depth*(h-horizon),width,1+depth)
+ }
+ ctx.restore()
+ return {hours,shade:(1-daylight)*.46}
+}
+function finishLight(light){
+ ctx.fillStyle='rgba(2,10,38,'+light.shade+')'
+ ctx.fillRect(0,0,w,h)
+ const minutes=Math.floor(light.hours*60)
+ label(String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'),w-48,82,14)
 }
 function render(now,sorted){
  const t=now/1000,b=boat,c=w/2,y=.35*h+3*Math.sin(t*2),f=Math.min(w*.78,h)
- if(sea.naturalWidth){
-  const offset=.09*w*(1+Math.sin(b.a))
-  drawSea(-offset,1.2*w,y)
- }else{
- const sky=ctx.createLinearGradient(0,0,0,h)
- ;["#07133d","#644b89","#ffae87","#328fa2","#064766","#04223f"].forEach((v,i)=>sky.addColorStop([0,.25,.35,.351,.58,1][i],v))
- ctx.fillStyle=sky;ctx.fillRect(0,0,w,h)
- for(let i=1;i<120;i++)oval((i*133.37-b.a*80%w+w)%w,(i*71.7)%(h*.27),1,1,"#ffffffbb")
- oval(w*.76,h*.17,21,21,"#fff2ca")
- }
+ const light=drawSea(now,y,b.a)
  const cos=Math.cos(b.a),sin=Math.sin(b.a)
  // Project wave crests from fixed points on the water into the helm view.
  for(let i=0;i<700;i++){
@@ -187,6 +242,7 @@ function render(now,sorted){
    label(arrow+" "+ports[p.i]+" · "+Math.round(d)+" m"+(near!=null?" · F Exit":""),c,28,16)
   }
  }
+ finishLight(light)
  // Compass showing all three bearings, including islands behind the helm.
  oval(53,86,42,42,"#041932cc")
  for(const p of islands){
@@ -296,7 +352,7 @@ function walk(now,dt){
  const eye=1.68+.045*Math.sin(p.steps)+(Math.abs(p.x-.5)<.016?pierHeight(p.y*60):0)
  const horizon=Math.round(h*.39),f=Math.min(w*.77,h*.94)
  ctx.fillStyle="#408ba0";ctx.fillRect(0,0,w,h)
- if(sea.naturalWidth)drawSea(-w*.12*(1+sin),w*1.25,horizon)
+ const light=drawSea(now,horizon,p.angle)
  // Rotate the aerial terrain around the walker, then project each
  // horizontal strip at its distance below the eye-level horizon.
  if(beach.naturalWidth){
@@ -335,6 +391,7 @@ function walk(now,dt){
   const dx=45+u-p.x*90,dy=v-p.y*60
   return [dx*cos+dy*sin,dx*sin-dy*cos]
  })
+ finishLight(light)
  drawRod(now)
  const dx=45-p.x*90,dy=43.8-p.y*60
  const diff=Math.atan2(dx,-dy)-p.angle

@@ -155,11 +155,7 @@ $("shop").onclick=()=>{shop();$("store").showModal()}
 $("close").onclick=()=>$("store").close()
 $("category").onchange=shop
 function catchFish(){
- const pool=grounds[s.place].concat(...Array(5).fill(waters[s.place]),...Array(9).fill(offshore[s.boat]))
- const weighted=pool.flatMap(i=>{
-  const match=[false,i<=1,fish[i].rarity!=="Common",["Rare","Legendary"].includes(fish[i].rarity)][s.bait]
-  return Array(match?catalog.bait[s.bait][3]:1).fill(i)
- })
+ const weighted=catchPool(s.place,s.boat,s.bait)
  return weighted[Math.floor(Math.random()*weighted.length)]
 }
 function draw(){

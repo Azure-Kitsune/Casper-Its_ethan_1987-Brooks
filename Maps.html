@@ -170,7 +170,7 @@ dialog.onclose=()=>clearTimeout(timer)
 $('#close').onclick=()=>dialog.close()
 cast.onclick=()=>{
  if(bite){
-  const caught=current[Math.floor(Math.random()*current.length)]
+  const caught=rollAtlas(current)
   reset('You caught '+(/^[aeiou]/i.test(caught)?'an ':'a ')+caught+'!')
   atlasBook.unlock(caught)
   showCatch(caught)

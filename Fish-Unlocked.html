@@ -18,7 +18,7 @@
 .progress{color:#8edae1;font-size:13px;font-weight:500;margin-top:4px}
 .fishBook .missing{margin-left:auto}
 .fishGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:14px;padding:18px}
-.fishTile{border-radius:24px;overflow:hidden;background:#102f42;border:1px solid #265369;padding-bottom:14px}
+.fishTile{display:flex;flex-direction:column;border-radius:24px;overflow:hidden;background:#102f42;border:1px solid #265369;padding-bottom:0}
 .portrait{margin:7px 7px 0;border-radius:17px;overflow:hidden;display:grid;place-items:center;height:144px;background:radial-gradient(ellipse at top,#286478,#07192b)}
 .species{border-radius:14px;width:min(92%,210px);max-height:140px;background-repeat:no-repeat}
 .species.square{width:min(92%,138px)}
@@ -29,6 +29,13 @@
  filter:drop-shadow(0 3px 0 #556578) drop-shadow(0 0 12px #a0c9ed42)
 }
 .speciesName{padding:12px 6px 4px;font-weight:800}
+ .rarity{margin-top:auto;padding:9px 0;color:var(--tone);border-bottom:5px solid var(--tone);font-size:14px;font-weight:800}
+.Common{--tone:#68efa4}
+.Uncommon{--tone:#67caff}
+.Rare{--tone:#cf9aff}
+.Legendary{--tone:#ffcf59}
+.odds{white-space:pre-line;font-size:12px;color:#c2dce6;line-height:1.6;padding:6px}
+#oddsNote{padding:12px 10px 0;font-size:13px;color:#b0dbe6}
 .region{font-size:13px;font-weight:500;color:#94ded8;padding:0 8px}
 @media(max-width:480px){
  .fishGrid{grid-template-columns:1fr 1fr;gap:8px;padding:8px}
@@ -47,6 +54,7 @@
 <main id="gallery" class="fishBook" aria-label="Fish collection">
 <div class="bookTop"><div>Fish collection<div class="progress" aria-live="polite"></div></div>
  <button class="missing" aria-pressed="false">Missing only</button></div>
+ <div id="oddsNote"></div>
  <div class="fishGrid"></div>
 </main>
 <script src="Ficsh/fish.js"></script>
@@ -54,17 +62,21 @@
 <script>
 function atlasEntries(){
  return maps.flatMap(([region,water,names])=>names.map(name=>({
-  name,info:region+' · '+water,
+  name,...atlasOdds.get(name),info:region+' · '+water,
   image:'fish/'+name.toLowerCase().replaceAll(' ','-')+'.png'
  })))
 }
 
 function islandEntries(){
  const base=new URL('.',document.querySelector('script[src$="fish.js"]').src)
+ const pools=ports.map((_,place)=>catchPool(place))
  return fish.map(({name,rarity},i)=>{
-  const places=ports.filter((_,j)=>grounds[j].includes(i)||waters[j].includes(i)||offshore.some(pool=>pool.includes(i)))
+  const odds=pools.map((pool,j)=>{
+   const count=pool.filter(id=>id===i).length
+   return count?ports[j]+' · '+(100*count/pool.length).toFixed(2)+'%':null
+  }).filter(Boolean)
   const last=i>=32,cols=last?3:2,rows=last?3:4,cell=last?i-32:i%8
-  return {name,info:rarity+' · '+(places.length===ports.length?'All islands':places.join(', ')),
+  return {name,rarity,info:odds.join('\n')||'Requires an upgraded boat',
    image:new URL('catch'+(last?4:Math.floor(i/8))+'.png',base).href,
    size:cols*100+'% '+rows*100+'%',
    position:(cell%cols)*100/(cols-1)+'% '+Math.floor(cell/cols)*100/(rows-1)+'%',
@@ -75,6 +87,9 @@ function islandEntries(){
 const params=new URLSearchParams(location.search)
 const group=params.get('group')==='islands'||params.has('islands')?'islands':'atlas'
 const entries=group==='atlas'?atlasEntries():islandEntries()
+document.getElementById('oddsNote').textContent=group==='atlas'
+ ? 'Chance per successful catch in the listed region'
+ : 'Chance per successful catch by island with the starter dinghy and silver spoon. Boats and bait can change these odds.'
 const owned=new Set()
 if(window.parent!==window)document.querySelector('nav').hidden=true
 try{
@@ -96,7 +111,7 @@ const filter=book.querySelector('.missing'),grid=book.querySelector('.fishGrid')
    if(missing&&unlocked)continue
    const card=document.createElement('div')
    card.className='fishTile'
-   card.innerHTML='<div class="portrait"><div class="species"></div></div><div class="speciesName"></div><div class="region"></div>'
+   card.innerHTML='<div class="portrait"><div class="species"></div></div><div class="speciesName"></div><div class="region"></div><div class="rarity"></div>'
    const art=card.querySelector('.species')
    art.setAttribute('role','img')
    art.setAttribute('aria-label',unlocked?'Caught':'Missing')
@@ -110,6 +125,10 @@ const filter=book.querySelector('.missing'),grid=book.querySelector('.fishGrid')
    }
    card.querySelector('.speciesName').textContent=item.name
    card.querySelector('.region').textContent=item.info
+   if(group==='islands')card.querySelector('.region').classList.add('odds')
+   const badge=card.querySelector('.rarity')
+   badge.classList.add(item.rarity)
+   badge.textContent=item.rarity+(item.chance?' · '+item.chance+'%':'')
    grid.append(card)
   }
   if(!grid.children.length)grid.textContent='You caught every fish!'

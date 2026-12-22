@@ -11,6 +11,24 @@ const maps = [
  ['Waterbottle Explosion','Soda springs',['Bubble bass','Fizzfin','Rocket tuna']]
 ]
 
+// Each map lists its common, uncommon and trophy species in order.
+const atlasOdds=new Map()
+for(const [,,names] of maps){
+ const legendary=['Ember marlin','Moon carp','Spectral shark','Sugarplum ray','Rocket tuna'].includes(names[2])
+ const rates=legendary?[65,30,5]:[60,30,10]
+ names.forEach((name,i)=>atlasOdds.set(name,{
+  rarity:['Common','Uncommon',legendary?'Legendary':'Rare'][i],chance:rates[i]
+ }))
+}
+function rollAtlas(names){
+ let roll=Math.random()*100
+ for(const name of names){
+  roll-=atlasOdds.get(name).chance
+  if(roll<0)return name
+ }
+ return names[names.length-1]
+}
+
 const collectionPage=new URL('Fish-Unlocked.html',document.currentScript.src)
 function collection(group,bag=[]){
  const key='ficsh.collection.'+group
