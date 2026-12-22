@@ -1,0 +1,438 @@
+﻿function oval(x,y,a,b,color){
+ ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,Math.PI*2);ctx.fill()
+}
+function poly(c,...pts){
+ ctx.fillStyle=c;ctx.beginPath()
+ for(let i=0;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1])
+ ctx.closePath();ctx.fill()
+}
+function label(t,x,y,size){
+ ctx.font="bold "+size+"px system-ui";ctx.textAlign="center"
+ ctx.strokeStyle="#042444";ctx.lineWidth=4;ctx.lineJoin="round"
+ ctx.strokeText(t,x,y);ctx.fillStyle="#fff7dc";ctx.fillText(t,x,y)
+}
+
+const helm=new Image();helm.src="helm.png";const ocean=$("ocean"),ctx=ocean.getContext("2d")
+const islands=[[-185,-230],[140,-305],[305,75]].map(([x,y],i)=>({x,y,i}))
+const decks=["dinghy","skiff","console","cruiser"].map((name,i)=>{
+ const img=new Image()
+ img.src="boat"+i+".png"
+ return img
+})
+const keys=new Set()
+const beach=new Image(),sea=new Image()
+beach.src="beach.png";sea.src="sea.png"
+let walker=null,castTime=0
+function onFoot(active){
+ walker=active?{x:.5,y:.73,steps:0,angle:0}:null
+ keys.clear()
+ $("services").hidden=!active
+ $("port").textContent=active?"F · Board":"F · Exit"
+ $("port").disabled=!active
+ for(const b of document.querySelectorAll("[data-key]")){
+  if(b.dataset.key==="a")b.textContent="A ↶"
+  if(b.dataset.key==="d")b.textContent="D ↷"
+ }
+}
+let boat,w,h,previous,trip,shakes=0,twitch=0,near
+function resize(){
+ w=innerWidth;h=innerHeight
+ const d=Math.min(2,devicePixelRatio)
+ ocean.width=w*d;ocean.height=h*d;ctx.setTransform(d,0,0,d,0,0)
+}
+window.addEventListener("resize",resize)
+function launch(from){
+ play(true);onFoot(false)
+ const p=islands[from],next=islands[(from+1)%3]
+ boat={x:p?p.x:0,y:p?p.y+78:0,a:0,v:0,turn:0,bank:0}
+ boat.a=Math.atan2(next.y-boat.y,next.x-boat.x)
+ ocean.hidden=false;document.body.classList.add("aboard")
+ resize();ocean.focus();keys.clear()
+ near=null;$("port").disabled=true
+ say("Drive with WASD or arrows. F steps ashore near land.")
+ previous=performance.now();trip=requestAnimationFrame(sail)
+}
+$("start").onclick=()=>launch(-1)
+$("island").onclick=()=>{launch(s.place);onFoot(true);say("W/S walk · A/D turn · F boards at the pier.")}
+function leave(i){
+ cancelAnimationFrame(trip);keys.clear();ocean.hidden=true
+ document.body.classList.remove("aboard")
+ if(i!=null)s.place=i
+ play(i!=null)
+ if(i!=null)say("Docked at "+ports[i]+". Sell your catch or set sail.")
+}
+$("services").onclick=()=>{if(walker&&!mode)leave(s.place)}
+$("port").onclick=()=>{
+ if(mode)return
+ if(walker){
+  if($("port").disabled)return
+  const p=islands[s.place]
+  boat.a=Math.atan2(boat.y-p.y,boat.x-p.x)
+  onFoot(false);say("Back aboard. W drives forward. Z casts.")
+ }else if(near!=null){
+  boat.v=0;s.place=near;onFoot(true);draw()
+  say("W/S walk · A/D turn · Drag to look · B shop · F board")
+ }
+}
+$("shake").onclick=()=>{
+ if(mode==="waiting"){twitch=performance.now();clearTimeout(timer);timer=setTimeout(hookFish,350);return}
+ if(mode!=="cast")return
+ twitch=performance.now()
+ if(shakes++<3){
+  left-=3;width+=6
+  $("zone").style.cssText="left:"+left+"%;width:"+width+"%"
+ }
+ say("Fish hooked! Press E in green."+(shakes<3?" Q widens the zone.":""))
+}
+const keyName=e=>({ArrowUp:"w",ArrowDown:"s",ArrowLeft:"a",ArrowRight:"d"}[e.key]||e.key.toLowerCase())
+window.addEventListener("keydown",e=>{
+ if(panel.hidden||$("store").open||mode==="dive")return
+ const k=keyName(e)
+ if(!ocean.hidden&&["w","a","s","d"].includes(k)){e.preventDefault();keys.add(k);return}
+ if(!["q","e","z"," ","f","b","escape"].includes(k))return
+ if(k===" "&&ocean.hidden&&e.target.tagName==="BUTTON")return
+ e.preventDefault()
+ if(e.repeat)return
+ if(k==="q"&&(mode==="cast"||mode==="waiting"))$("shake").click()
+ if((k==="e"&&mode==="cast")||((k==="z"||k===" ")&&!mode))$("action").click()
+ if(!ocean.hidden&&k==="b"&&walker)$("services").click()
+ if(!ocean.hidden&&k==="f")$("port").click()
+ if(!ocean.hidden&&k==="escape")leave()
+})
+window.addEventListener("keyup",e=>keys.delete(keyName(e)))
+window.addEventListener("blur",()=>keys.clear())
+for(const b of document.querySelectorAll("[data-key]")){
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)}
+ b.onlostpointercapture=()=>keys.delete(b.dataset.key)
+}
+const dist=p=>Math.hypot(p.x-boat.x,p.y-boat.y)
+function sail(now){
+ const dt=Math.min(.05,(now-previous)/1000);previous=now
+ const b=boat
+ if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}
+ b.turn=mode?0:keys.has("d")-keys.has("a")
+ b.bank+=(b.turn-b.bank)*(1-Math.exp(-5*dt))
+ b.a+=b.turn*dt*1.5
+ const speed=mode?0:(keys.has("w")-.6*keys.has("s"))*(38+10*s.boat)
+ b.v+=(speed-b.v)*(1-Math.exp(-dt*4))
+ if(mode)b.v=0
+ b.x+=Math.cos(b.a)*b.v*dt;b.y+=Math.sin(b.a)*b.v*dt
+ const sorted=[...islands].sort((a,b)=>dist(a)-dist(b)),p=sorted[0]
+ if(dist(p)<58){
+  const angle=Math.atan2(b.y-p.y,b.x-p.x)
+  b.x=p.x+58*Math.cos(angle);b.y=p.y+58*Math.sin(angle);b.v=0
+ }
+ near=dist(p)<95?p.i:null
+ if(!mode)s.place=p.i
+ $("port").disabled=near==null
+ render(now,sorted)
+ trip=requestAnimationFrame(sail)
+}
+function line(color,size,...points){
+ ctx.strokeStyle=color;ctx.lineWidth=size;ctx.beginPath()
+ for(let i=0;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1])
+ ctx.stroke()
+}
+function render(now,sorted){
+ const t=now/1000,b=boat,c=w/2,y=.35*h+3*Math.sin(t*2),f=Math.min(w*.78,h)
+ if(sea.naturalWidth){
+  const offset=.09*w*(1+Math.sin(b.a))
+  ctx.drawImage(sea,-offset,y-h*.36,1.2*w,h*1.06)
+ }else{
+ const sky=ctx.createLinearGradient(0,0,0,h)
+ ;["#07133d","#644b89","#ffae87","#328fa2","#064766","#04223f"].forEach((v,i)=>sky.addColorStop([0,.25,.35,.351,.58,1][i],v))
+ ctx.fillStyle=sky;ctx.fillRect(0,0,w,h)
+ for(let i=1;i<120;i++)oval((i*133.37-b.a*80%w+w)%w,(i*71.7)%(h*.27),1,1,"#ffffffbb")
+ oval(w*.76,h*.17,21,21,"#fff2ca")
+ }
+ const cos=Math.cos(b.a),sin=Math.sin(b.a)
+ // Project wave crests from fixed points on the water into the helm view.
+ for(let i=0;i<700;i++){
+  const dx=((i*31.217-b.x)%180+270)%180-90,dy=((i*53.789-b.y)%180+270)%180-90
+  const z=dx*cos+dy*sin
+  if(z<3)continue
+  const k=f/z
+  oval(c+(dy*cos-dx*sin)*k,y+(2.6+.18*Math.sin(t*3+i))*k,.64*k,.045*k,"#ccffff28")
+ }
+ for(const p of [...sorted].reverse()){
+  const a=Math.atan2(p.y-b.y,p.x-b.x)-b.a,d=dist(p)
+  const angle=Math.atan2(Math.sin(a),Math.cos(a))
+  const x=c+f*Math.tan(angle),k=f/d
+  if(Math.cos(angle)>0&&Math.abs(x-c)<c+48*k){
+   const shore=y+3*f/(d-35)
+   const [top,base]=[[70,365],[425,746],[823,1167]][p.i]
+   const width=88*k,height=(base-top)*width/1254
+   ctx.save()
+   ctx.globalAlpha=Math.max(.48,1-d/1300)
+   if(coasts.naturalWidth){
+    ctx.drawImage(coasts,0,top,1254,base-top,x-width/2,shore-height,width,height)
+    ctx.save()
+    ctx.translate(x,shore);ctx.scale(1,-.36)
+    ctx.globalAlpha=.19
+    ctx.drawImage(coasts,0,top,1254,base-top,-width/2,-height,width,height)
+    ctx.restore()
+   }else{
+    oval(x,shore-3*k,36*k,5*k,"#35574b")
+   }
+   ctx.restore()
+   if(d<420)drawPier(f,y,3,(u,v)=>[(d-v)*Math.sin(angle)+u*Math.cos(angle),(d-v)*Math.cos(angle)-u*Math.sin(angle)],d>180)
+  }
+  if(p===sorted[0]){
+   const arrow=Math.abs(angle)<.1?"↑":angle<0?"←":"→"
+   label(arrow+" "+ports[p.i]+" · "+Math.round(d)+" m"+(near!=null?" · F Exit":""),c,28,16)
+  }
+ }
+ // Compass showing all three bearings, including islands behind the helm.
+ oval(53,86,42,42,"#041932cc")
+ for(const p of islands){
+  const a=Math.atan2(p.y-b.y,p.x-b.x)-b.a
+  label("PSF"[p.i],53+30*Math.sin(a),91-30*Math.cos(a),12)
+ }
+ poly("#ffd576",53,76,47,92,53,89,59,92)
+ label(Math.round(Math.abs(b.v))+" m/s",w-48,56,14)
+ const speed=Math.abs(b.v)/(38+10*s.boat)
+ const swell=(Math.sin(t*1.8)+.35*Math.sin(t*4.7)+speed*.38*Math.sin(t*9))*(1-s.boat*.12)
+ const deck=h*(.64-.035*speed)+swell*5
+ ctx.save();ctx.translate(c,deck)
+ ctx.rotate(.008*Math.sin(t*1.4)+b.bank*(.012+.038*speed))
+ const hull=decks[s.boat]
+ if(hull.naturalWidth){
+  const height=h*(mode ? .52 : .65)
+  const width=Math.max(w*1.1,height*1.68)
+  ctx.drawImage(hull,-width/2,h*.44-height,width,height)
+ }else{
+ poly("#824625",-w,h,-w*.19,0,w*.19,0,w,h)
+ for(let i=-5;i<=5;i++)line("#542f22",2,i*w*.034,0,i*w*.2,h)
+ for(const side of [-1,1]){
+  line("#ffdfac",12,side*w*.18,0,side*w*.68,h*.33)
+  for(let i=0;i<4;i++){
+   const x=side*w*(.18+i*.1),v=h*.066*i
+   line("#ccdce4",4,x,v,x,v-35)
+  }
+  line("#f5faff",5,side*w*.18,-35,side*w*.68,h*.33-35)
+ }
+ line("#f5faff",5,-w*.18,-35,w*.18,-35)
+ }
+ const r=Math.min(90,w*.18,h*.1)
+ if(!mode&&!lifting&&helm.naturalWidth){
+  const height=Math.min(h*.49,w*.75)
+  const size=height*helm.naturalWidth/helm.naturalHeight
+  ctx.translate(0,h-deck-height*.42)
+  ctx.rotate(.19*b.bank)
+  ctx.drawImage(helm,-size/2,-height/2,size,height)
+ }else if(!mode&&!lifting){
+ ctx.translate(0,r*.92);ctx.rotate(b.turn*.8)
+ ctx.strokeStyle="#242734";ctx.lineWidth=14;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.stroke()
+ for(let i=0;i<3;i++){ctx.rotate(Math.PI*2/3);line("#c7d6da",9,0,0,0,r)}
+ oval(0,0,19,19,"#132c44");oval(0,0,10,10,"#ffbd53")
+ }
+ ctx.restore()
+ drawRod(now)
+}
+function drawRod(now){
+ const c=w/2,t=now/1000
+ if(lifting||mode==="cast"||mode==="waiting"){
+  const shake=Math.max(0,1-(now-twitch)/400)*Math.sin(now/30)*32
+
+  const u=Math.min(1,(now-castTime)/690),arc=Math.sin(Math.PI*u)
+  const tip=c+w*(.12+.26*(1-u))+shake,top=h*(.24-.14*arc)+shake
+  const fx=c+w*.28*(1-u),fy=h*(.49-.31*arc)+shake/4+Math.sin(t*5)*3
+  const bend=mode==="cast"?18+7*Math.sin(t*7):0
+  const midX=(tip+w*.89)/2-bend,midY=(top+h)/2-38
+  for(const [color,size] of [["#161d27",8],["#a48958",2]]){
+   ctx.beginPath();ctx.moveTo(w*.89,h);ctx.quadraticCurveTo(midX,midY,tip,top+bend)
+   ctx.strokeStyle=color;ctx.lineWidth=size;ctx.stroke()
+  }
+  if(lifting)return liftFish(now,tip,top+bend)
+  line("#faf5e2",1,tip,top+bend,fx,fy)
+  if(u===1){
+   ctx.beginPath();ctx.ellipse(fx,fy,10+now%900/22,3+now%900/85,0,0,7)
+   ctx.strokeStyle="#ffffff99";ctx.stroke()
+  }
+  oval(fx,fy,6,9,"#ff5543");oval(fx,fy+3,6,3,"white")
+ }
+}
+
+
+const coasts=new Image();coasts.src="islands.png"
+const trees=new Image()
+trees.src="trees.png"
+const terrain=document.createElement("canvas")
+terrain.width=terrain.height=1536
+const ground=terrain.getContext("2d")
+const grove=Array.from({length:21},(_,i)=>({
+ x:3+i*4.2,y:9+3*Math.sin(i*7.3),height:8+3*Math.cos(i*4)
+}))
+let dragX
+ocean.onpointerdown=e=>{
+ if(!walker)return
+ ocean.setPointerCapture(e.pointerId)
+ dragX=e.clientX
+}
+ocean.onpointermove=e=>{
+ if(!walker||dragX==null)return
+ walker.angle+=(e.clientX-dragX)*3/w
+ dragX=e.clientX
+}
+ocean.onlostpointercapture=()=>{dragX=null}
+
+function walk(now,dt){
+ const p=walker
+ if(!mode)p.angle+=(keys.has("d")-keys.has("a"))*dt*1.8
+ const sin=Math.sin(p.angle),cos=Math.cos(p.angle)
+ const step=mode?0:(keys.has("w")-keys.has("s"))*dt*5
+ const x=p.x+sin*step/90,y=p.y-cos*step/60
+ const valid=(a,b)=>(Math.abs(a-.5)<.015&&b>.5&&b<.88)||((b<=35/60||Math.abs(a-.5)>.023)&&Math.hypot((a-.5)/.315,(b-.466)/.184)<1)
+ if(valid(x,p.y))p.x=x
+ if(valid(p.x,y))p.y=y
+ p.steps+=step*2.4
+ const pier=Math.abs(p.x-.5)<.016&&p.y>.62
+ $("port").disabled=!pier
+ const eye=1.68+.045*Math.sin(p.steps)+(Math.abs(p.x-.5)<.016?pierHeight(p.y*60):0)
+ const horizon=Math.round(h*.39),f=Math.min(w*.77,h*.94)
+ ctx.fillStyle="#408ba0";ctx.fillRect(0,0,w,h)
+ if(sea.naturalWidth)ctx.drawImage(sea,-w*.12*(1+sin),horizon-h*.36,w*1.25,h*1.06)
+ // Rotate the aerial terrain around the walker, then project each
+ // horizontal strip at its distance below the eye-level horizon.
+ if(beach.naturalWidth){
+  ground.setTransform(1,0,0,1,0,0)
+  ground.clearRect(0,0,1536,1536)
+  ground.translate(768,768)
+  ground.rotate(-p.angle)
+  ground.drawImage(beach,-p.x*1080,-p.y*720,1080,720)
+  const stride=Math.max(1,Math.floor(h/600))
+  for(let row=1;row<h-horizon;row+=stride){
+   const depth=eye*f/row
+   if(depth>63)continue
+   const span=w*depth/f*12
+   ctx.drawImage(terrain,768-span/2,768-depth*12,span,Math.max(1,12*depth*stride/(row+stride)),0,horizon+row,w,stride)
+  }
+ }
+ function project(x,y){
+  const dx=x-p.x*90,dy=y-p.y*60
+  const z=dx*sin-dy*cos
+  return {z,x:w/2+(dx*cos+dy*sin)*f/z,y:horizon+eye*f/z}
+ }
+ if(trees.naturalWidth){
+  const sw=trees.naturalWidth/2,sh=trees.naturalHeight
+  const plants=grove.map(a=>({...project(a.x,a.y),height:a.height})).sort((a,b)=>b.z-a.z)
+  for(const a of plants){
+   if(a.z<1)continue
+   const height=f*a.height/a.z,width=height*sw/sh
+   ctx.drawImage(trees,s.place===1?sw:0,0,sw,sh,a.x-width/2,a.y-height,width,height)
+  }
+ }
+ if(s.place===2){
+  ctx.fillStyle="#a4d9ff30";ctx.fillRect(0,0,w,h)
+  for(let i=0;i<60;i++)oval((i*71+now*.02)%w,(i*113+now*.04)%h,1.5,1.5,"#ffffffba")
+ }
+ drawPier(f,horizon,eye,(u,v)=>{
+  const dx=45+u-p.x*90,dy=v-p.y*60
+  return [dx*cos+dy*sin,dx*sin-dy*cos]
+ })
+ drawRod(now)
+ const dx=45-p.x*90,dy=43.8-p.y*60
+ const diff=Math.atan2(dx,-dy)-p.angle
+ const angle=Math.atan2(Math.sin(diff),Math.cos(diff))
+ const arrow=Math.abs(angle)<.16?"↑":angle<0?"←":"→"
+ label(ports[s.place]+" · On foot",w/2,27,17)
+ label(pier?"F · Board boat":arrow+" Pier · "+Math.round(Math.hypot(dx,dy))+" m",w/2,53,15)
+}
+
+
+// Draw the catch on the same line as the bobber, before showing its details.
+function liftFish(now,tipX,tipY){
+ const {sheet,cols,rows,col,row,start}=lifting
+ const t=Math.max(0,(now-start)/1000)
+ const rise=1-Math.pow(1-Math.min(t/.95,1),3)
+ const water=h*.49
+ const size=Math.min(w*.72,h*.48,390)*(.25+.75*rise)
+ const angle=1.05-.86*rise+.14*Math.sin(t*17)
+ const x=w/2+Math.sin(t*6)*size*.06
+ const y=water-h*.145*rise+Math.sin(t*10)*4
+ line("#fff8de",1.5,tipX,tipY,x-.41*size*Math.cos(angle),y-.41*size*Math.sin(angle))
+ if(t<.75){
+  ctx.save()
+  ctx.globalAlpha=1-t/.75
+  ctx.beginPath();ctx.ellipse(w/2,water,12+t*130,4+t*26,0,Math.PI*2);ctx.stroke()
+  for(let j=0;j<24;j++){
+   const dx=Math.sin(j*12.1)*t*190
+   const dy=t*(335*t-100-(j%7)*24)
+   if(dy<0)oval(w/2+dx,water+dy,2,3,"#d5ffff")
+  }
+  ctx.restore()
+ }
+ if(!sheet.naturalWidth)return
+ const sw=sheet.naturalWidth/cols,sh=sheet.naturalHeight/rows
+ const height=size*sh/sw
+ ctx.save()
+ ctx.beginPath();ctx.rect(0,0,w,water+rise*h*.18);ctx.clip()
+ ctx.translate(x,y);ctx.rotate(angle)
+ ctx.shadowColor="#00122b99";ctx.shadowBlur=12;ctx.shadowOffsetY=6
+ ctx.drawImage(sheet,col*sw,row*sh,sw,sh,-size/2,-height/2,size,height)
+ ctx.restore()
+}
+
+
+// Metres above the beach. Walkers and deck geometry share the same slope.
+function pierHeight(z){return Math.max(0,Math.min(1,(z-35)/4))*1.15}
+function drawPier(f,horizon,eye,camera,far=false){
+ const faces=[]
+ function face(color,...vertices){
+  const points=vertices.map(([x,z,height])=>{
+   const [side,depth]=camera(x,z)
+   return [side,depth,eye-height]
+  })
+  // Clip at the camera so nearby boards and rails never flip behind the player.
+  const path=[]
+  let depth=0
+  for(let j=0;j<points.length;j++){
+   const a=points[j],b=points[(j+1)%points.length]
+   depth+=a[1]
+   if(a[1]>=.08)path.push(a)
+   if((a[1]>=.08)!==(b[1]>=.08)){
+    const t=(.08-a[1])/(b[1]-a[1])
+    path.push([a[0]+(b[0]-a[0])*t,.08,a[2]+(b[2]-a[2])*t])
+   }
+  }
+  if(path.length>=3)faces.push({color,depth:depth/points.length,path})
+ }
+ function beam(x,a,b,low,high,color){
+  face(color,[x,a,low],[x,b,low],[x,b,high],[x,a,high])
+ }
+ const wood=["#ab7048","#b88054","#996243","#bd895d","#ad754c"]
+ const n=far?9:72
+ for(let i=0;i<n;i++){
+  const a=35+i*18/n,b=a+18/n,A=pierHeight(a),B=pierHeight(b)
+  face(wood[i%5],[-1.8,a,A],[1.8,a,A],[1.8,b,B],[-1.8,b,B])
+  if(!far){
+   const z=b-.014,H=pierHeight(z)+.004
+   face("#573323",[-1.8,z,H],[1.8,z,H],[1.8,b,B+.004],[-1.8,b,B+.004])
+  }
+ }
+ for(const side of [-1,1]){
+  const x=side*1.68
+  for(let z=35;z<=53;z+=3){
+   const h=pierHeight(z)+1.04
+   for(const d of [-.1,.1]){
+    beam(x+d,z-.1,z+.1,-.3,h,d>0?"#835236":"#503223")
+    face(d>0?"#70442a":"#ac7749",[x-.1,z+d,-.3],[x+.1,z+d,-.3],[x+.1,z+d,h],[x-.1,z+d,h])
+   }
+   face("#e8bd84",[x-.1,z-.1,h],[x+.1,z-.1,h],[x+.1,z+.1,h],[x-.1,z+.1,h])
+   if(z===53)break
+   beam(side*1.77,z,z+3,pierHeight(z)-.32,pierHeight(z),"#553526")
+   const rope=t=>pierHeight(z+t)+.88-.2*Math.sin(t*Math.PI/3)
+   for(let j=0;j<6;j++){
+    const a=j/2,b=a+.5
+    face("#e7c28e",[x,z+a,rope(a)],[x,z+b,rope(b)],[x,z+b,rope(b)+.055],[x,z+a,rope(a)+.055])
+   }
+  }
+ }
+ face("#633c27",[-1.8,53,.8],[1.8,53,.8],[1.8,53,1.15],[-1.8,53,1.15])
+ for(const {color,path} of faces.sort((a,b)=>b.depth-a.depth)){
+  ctx.fillStyle=color;ctx.beginPath()
+  for(const [x,z,y] of path)ctx.lineTo(w/2+x*f/z,horizon+y*f/z)
+  ctx.closePath();ctx.fill()
+ }
+}
+
