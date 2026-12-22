@@ -39,6 +39,7 @@ function resize(){
  w=innerWidth;h=innerHeight
  const d=Math.min(2,devicePixelRatio)
  ocean.width=w*d;ocean.height=h*d;ctx.setTransform(d,0,0,d,0,0)
+ ctx.imageSmoothingQuality="high"
 }
 window.addEventListener("resize",resize)
 function launch(from){
@@ -213,7 +214,7 @@ function drawSea(now,horizon,heading){
   ctx.fillRect(x+width*(Math.sin(i*37+now*.001)-.5),horizon+depth*depth*(h-horizon),width,1+depth)
  }
  ctx.restore()
- return {hours,shade:(1-daylight)*.46}
+ return {hours,daylight,twilight,shade:(1-daylight)*.29}
 }
 function finishLight(light){
  ctx.fillStyle='rgba(2,10,38,'+light.shade+')'
@@ -237,17 +238,26 @@ function render(now,sorted){
   const a=Math.atan2(p.y-b.y,p.x-b.x)-b.a,d=dist(p)
   const angle=Math.atan2(Math.sin(a),Math.cos(a))
   const x=c+f*Math.tan(angle),k=f/d
-  if(Math.cos(angle)>0&&Math.abs(x-c)<c+48*k){
+  // Enlarge distant shorelines gradually, keeping the pier scale intact up close.
+  const width=88*k*(1+.55*Math.min(1,Math.max(0,(d-105)/250)))
+  if(Math.cos(angle)>0&&Math.abs(x-c)<c+width/2){
    const shore=y+3*f/(d-35)
-   const coast=coasts[p.i],width=88*k,height=width*.32
+   const coast=coasts[p.i],height=width*coast.naturalHeight/(coast.naturalWidth||1)
    ctx.save()
-   ctx.globalAlpha=Math.max(.48,1-d/1300)
+   ctx.globalAlpha=Math.max(.88,1-Math.max(0,d-280)/6000)
    if(coast.naturalWidth){
     ctx.drawImage(coast,x-width/2,shore-height,width,height)
     ctx.save()
     ctx.translate(x,shore);ctx.scale(1,-.36)
-    ctx.globalAlpha=.19
-    ctx.drawImage(coast,-width/2,-height,width,height)
+    // Break up the reflection into wind-driven ripples.
+    const strip=Math.max(2,height/70)
+    for(let j=0;j<height;j+=strip){
+     const dy=Math.min(strip,height-j)
+     const offset=Math.sin(j*.42+t*2.3)*Math.min(6,width*.012)
+     ctx.globalAlpha=.32*(1-j/height)
+     ctx.drawImage(coast,0,coast.naturalHeight*(1-(j+dy)/height),coast.naturalWidth,dy*coast.naturalHeight/height,
+      -width/2+offset,-j-dy,width,dy)
+    }
     ctx.restore()
    }
    ctx.restore()
@@ -383,13 +393,14 @@ function walk(now,dt){
  const x=p.x+sin*step/90,y=p.y-cos*step/60
  const valid=(a,b)=>{
   const x=a*90-45,z=b*60-28
-  if(z< -4.9){
+  const detailed=world3D?.hasBackdrop(s.place)
+  if(!detailed&&z< -4.9){
    if([0,3,10].includes(s.place)&&Math.abs(x)<(s.place===10?7:3.5))return false
    if(s.place===3&&Math.abs(Math.abs(x)-11)<3.5)return false
   }
   if(s.place===2&&Math.hypot(x,z+6)<5.25)return false
-  if(s.place===9&&Math.abs(x)<9.5&&z< -5.5)return false
-  if(s.place===12&&Math.hypot(x,z+7)<2.9)return false
+  if(!detailed&&s.place===9&&Math.abs(x)<9.5&&z< -5.5)return false
+  if(!detailed&&s.place===12&&Math.hypot(x,z+7)<2.9)return false
   return (Math.abs(a-.5)<.015&&b>.5&&b<.88)||((b<=35/60||Math.abs(a-.5)>.023)&&Math.hypot((a-.5)/.315,(b-.466)/.184)<1)
  }
  if(valid(x,p.y))p.x=x
@@ -401,7 +412,7 @@ function walk(now,dt){
  const horizon=Math.round(h*(.39+(p.pitch||0))),f=Math.min(w*.77,h*.94)
  ctx.fillStyle="#408ba0";ctx.fillRect(0,0,w,h)
  const light=drawSea(now,horizon,p.angle)
- const rendered=world3D?.paint(now,p,horizon,f)
+ const rendered=world3D?.paint(now,p,horizon,f,light)
  if(!rendered){
  // Rotate the aerial terrain around the walker, then project each
  // horizontal strip at its distance below the eye-level horizon.

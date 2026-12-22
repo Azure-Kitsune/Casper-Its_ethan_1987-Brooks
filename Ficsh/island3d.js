@@ -16,23 +16,25 @@ const world3D=(()=>{
  Object.assign(sun.shadow.camera,{left:-35,right:35,top:33,bottom:-33,near:1,far:110})
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.normalBias=.035
- scene.add(camera,sun,new T.HemisphereLight(0xe1f4ff,0xbaa18a,1.65))
- scene.fog=new T.FogExp2(0xa1d4df,.006)
+ const ambient=new T.HemisphereLight(0xe1f4ff,0xbaa18a,1.65)
+ scene.add(camera,sun,ambient)
+ scene.fog=new T.FogExp2(0xa1d4df,.0025)
  const cube=new T.BoxGeometry(),sphere=new T.IcosahedronGeometry(1,2)
  const cone=new T.ConeGeometry(1,1,20),tube=new T.CylinderGeometry(1,1,1,28)
  const materials=new Map()
  const textureLoader=new T.TextureLoader()
  const surfaces=new Map()
- function surface(obj,name,repeatX,repeatY,tint=0xffffff){
-  const key=[name,repeatX,repeatY,tint].join(':')
+ function surface(obj,name,repeatX,repeatY,tint=0xffffff,variant=0){
+  const key=[name,repeatX,repeatY,tint,variant].join(':')
   if(!surfaces.has(key)){
    const material=new T.MeshStandardMaterial({color:obj.material.color,roughness:.9})
    surfaces.set(key,material)
    textureLoader.load('textures/'+name+'.jpg',tex=>{
     tex.colorSpace=T.SRGBColorSpace
     tex.wrapS=tex.wrapT=T.RepeatWrapping
+    tex.offset.set(variant*.23,variant*.25)
     tex.repeat.set(repeatX,repeatY)
-    tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+    tex.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy())
     material.color.setHex(tint)
     material.map=material.bumpMap=tex
     material.bumpScale=name==='rock' ? .23:.065
@@ -75,11 +77,38 @@ const world3D=(()=>{
   [0x515468,0x827f83,0x4ce5bf],[0x80796a,0xb6a78e,0x425b4d],[0xff90bd,0xffe5ca,0xbe68fb],
   [0x76d3cb,0xe2f9ff,0x2099fb]
  ]
+ const gravelMaterial=new T.MeshStandardMaterial({roughness:1})
+ const pathGeometry=new T.PlaneGeometry(1,1,1,48)
+ const grassMaterial=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:1})
+ const blade=new T.ConeGeometry(.019,.28,3)
  let active=-1
+ const horizonArt=new Map()
+ const ridgeGeometry=new T.PlaneGeometry(1,1)
+ function backdrop(id){
+  if(!horizonArt.has(id)){
+   horizonArt.set(id,null)
+   textureLoader.load('../maps/views/'+id+'.png',tex=>{
+    tex.colorSpace=T.SRGBColorSpace
+    tex.anisotropy=8
+    const mat=new T.MeshBasicMaterial({map:tex,alphaTest:.32})
+    const ridge=new T.Mesh(ridgeGeometry,mat)
+    const width=[86,68,105,80,62,98,86,108,100,78,70,90,72][id]
+    const height=width*tex.image.height/tex.image.width
+    ridge.scale.set(width,height,1)
+    ridge.position.set(0,height/2-.24,-24)
+    horizonArt.set(id,ridge)
+    if(active===id)active=-1
+   })
+  }
+  const ridge=horizonArt.get(id)
+  if(ridge)land.add(ridge)
+  return !!ridge
+ }
  function build(id){
   active=id
   for(const child of land.children)if(child.isInstancedMesh)child.dispose()
   land.clear()
+  const detailed=backdrop(id)
   renderer.shadowMap.needsUpdate=true
   const [grass,sand,leaf]=palettes[id]
   let seed=283+id
@@ -111,14 +140,25 @@ const world3D=(()=>{
    rock.rotation.y=a
    if(id!==11)surface(rock,'rock',2,1,id===6?0x9c8880:0xffffff)
   }
+  // Low foothills bridge the walkable beach and the distant skyline.
+  if(detailed){
+   for(let i=0;i<22;i++){
+    const x=30*Math.sin(i*2.4),z=-12-random()*4
+    const height=.4+random()*2.2
+    const boulder=mesh(land,sphere,sand,x,-.25,z,2+random()*4,height,3)
+    boulder.rotation.y=i*.82
+    if([2,7].includes(id))boulder.material=materials.get(sand)
+    else if(id!==11)surface(boulder,[1,4,5].includes(id)?'sand':'rock',3,1)
+   }
+  }
   // Small clustered stones and plants break up the sand at walking height.
-  const pebbles=new T.InstancedMesh(sphere,new T.MeshStandardMaterial({flatShading:true}),460)
+  const pebbles=new T.InstancedMesh(sphere,gravelMaterial,460)
   const dummy=new T.Object3D()
   for(let i=0;i<pebbles.count;i++){
    const angle=random()*Math.PI*2,r=Math.sqrt(random())
    const x=Math.cos(angle)*r*28,z=Math.sin(angle)*r*10-1
    const plant=i%4===0&&Math.abs(x)>3
-   const size=.03+random()*.16
+   const size=.02+random()*.095
    dummy.position.set(x,0,z)
    dummy.scale.set(size,plant?size*3:size*.33,size*.75)
    dummy.rotation.y=angle
@@ -129,27 +169,56 @@ const world3D=(()=>{
   pebbles.receiveShadow=true
   land.add(pebbles)
   const bend=[3,-4,2,0,-5,4,-3,5,-4,2,0,3,-2][id]
-  for(let j=0;j<12;j++){
-   const patch=mesh(land,sphere,sand,Math.sin(j*.29)*bend,.008,6-j*.92,1.32,.022,1.12)
-   if(![2,6,7,9,11,12].includes(id))surface(patch,'sand',2,1)
+  // One continuous UV strip keeps the trail texture aligned around bends.
+  const path=mesh(land,pathGeometry,sand,0,.018,0,1,1,1)
+  const vertices=pathGeometry.attributes.position
+  for(let j=0;j<=48;j++){
+   const t=j/48
+   const center=Math.sin(t*3.2)*bend
+   for(let side=0;side<2;side++){
+    vertices.setXYZ(j*2+side,center+(side?-1:1)*(1.22+random()*.24),0,7-14*t)
+   }
+  }
+  vertices.needsUpdate=true
+  pathGeometry.computeVertexNormals()
+  pathGeometry.computeBoundingSphere()
+  if(![2,6,7,9,11,12].includes(id))surface(path,'sand',1,5)
+  if([0,1,3,8,10].includes(id)){
+   const grassBlades=new T.InstancedMesh(blade,grassMaterial,3600)
+   for(let j=0;j<grassBlades.count;j++){
+    const t=random(),side=random()<.5?-1:1
+    const x=Math.sin(t*3.2)*bend+side*(1.34+random()**2*12)
+    const height=.25+random()*.78
+    dummy.position.set(x,height*.13,7-14*t)
+    dummy.scale.set(1,height,1)
+    dummy.rotation.set(random()-.5,random()*6,random()-.5)
+    dummy.updateMatrix()
+    grassBlades.setMatrixAt(j,dummy.matrix)
+    grassBlades.setColorAt(j,new T.Color(j%3?0x819637:0xb5ae58).multiplyScalar(.4+random()*.7))
+   }
+   grassBlades.receiveShadow=true
+   land.add(grassBlades)
   }
   // Boardwalk rises from the beach. Match the player's eye height to each plank.
   for(let j=0;j<36;j++){
    const z=7+j*.5
    const plank=box(land,j%2?0xb57748:0xcc9156,0,pierHeight(z+28)-.07,z,3.6,.14,.486)
    plank.rotation.x=z<11?-.28:0
-   surface(plank,'timber',2,.25,j%2?0xe1d3c2:0xffffff)
+   surface(plank,'timber',1,.235,j%2?0xd3c4b1:0xf4e6d8,j%4)
    for(const side of [-1,1])mesh(land,tube,0x434041,side*1.48,pierHeight(z+28)+.005,z,.035,.016,.035)
   }
   for(const side of [-1,1])for(let z=7;z<=25;z+=3){
    const y=pierHeight(z+28)
    surface(mesh(land,tube,0x63402e,side*1.76,y-.65,z,.135,3.4,.135),'timber',1,3,0xa6846a)
    mesh(land,tube,0xf4cf96,side*1.76,y+.88,z,.148,.14,.148)
-   if(z<25)beam(land,0xd8ab73,[side*1.76,y+.83,z],[side*1.76,pierHeight(z+31)+.83,z+3],.048)
+   if(z<25){
+    const point=t=>[side*1.76,y+.83+t*(pierHeight(z+31)-y)-.23*Math.sin(t*Math.PI),z+3*t]
+    for(let k=0;k<6;k++)beam(land,0xd8ab73,point(k/6),point((k+1)/6),.034)
+   }
   }
   function tree(x,z,height){
    const palm=[1,3,4,5].includes(id)
-   if(foliage[+palm]&&[0,1,2,3,4,5,10].includes(id)&&z< -4){
+   if(foliage[+palm]&&[0,1,2,3,4,5,10].includes(id) ){
     const tree=new T.Sprite(foliage[+palm])
     tree.position.set(x,height*.485,z)
     tree.scale.set(height*(x>0?-1:1),height,1)
@@ -183,6 +252,7 @@ const world3D=(()=>{
   for(let i=0;i<treeCount;i++){
    const x=random()*54-27,z=-10+random()*4
    const height=4+random()*6
+   if(detailed&&[6,7].includes(id))continue
    if(id===7){
     box(land,i%2?0x94daff:0xd6fcff,x,height*.57,z,4,height*1.3,5).rotation.z=(random()-.5)*.48
    }else if(id===6){
@@ -190,7 +260,7 @@ const world3D=(()=>{
    }else if(![9,12].includes(id)&&Math.abs(x)>5)tree(x,z,height)
   }
   for(const x of [-23,23])if(![6,7,9,12].includes(id))tree(x,2,7)
-  if(id===0){
+  if(id===0&&!detailed){
    // Forest lookout with a timber ladder.
    for(const x of [-2,2])for(const z of [-9,-5])beam(land,0x543529,[x,0,z],[x*.75,10,z],.22)
    for(let j=0;j<12;j++)box(land,0xd99b55,0,j*.68,-4.6,2,.16,.16)
@@ -207,7 +277,7 @@ const world3D=(()=>{
    }
   }
   if(id===2){
-   for(const x of [-17,0,14]){
+   if(!detailed)for(const x of [-17,0,14]){
     mesh(land,cone,0x567597,x,6,-14,10,14,10)
     mesh(land,cone,0xf7ffff,x,10,-14,4.6,6.4,4.6)
    }
@@ -219,7 +289,7 @@ const world3D=(()=>{
    for(const x of [-5,5])beam(land,0x624124,[x,0,-4],[x,5,-4],.16)
    for(let j=-5;j<5;j++)beam(land,0xffedd2,[j,1.3+j*j*.08,-4],[j+1,1.3+(j+1)**2*.08,-4],.22)
   }
-  if([3,10].includes(id)){
+  if([3,10].includes(id)&&!detailed){
    for(const x of (id===3?[-11,0,11]:[0])){
     const width=id===10?13:6
     const wall=box(land,id===10?0x7a837a:0xb86942,x,2,-8,width,4,5)
@@ -245,9 +315,11 @@ const world3D=(()=>{
    }
   }
   if(id===3){
+   if(!detailed){
    beam(land,0x583424,[4,0,-3],[4,10,-3],.11)
    box(land,0x141a2b,5.7,9,-3,3.4,1.8,.07)
    for(const tilt of [-.52,.52])box(land,0xfff3d2,5.7,9,-2.94,2,.17,.08).rotation.z=tilt
+   }
    for(const x of [-5,-4,5]){
     surface(mesh(land,tube,0x90512a,x,.71,-2,.48,1.42,.48),'timber',2,1)
     for(const y of [.18,1.22])mesh(land,tube,0x383637,x,y,-2,.5,.1,.5)
@@ -259,7 +331,7 @@ const world3D=(()=>{
    tree(-10,-6,9)
    tree(-13,-3,7)
   }
-  if(id===6){
+  if(id===6&&!detailed){
    surface(mesh(land,cone,0x302834,0,8,-12,12,18,10),'rock',8,4,0xa89698)
    for(let i=0;i<6;i++)beam(land,0xff5924,[0,17,-12],[i*2-5,0,-2],.33)
    mesh(land,sphere,0xffaa38,0,17,-12,1.3,.7,1.3)
@@ -269,7 +341,7 @@ const world3D=(()=>{
    for(let j=0;j<30;j++)mesh(land,tube,0x709e4e,(j%2?8:-12)+random()*6-3,.11,random()*4-1,.3,.03,.3)
   }
   if(id===8)for(let j=0;j<65;j++)mesh(land,sphere,0xf6ff80,random()*42-21,random()*4,-random()*9,.075,.075,.075)
-  if(id===9){
+  if(id===9&&!detailed){
    for(const side of [-1,1]){
     box(land,0x392b40,side*9,3,-8,4,3.6,4).rotation.z=side*.44
     beam(land,0x261f34,[0,14,-7],[side*10,4,-7],.09)
@@ -290,7 +362,7 @@ const world3D=(()=>{
     mesh(land,sphere,i%2?0xfb3355:0xfff9f2,3*Math.cos(a),9+3*Math.sin(a),-3,.64,.64,.64)
    }
   }
-  if(id===12){
+  if(id===12&&!detailed){
    for(let j=0;j<14;j++){
     const a=j*2.4
     const x=Math.sin(a)*(4+random()*5),z=Math.cos(a)*4-7
@@ -337,9 +409,17 @@ const world3D=(()=>{
  mesh(float,sphere,0xffffff,0,-.42,0,1,.55,1)
  const line=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xfff8da}))
  camera.add(line)
- function paint(now,p,horizon,f){
+ function paint(now,p,horizon,f,light){
+  if(light){
+   sun.intensity=.3+light.daylight*2
+   ambient.intensity=1.1+.65*light.daylight
+   sun.color.setRGB(1,1-.38*light.twilight,.94-.59*light.twilight)
+   ambient.color.setRGB(.56+.28*light.daylight,.72+.2*light.daylight,1)
+   const ridge=horizonArt.get(s.place)
+   if(ridge)ridge.material.color.setRGB(.45+.55*light.daylight,.55+.45*light.daylight,.8+.2*light.daylight)
+  }
   if(renderer.getContext().isContextLost())return false
-  const scale=Math.min(devicePixelRatio||1,2,2560/w,1800/h)
+  const scale=Math.min(Math.max(1.25,devicePixelRatio||1),2,Math.sqrt(5200000/(w*h)))
   const width=Math.round(w*scale),height=Math.round(h*scale)
   if(renderer.domElement.width!==width||renderer.domElement.height!==height)renderer.setSize(width,height,false)
   land.visible=!!p
@@ -379,5 +459,5 @@ const world3D=(()=>{
   ctx.drawImage(renderer.domElement,0,0,w,h)
   return true
  }
- return {paint}
+ return {paint,hasBackdrop:id=>!!horizonArt.get(id)}
 })()
