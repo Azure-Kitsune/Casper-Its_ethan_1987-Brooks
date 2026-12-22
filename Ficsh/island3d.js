@@ -1,0 +1,250 @@
+// Coordinates are metres relative to the island centre. The sea and sky behind
+// the transparent WebGL layer use the same horizon as the sailing camera.
+const world3D=(()=>{
+ if(!window.THREE)return null
+ const T=THREE
+ let renderer
+ try{renderer=new T.WebGLRenderer({alpha:true,antialias:true})}catch{return null}
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.035,210)
+ const sun=new T.DirectionalLight(0xffebc4,2.1)
+ sun.position.set(-24,38,18)
+ renderer.shadowMap.enabled=true
+ renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.shadowMap.autoUpdate=false
+ sun.castShadow=true
+ sun.shadow.mapSize.set(1024,1024)
+ Object.assign(sun.shadow.camera,{left:-35,right:35,top:33,bottom:-33,near:1,far:110})
+ sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.normalBias=.035
+ scene.add(camera,sun,new T.HemisphereLight(0xe1f4ff,0xbaa18a,1.65))
+ scene.fog=new T.FogExp2(0xa1d4df,.011)
+ const cube=new T.BoxGeometry(),sphere=new T.IcosahedronGeometry(1,1)
+ const cone=new T.ConeGeometry(1,1,10),tube=new T.CylinderGeometry(1,1,1,10)
+ const materials=new Map()
+ function mesh(parent,geometry,color,x,y,z,a,b,c){
+  if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,flatShading:true,roughness:.81}))
+  const obj=new T.Mesh(geometry,materials.get(color))
+  obj.position.set(x,y,z);obj.scale.set(a,b,c)
+  if(parent===land){obj.castShadow=b>.2;obj.receiveShadow=true}
+  parent.add(obj)
+  return obj
+ }
+ const box=(...args)=>mesh(args[0],cube,...args.slice(1))
+ function beam(group,color,start,end,r){
+  const a=new T.Vector3(...start),b=new T.Vector3(...end)
+  const mid=a.clone().lerp(b,.5)
+  const obj=mesh(group,tube,color,mid.x,mid.y,mid.z,r,a.distanceTo(b),r)
+  obj.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.sub(a).normalize())
+  return obj
+ }
+ const land=new T.Group()
+ scene.add(land)
+ const palettes=[
+  [0x85a458,0xe6bb83,0x24634a],[0x98bc55,0xffdc93,0x249552],[0xe7f7ff,0x92c6dc,0x387385],
+  [0x949b52,0xf2c281,0x457247],[0xafc961,0xffeba8,0x2b9459],[0xe4a458,0xffdb90,0x67944b],
+  [0x553e46,0x312938,0xff6429],[0xc4f2ff,0x79c6e7,0xd7ffff],[0x486853,0x807854,0x214d43],
+  [0x515468,0x827f83,0x4ce5bf],[0x80796a,0xb6a78e,0x425b4d],[0xff90bd,0xffe5ca,0xbe68fb],
+  [0x76d3cb,0xe2f9ff,0x2099fb]
+ ]
+ let active=-1
+ function build(id){
+  active=id
+  for(const child of land.children)if(child.isInstancedMesh)child.dispose()
+  land.clear()
+  renderer.shadowMap.needsUpdate=true
+  const [grass,sand,leaf]=palettes[id]
+  let seed=283+id
+  function random(){seed=seed*16807%2147483647;return seed/2147483647}
+  // A flat walking surface with a sloping shoreline and a dry central clearing.
+  mesh(land,tube,sand,0,-.37,0,34,.7,14.8)
+  mesh(land,tube,grass,0,-.11,-1,29,.22,11.2)
+  for(let i=0;i<42;i++){
+   const a=i*2.4,x=Math.cos(a)*31,z=Math.sin(a)*13
+   if(Math.abs(x)<4&&z>0)continue
+   const r=.35+random()*1.3
+   mesh(land,sphere,i%3?sand:grass,x,-.23,z,r*1.7,r*.55,r).rotation.y=a
+  }
+  // Small clustered stones and plants break up the sand at walking height.
+  const pebbles=new T.InstancedMesh(sphere,new T.MeshStandardMaterial({flatShading:true}),460)
+  const dummy=new T.Object3D()
+  for(let i=0;i<pebbles.count;i++){
+   const angle=random()*Math.PI*2,r=Math.sqrt(random())
+   const x=Math.cos(angle)*r*28,z=Math.sin(angle)*r*10-1
+   const plant=i%4===0&&Math.abs(x)>3
+   const size=.03+random()*.16
+   dummy.position.set(x,0,z)
+   dummy.scale.set(size,plant?size*3:size*.33,size*.75)
+   dummy.rotation.y=angle
+   dummy.updateMatrix()
+   pebbles.setMatrixAt(i,dummy.matrix)
+   pebbles.setColorAt(i,new T.Color(plant?leaf:i%3?grass:sand).multiplyScalar(.55+random()*.65))
+  }
+  pebbles.receiveShadow=true
+  land.add(pebbles)
+  for(let j=0;j<12;j++){
+   mesh(land,sphere,sand,Math.sin(j)*.35,.008,6-j*.92,1.25,.022,.74)
+  }
+  // Boardwalk rises from the beach. Match the player's eye height to each plank.
+  for(let j=0;j<36;j++){
+   const z=7+j*.5
+   box(land,j%2?0xb57748:0xcc9156,0,pierHeight(z+28)-.07,z,3.6,.14,.486).rotation.x=z<11?-.28:0
+  }
+  for(const side of [-1,1])for(let z=7;z<=25;z+=3){
+   const y=pierHeight(z+28)
+   mesh(land,tube,0x63402e,side*1.76,y-.65,z,.135,3.4,.135)
+   mesh(land,tube,0xf4cf96,side*1.76,y+.88,z,.148,.14,.148)
+   if(z<25)beam(land,0xd8ab73,[side*1.76,y+.83,z],[side*1.76,pierHeight(z+31)+.83,z+3],.048)
+  }
+  function tree(x,z,height){
+   const palm=[1,3,4,5].includes(id)
+   beam(land,0x745139,[x,0,z],[x,height*.8,z],.22)
+   if(id===11){
+    mesh(land,sphere,random()>.5?0xff546b:0x47e6ce,x,height*.8,z,1.5,1.5,.55)
+    for(let j=0;j<12;j++){
+     const a=j*.6
+     mesh(land,sphere,0xfff5de,x+Math.cos(a)*j*.1,height*.8+Math.sin(a)*j*.1,z+.48,.19,.19,.12)
+    }
+   }else if(palm){
+    for(let j=0;j<7;j++){
+     const a=j*6.28/7
+     const frond=mesh(land,sphere,j%2?leaf:0x61b947,x+Math.cos(a)*1.45,height*.78,z+Math.sin(a)*1.45,2.2,.24,.65)
+     frond.rotation.set(0,-a,-.23,'YXZ')
+    }
+   }else for(let j=0;j<3;j++){
+    const r=height*(.32-j*.05)
+    mesh(land,cone,id===2&&j>0?0xffffff:leaf,x,height*(.43+j*.21),z,r,height*.52,r)
+   }
+  }
+  for(let i=0;i<22;i++){
+   const x=random()*54-27,z=-10+random()*4
+   const height=4+random()*6
+   if([6,7].includes(id)){
+    mesh(land,cone,id===6?0x513c42:0x9ce5ff,x,height*.5,z,5,height,5)
+   }else if(![9,12].includes(id)&&Math.abs(x)>5)tree(x,z,height)
+  }
+  for(const x of [-23,23])if(![6,7,9,12].includes(id))tree(x,2,7)
+  if([0,1,2,3,10].includes(id)){
+   for(const x of (id===3?[-11,0,11]:[0])){
+    const width=id===10?13:6
+    box(land,id===10?0x7a837a:0xb86942,x,2,-8,width,4,5)
+    box(land,id===2?0xe9f9ff:0x623438,x,4.15,-8,width+1,.55,6)
+    if(id!==10){
+     for(const side of [-1,1]){
+      box(land,id===2?0xe6f6ff:0x963e2c,x+side*1.8,4.95,-8,4.15,.24,6.4).rotation.z=-side*.38
+      box(land,0x64361f,x+side*2.87,2,-5.38,.2,4,.2)
+      box(land,0x64361f,x+side*width*.31,2,-5.31,.09,1.65,.12)
+      box(land,0x64361f,x+side*width*.31,2,-5.31,1.6,.09,.12)
+     }
+     box(land,0x683729,x,4.85,-8,5,1.2,5)
+     box(land,0x683729,x,5.4,-8,2.2,.55,5)
+     box(land,0x824c36,x+1.8,5.4,-8,.64,2,.72)
+    }
+    box(land,0x342932,x,1.3,-5.45,1.5,2.6,.15)
+    for(const side of [-1,1]){
+     box(land,id===10?0x1d363c:0xffce69,x+side*width*.31,2,-5.4,width*.23,1.5,.1)
+     if(id===10)box(land,0x694437,x+side*4,2,-5.25,3.8,.34,.16).rotation.z=side*.4
+    }
+    if(id===10)for(let i=-6;i<=6;i++)box(land,i%2?0x923535:0xf4bf86,i,3.55,-5,1,.55,1.8)
+   }
+  }
+  if(id===3){
+   beam(land,0x583424,[4,0,-3],[4,10,-3],.11)
+   box(land,0x141a2b,5.7,9,-3,3.4,1.8,.07)
+   for(const tilt of [-.52,.52])box(land,0xfff3d2,5.7,9,-2.94,2,.17,.08).rotation.z=tilt
+   for(const x of [-5,-4,5])mesh(land,tube,0x90512a,x,.71,-2,.48,1.42,.48)
+  }
+  if(id===5)for(const x of [-11,0,12])mesh(land,cone,0xf4b557,x,4,-13,8,10,8)
+  if(id===6){
+   mesh(land,cone,0x302834,0,8,-12,12,18,10)
+   for(let i=0;i<6;i++)beam(land,0xff5924,[0,17,-12],[i*2-5,0,-2],.33)
+   mesh(land,sphere,0xffaa38,0,17,-12,1.3,.7,1.3)
+  }
+  if(id===8)for(let j=0;j<65;j++)mesh(land,sphere,0xf6ff80,random()*42-21,random()*4,-random()*9,.075,.075,.075)
+  if(id===9){
+   box(land,0x271f38,0,2,-8,18,4,4).rotation.z=.1
+   for(const x of [-6,0,6]){
+    beam(land,0x382d37,[x,1,-8],[x,15,-8],.2)
+    box(land,0x675777,x,10,-8,5,6,.14).rotation.z=.12
+   }
+   for(let j=-7;j<=7;j+=2)box(land,leaf,j,2+j*.1,-5.9,.65,.8,.2)
+  }
+  if(id===12){
+   mesh(land,tube,leaf,0,4,-7,2.4,8,2.4)
+   mesh(land,tube,0xf8ffff,0,4,-7,2.46,2,2.46)
+   mesh(land,tube,0x1247ae,0,13,-7,1.45,1.5,1.45).rotation.z=.4
+   for(let j=0;j<45;j++)mesh(land,sphere,0x9aefff,random()*12-6,8+random()*6,-7+random()*4,.23,.48,.23)
+  }
+ }
+ const water=new T.Mesh(new T.PlaneGeometry(190,190,96,96),new T.ShaderMaterial({
+  transparent:true,uniforms:{time:{value:0}},
+  vertexShader:`uniform float time; varying float crest;
+  void main(){vec3 p=position;crest=sin(p.x*1.6+time)*cos(p.y*2.+time*.7)+.4*sin(p.y*4.-time);
+  p.z+=crest*.07;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+  fragmentShader:`varying float crest;
+  void main(){float wave=smoothstep(.6,1.4,crest);
+  gl_FragColor=vec4(mix(vec3(.01,.49,.59),vec3(.81,1.,1.),wave),.4+.36*wave);}`
+ }))
+ water.rotation.x=-Math.PI/2;water.position.y=-.23
+ land.add(water)
+ const rod=new T.Group()
+ camera.add(rod)
+ const grip=[.32,-.43,-.42],tip=[.28,.26,-1.68]
+ beam(rod,0x173148,grip,tip,.014)
+ beam(rod,0xba8041,grip,[.31,-.28,-.69],.032)
+ mesh(rod,tube,0xdeb562,.29,-.255,-.71,.065,.09,.065).rotation.z=Math.PI/2
+ for(let i=1;i<6;i++){
+  const t=i/5
+  mesh(rod,sphere,0xffcf77,.32-.04*t,-.43+.69*t,-.42-1.26*t,.021,.021,.021)
+ }
+ const float=mesh(camera,sphere,0xff322a,0,0,0,.12,.18,.12)
+ float.material.emissive.setHex(0xf5330e)
+ const ripple=new T.Mesh(new T.RingGeometry(.92,1,40),new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide}))
+ ripple.rotation.x=-Math.PI/2
+ camera.add(ripple)
+ mesh(float,sphere,0xffffff,0,-.42,0,1,.55,1)
+ const line=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xfff8da}))
+ camera.add(line)
+ function paint(now,p,horizon,f){
+  if(renderer.getContext().isContextLost())return false
+  const scale=Math.min(1.5,1500/w)
+  const width=Math.round(w*scale),height=Math.round(h*scale)
+  if(renderer.domElement.width!==width||renderer.domElement.height!==height)renderer.setSize(width,height,false)
+  land.visible=!!p
+  if(p&&active!==s.place){build(s.place);land.add(water)}
+  water.material.uniforms.time.value=now*.002
+  camera.position.set(p?p.x*90-45:0,p?1.68+(Math.abs(p.x-.5)<.016?pierHeight(p.y*60):0)+.045*Math.sin(p.steps):3,p?p.y*60-28:0)
+  camera.rotation.y=p?-p.angle:0
+  camera.fov=2*Math.atan(h/(2*f))*180/Math.PI
+  camera.setViewOffset(w,h,0,h/2-horizon,w,h)
+  rod.visible=!!lifting||mode==='cast'||mode==='waiting'
+  float.visible=line.visible=rod.visible&&!lifting
+  ripple.visible=false
+  if(rod.visible){
+   const u=Math.min(1,Math.max(0,(now-castTime)/690))
+   const shake=Math.max(0,1-(now-twitch)/400)*Math.sin(now/30)
+   rod.rotation.x=.52*Math.sin(u*Math.PI)+shake*.09+(mode==='cast' ? .055*Math.sin(now/70):0)
+   const depth=2+u*Math.max(16,(camera.position.y+.23)*f/(h*.49-horizon))
+   float.position.set((1-u)*.65,-camera.position.y-.23+Math.sin(u*Math.PI)*3.5+Math.sin(now*.006)*.06+shake*.14,-depth)
+   const size=Math.max(.12,depth*5/f)
+   float.scale.set(size,size*1.5,size)
+   if(float.visible&&u===1){
+    ripple.visible=true
+    const pulse=(now%1250)/1250
+    ripple.position.copy(float.position)
+    ripple.position.y+=.08
+    ripple.scale.setScalar(size*(1.6+pulse*5))
+    ripple.material.opacity=.85*(1-pulse)
+   }
+   const end=new T.Vector3(...tip).applyQuaternion(rod.quaternion)
+   const points=line.geometry.attributes.position
+   points.setXYZ(0,end.x,end.y,end.z)
+   points.setXYZ(1,float.position.x,float.position.y,float.position.z)
+   points.needsUpdate=true
+   line.frustumCulled=false
+  }
+  renderer.render(scene,camera)
+  ctx.drawImage(renderer.domElement,0,0,w,h)
+  return true
+ }
+ return {paint}
+})()

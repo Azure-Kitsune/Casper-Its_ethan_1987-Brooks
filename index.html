@@ -28,14 +28,14 @@
 <body>
   <iframe title="Play Ficsh" src="Ficsh/index.html"></iframe>
   <nav aria-label="Fishing tools">
-    <button id="openMaps" aria-haspopup="dialog">Maps</button>
+    <button id="openMaps" aria-haspopup="dialog">Maps (M)</button>
     <button id="openCollection" aria-haspopup="dialog">Fish collection</button>
   </nav>
   <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <header><strong id="settingsTitle">Settings</strong><button id="resume" aria-label="Close settings">×</button></header>
     <button id="showFish">Unlocked fish</button>
-    <button id="showMaps">Maps</button>
+    <button id="showMaps">Maps (M)</button>
     <button id="leave">Leave game</button>
   </dialog>
   <dialog id="collection" aria-label="Fish collection">
@@ -52,7 +52,7 @@
     <form method="dialog">
       <button>Back to game</button>
     </form>
-    <iframe title="Fishing maps" loading="lazy" src="Maps.html"></iframe>
+    <iframe title="Fishing maps" loading="lazy" src="Maps.html?travel"></iframe>
   </dialog>
   <script>
     const game = document.querySelector('body > iframe')
@@ -69,6 +69,23 @@
       }
     })
     const maps = document.querySelector('#maps')
+    function toggleMaps() {
+      if (maps.open) maps.close()
+      else if (!collection.open) openMaps()
+    }
+    window.addEventListener('keydown', e => {
+      if (!e.repeat && e.key.toLowerCase()==='m' && e.target.tagName!=='SELECT') toggleMaps()
+    })
+    window.addEventListener('message', e => {
+      const picker=maps.querySelector('iframe').contentWindow
+      if (e.source!==picker && e.source!==game.contentWindow) return
+      if (e.data?.type==='toggle-maps') toggleMaps()
+      if (e.source===picker && maps.open && e.data?.type==='travel') {
+        maps.close()
+        game.contentWindow.postMessage({type:'travel',id:e.data.id},'*')
+        game.contentWindow.focus()
+      }
+    })
     function openMaps() {
       settings.close()
       maps.showModal()

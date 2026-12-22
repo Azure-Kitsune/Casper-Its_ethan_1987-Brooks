@@ -142,13 +142,34 @@ function showCatch(name){
 }
 let current,total=0,timer,bite=false
 const dialog=$('dialog'),cast=$('#cast'),statusText=$('#status')
-maps.forEach(([name,water,fish])=>{
+const travel=location.search==='?travel'
+const originals=[['Pine Island','Pine forest'],['Sunset Cay','Tropical coast'],['Frost Isle','Snowy peaks']]
+if(travel){
+ $('h1').textContent='Travel to an island'
+ $('#count').textContent='13 islands'
+ $('#collectionButton').hidden=true
+ window.addEventListener('keydown',e=>{
+  if(!e.repeat&&e.key.toLowerCase()==='m')parent.postMessage({type:'toggle-maps'},'*')
+ })
+}
+const destinations=travel?[...originals,...maps]:maps
+destinations.forEach(([name,water,fish],id)=>{
  const scene="maps/"+name.toLowerCase().replaceAll(" ","-")+".jpg"
  const card=document.createElement('button')
  card.className='card'
  card.innerHTML='<img alt=""><footer><div><strong>'+name+'</strong><span>'+water+'</span></div><b aria-hidden="true"><svg width="38" height="32" viewBox="0 0 38 32" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16H34M22 4L34 16 22 28"/></svg></b></footer>'
- card.firstChild.src=scene
+ if(travel&&id<3){
+  card.firstChild.src="Ficsh/islands.png"
+  card.firstChild.style.objectPosition="center "+[0,50,100][id]+"%"
+  card.firstChild.style.aspectRatio="3/1"
+  card.firstChild.style.marginBlock="11.45%"
+  card.firstChild.style.background="linear-gradient(#58acd8,#ffdc9e)"
+ }else card.firstChild.src=scene
  card.onclick=()=>{
+  if(travel){
+   parent.postMessage({type:'travel',id},'*')
+   return
+  }
   current=fish
   $('dialog img').src=scene
   $('#place').textContent=name
