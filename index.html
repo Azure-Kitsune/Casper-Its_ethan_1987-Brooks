@@ -28,14 +28,12 @@
 <body>
   <iframe title="Play Ficsh" src="Ficsh/index.html"></iframe>
   <nav aria-label="Fishing tools">
-    <button id="openMaps" aria-haspopup="dialog">Directions (M)</button>
     <button id="openCollection" aria-haspopup="dialog">Fish collection</button>
   </nav>
   <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <header><strong id="settingsTitle">Settings</strong><button id="resume" aria-label="Close settings">×</button></header>
     <button id="showFish">Unlocked fish</button>
-    <button id="showMaps">Directions (M)</button>
     <button id="leave">Leave game</button>
   </dialog>
   <dialog id="collection" aria-label="Fish collection">
@@ -47,12 +45,6 @@
       <button>Close</button>
     </form>
     <iframe title="Fish collection"></iframe>
-  </dialog>
-  <dialog id="maps" aria-label="Island directions">
-    <form method="dialog">
-      <button>Back to game</button>
-    </form>
-    <iframe title="Island directions" loading="lazy" src="Maps.html?travel"></iframe>
   </dialog>
   <script>
     const game = document.querySelector('body > iframe')
@@ -68,31 +60,6 @@
         document.body.classList.toggle('playing', event.data.active)
       }
     })
-    const maps = document.querySelector('#maps')
-    function toggleMaps() {
-      if (maps.open) maps.close()
-      else if (!collection.open) openMaps()
-    }
-    window.addEventListener('keydown', e => {
-      if (!e.repeat && e.key.toLowerCase()==='m' && e.target.tagName!=='SELECT') toggleMaps()
-    })
-    window.addEventListener('message', e => {
-      const picker=maps.querySelector('iframe').contentWindow
-      if (e.source!==picker && e.source!==game.contentWindow) return
-      if (e.data?.type==='toggle-maps') toggleMaps()
-      if (e.source===picker && maps.open && ['travel','route'].includes(e.data?.type)) {
-        maps.close()
-        game.contentWindow.postMessage({type:e.data.type,id:e.data.id},'*')
-        game.contentWindow.focus()
-      }
-    })
-    function openMaps() {
-      settings.close()
-      maps.showModal()
-    }
-    document.querySelector('#openMaps').onclick = openMaps
-    document.querySelector('#showMaps').onclick = openMaps
-
     const collection = document.querySelector('#collection')
     const region = collection.querySelector('select')
     const gallery = collection.querySelector('iframe')
@@ -108,7 +75,7 @@
     }
     region.onchange = loadCollection
     collection.onclose = () => gallery.removeAttribute('src')
-    for (const dialog of [settings, maps, collection]) {
+    for (const dialog of [settings, collection]) {
       dialog.addEventListener('close', () => {
         if (!document.querySelector('dialog[open]')) game.contentWindow.focus()
       })

@@ -34,7 +34,6 @@ function onFoot(active){
   if(b.dataset.key==="d")b.textContent="D ↷"
  }
 }
-let destination=null
 let boat,w,h,previous,trip,shakes=0,twitch=0,near
 function resize(){
  w=innerWidth;h=innerHeight
@@ -57,7 +56,6 @@ function launch(from){
 $("start").onclick=()=>launch(-1)
 $("island").onclick=()=>{launch(s.place);onFoot(true);say("W/S walk · A/D turn · F boards at the pier.")}
 function leave(i){
- if(i==null)destination=null
  cancelAnimationFrame(trip);keys.clear();ocean.hidden=true
  document.body.classList.remove("aboard")
  if(i!=null)s.place=i
@@ -68,26 +66,6 @@ if(parent!==window){
  $("collectionButton").hidden=true
  window.addEventListener("message",event=>{
   if(event.source!==parent)return
-  if(["travel","route"].includes(event.data?.type)){
-   const id=event.data.id
-   if(!Number.isInteger(id)||!islands[id])return
-   for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close()
-   if(event.data.type==="route"){
-    if(ocean.hidden)launch(panel.hidden?-1:s.place)
-    else change("","")
-    destination=islands[id]
-    if(walker&&s.place===id)destination=null
-    say(!destination?"Already on "+ports[id]:walker?"Return to the pier and press F for "+ports[id]:"Follow the gold marker to "+ports[id]+" · M changes destination")
-    return
-   }
-   destination=null
-   s.place=id
-   launch(id)
-   onFoot(true)
-   draw()
-   say(ports[id]+" · W/S walk · Drag to look · Z fish · M directions")
-   return
-  }
   if(event.data?.type!=="ficsh-leave")return
   for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close()
   leave()
@@ -100,9 +78,8 @@ $("port").onclick=()=>{
   if($("port").disabled)return
   const p=islands[s.place]
   boat.a=Math.atan2(boat.y-p.y,boat.x-p.x)
-  onFoot(false);say(destination?"Follow the gold marker to "+ports[destination.i]:"Back aboard. W drives forward. Z casts.")
+  onFoot(false);say("Back aboard. W drives forward. Z casts.")
  }else if(near!=null){
-  if(destination?.i===near)destination=null
   boat.v=0;s.place=near;onFoot(true);draw()
   say("W/S walk · A/D turn · Drag to look · B shop · F board")
  }
@@ -119,10 +96,6 @@ $("shake").onclick=()=>{
 }
 const keyName=e=>({ArrowUp:"w",ArrowDown:"s",ArrowLeft:"a",ArrowRight:"d"}[e.key]||e.key.toLowerCase())
 window.addEventListener("keydown",e=>{
- if(e.key.toLowerCase()==="m"&&parent!==window&&!e.repeat){
-  parent.postMessage({type:"toggle-maps"},"*")
-  return
- }
  if(panel.hidden||document.querySelector("dialog[open]")||mode==="dive")return
  const k=keyName(e)
  if(!ocean.hidden&&["w","a","s","d"].includes(k)){e.preventDefault();keys.add(k);return}
@@ -143,20 +116,6 @@ for(const b of document.querySelectorAll("[data-key]")){
  b.onlostpointercapture=()=>keys.delete(b.dataset.key)
 }
 const dist=p=>Math.hypot(p.x-boat.x,p.y-boat.y)
-// Steer tangent to the first island blocking the route, outside its 58 m collision radius.
-function routeHeading(target,sorted){
- const direct=Math.atan2(target.y-boat.y,target.x-boat.x)
- const dx=Math.cos(direct),dy=Math.sin(direct)
- for(const p of sorted){
-  if(p===target)break
-  const x=p.x-boat.x,y=p.y-boat.y
-  const cross=dx*y-dy*x
-  if(dx*x+dy*y<=0||Math.abs(cross)>=74)continue
-  const clearance=Math.asin(Math.min(1,74/dist(p)))
-  return Math.atan2(y,x)+(cross>=0?-clearance:clearance)
- }
- return direct
-}
 function sail(now){
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  const b=boat
@@ -287,9 +246,9 @@ function render(now,sorted){
   }
  }
  finishLight(light)
- const target=destination||sorted[0]
+ const target=sorted[0]
  const arrived=near===target.i
- const bearing=routeHeading(target,sorted)-b.a
+ const bearing=Math.atan2(target.y-b.y,target.x-b.x)-b.a
  const angle=Math.atan2(Math.sin(bearing),Math.cos(bearing))
  const turn=Math.abs(angle)<.1?"↑":angle<0?"←":"→"
  label(turn+" "+ports[target.i]+" · "+Math.round(dist(target))+" m"+(arrived?" · F Exit":""),c,28,w<540?13:16)
@@ -479,7 +438,7 @@ function walk(now,dt){
  const diff=Math.atan2(dx,-dy)-p.angle
  const angle=Math.atan2(Math.sin(diff),Math.cos(diff))
  const arrow=Math.abs(angle)<.16?"↑":angle<0?"←":"→"
- label(destination?"To "+ports[destination.i]+" · via pier":ports[s.place]+" · On foot",w/2,27,17)
+ label(ports[s.place]+" · On foot",w/2,27,17)
  label(pier?"F · Board boat":arrow+" Pier · "+Math.round(Math.hypot(dx,dy))+" m",w/2,53,15)
 }
 
