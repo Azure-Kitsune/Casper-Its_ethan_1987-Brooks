@@ -26,7 +26,7 @@
   </style>
 </head>
 <body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html?v=160"></iframe>
+  <iframe title="Play Ficsh" src="Ficsh/index.html?v=161"></iframe>
   <nav aria-label="Fishing tools">
     <button id="openCollection" aria-haspopup="dialog">Fish collection · 156</button>
   </nav>
@@ -81,7 +81,7 @@
     window.addEventListener('message',event=>{
       if(event.source!==game.contentWindow || event.data?.type!=='fish-guide' || !collection.open)return
       const {place,boat,hook,bait}=event.data
-      const params=new URLSearchParams({group:region.value,place,boat,hook,bait,missing:Number(missingOnly),v:160})
+      const params=new URLSearchParams({group:region.value,place,boat,hook,bait,missing:Number(missingOnly),v:161})
       gallery.src='Fish-Unlocked.html?'+params
     })
     document.querySelector('#missingHere').onclick = () => openCollection('local',true)
