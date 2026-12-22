@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fish collection</title>
+<link rel="stylesheet" href="collection.css">
+<body style="background:#061725">
+<nav style="text-align:center;padding:18px;font:600 16px system-ui">
+<a style="color:#79e5dc" href="Fish-Unlocked.html">Fishing Atlas</a> ·
+<a style="color:#79e5dc" href="?islands">Ficsh islands</a>
+</nav>
+<main id="gallery"></main>
+<script src="Ficsh/fish.js"></script>
+<script src="collection.js"></script>
+<script>
+if(location.search==='?islands'){
+ let bag=[]
+ try{bag=JSON.parse(localStorage.ficsh1||'{}').bag||[]}catch{}
+ collection('islands',bag)
+}else collection('atlas')
+</script>
+</body>
+</html>
