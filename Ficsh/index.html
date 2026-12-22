@@ -109,7 +109,7 @@ body:not(.aboard) #helm,.casting #helm{display:none}
 </dialog>
 <link rel="stylesheet" href="../collection.css?v=154">
 <script src="../collection.js?v=151"></script>
-<script src="fish.js?v=156"></script>
+<script src="fish.js?v=157"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
 const catalog={
@@ -158,6 +158,7 @@ maps.forEach(([,,species],i)=>species.slice(3,4).forEach(name=>addAtlasFish(i,na
 addRegionalFish()
 maps.forEach(([,,species],i)=>species.slice(4).forEach(name=>addAtlasFish(i,name)))
 const pupfishId=fish.push(makePupfish())-1
+const handfishId=fish.push(makeHandfish())-1
 const islandBook=collection("islands",s.bag.filter(i=>fish[i]&&!fish[i].atlas))
 const atlasBook=catchLog("atlas",s.bag.filter(i=>fish[i]?.atlas))
 function recordCatch(i){
@@ -182,10 +183,10 @@ function trophyChance(gear){
  if(gear.place>=homePorts){
   const names=maps[gear.place-homePorts][2]
   return atlasChances(names,gear).reduce((sum,chance,i)=>
-   sum+(trophy(atlasOdds.get(names[i]).rarity)?chance*regionalShare:0),0).toFixed(1)
+   sum+(trophy(atlasOdds.get(names[i]).rarity)?chance*regionalShare(gear.place):0),0).toFixed(1)
  }
  const pool=catchPool(gear.place,gear.boat,gear.bait,gear.hook)
- return (100*regionalShare*pool.filter(i=>trophy(fish[i].rarity)).length/pool.length).toFixed(1)
+ return (100*regionalShare(gear.place)*pool.filter(i=>trophy(fish[i].rarity)).length/pool.length).toFixed(1)
 }
 function shop(){
  const key=$("category").value
@@ -231,7 +232,9 @@ $("shop").onclick=()=>{shop();$("store").showModal()}
 $("close").onclick=()=>$("store").close()
 $("category").onchange=shop
 function catchFish(){
- if(Math.random()<pupfishChance/100)return pupfishId
+ const roll=Math.random()
+ if(roll<pupfishChance/100)return pupfishId
+ if(s.place===handfishPlace&&roll<(pupfishChance+handfishChance)/100)return handfishId
  if(s.place>=homePorts){
   const region=s.place-homePorts
   return atlasIds[region].get(rollAtlas(maps[region][2],s))

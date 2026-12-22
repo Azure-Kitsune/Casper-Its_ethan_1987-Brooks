@@ -64,7 +64,17 @@ function addRegionalFish(){
 
 // Reserve the same share on every island before applying regional gear weights.
 const pupfishChance=1
-const regionalShare=(100-pupfishChance)/100
+const handfishChance=.5
+const handfishRegion='Sunset Cay'
+const handfishPlace=ports.indexOf(handfishRegion)
+function regionalShare(place){
+ return (100-pupfishChance-(place===handfishPlace?handfishChance:0))/100
+}
+function makeHandfish(){
+ const image=new Image()
+ image.src=new URL('../fish/red-handfish.png',document.querySelector('script[src*="fish.js"]').src).href
+ return {name:'Red Handfish',rarity:'Mythic',value:250,image,recent:true}
+}
 function makePupfish(){
  const image=new Image()
  image.src=new URL('../fish/devils-hole-pupfish-dark.png',document.querySelector('script[src*="fish.js"]').src).href
