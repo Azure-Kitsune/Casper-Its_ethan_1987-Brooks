@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fishing Atlas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#164357,transparent 75%),#071925;color:#fff7dc;font:16px system-ui}
+main{max-width:1360px;margin:auto;padding:5vh 5%}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+small,#count{font:bold 13px monospace;letter-spacing:2px;color:#72eed3}
+h1{font-size:clamp(32px,5vw,56px);letter-spacing:-2px;margin:5px 0 24px}
+#count{border:1px solid #427480;padding:12px;border-radius:12px;letter-spacing:0;white-space:nowrap}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+button{font:inherit;cursor:pointer;color:inherit}
+.card,dialog{padding:0;background:#102e40;border:2px solid #295064;border-radius:16px;overflow:hidden;box-shadow:0 6px #05121e}
+.card{text-align:left;transition:.16s}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:#ffcb69}
+img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+footer{padding:16px;flex-direction:column;text-align:center}
+.card b{display:grid;place-items:center;width:84px;height:48px;padding:0;border-radius:14px}
+strong{display:block;font-size:19px}
+span,p{color:#afced6;font-size:14px}
+b,#cast{background:#ffcb69;color:#112635;border-radius:10px;padding:8px 12px;font-weight:900;border:none}
+dialog{color:inherit;width:min(94vw,900px,112vh);text-align:center;overflow:auto}
+dialog::backdrop{background:#02101de0}
+#close{position:absolute;right:10px;top:10px;background:#071925;border:none;border-radius:50%;width:36px;height:36px;font-size:24px}
+#cast{margin:0 0 24px;min-width:160px;padding:14px}
+#stopFishing{background:#512738;color:#ffd8d5;border:1px solid #b75c68;border-radius:10px;padding:13px;margin:0 6px 24px}
+#cast:disabled{background:#a6c6cb;cursor:wait}
+h2{margin-bottom:0}
+#status{color:#72eed3;font-weight:bold}
+@media(max-width:900px){section{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:590px){section{grid-template-columns:1fr}main{max-width:440px}}
+#close{z-index:2}
+#lake{position:relative;overflow:hidden}
+#lake>img:first-child{transition:filter .35s}
+#lake.landed>img:first-child{filter:brightness(.75)}
+#rig,#catch,#spray{position:absolute;display:none}
+#rig{top:47%;left:46%;height:38%;aspect-ratio:80/130;background:url(fish/hook.svg) center/contain no-repeat;filter:drop-shadow(1px 2px 2px #00182f99);transform-origin:25% 0}
+#rig:before{content:'';position:absolute;left:25%;bottom:99%;height:60vh;width:1px;background:#fffC}
+.waiting #rig,.bite #rig{display:block;animation:bob 1.6s infinite alternate ease-in-out}
+.bite #rig{animation-duration:.18s;filter:drop-shadow(0 0 5px #ffcb69)}
+#catch{object-fit:contain;inset:12% 14%;width:72%;height:76%;filter:drop-shadow(0 9px 7px #001b)}
+.landed #catch{display:block;animation:leap .95s ease-out both}
+#spray{inset:0;pointer-events:none}
+.landed #spray{display:block}
+#spray i{position:absolute;left:50%;top:80%;width:7px;height:11px;background:#c9faff;border-radius:50%;animation:splash .8s ease-out both}
+@keyframes bob{to{transform:translateY(9px) rotate(18deg)}}
+@keyframes leap{
+ from{transform:translateY(60%) scale(.08) rotate(-70deg)}
+ 45%{transform:translateY(-16%) scale(.86) rotate(12deg)}
+ 70%{transform:translateY(3%) rotate(-7deg)}
+ 86%{transform:rotate(4deg)}
+ to{transform:none}
+}
+@keyframes splash{
+ from{transform:scale(.2)}
+ 55%{transform:translate(var(--x),var(--y))}
+ to{transform:translate(calc(var(--x)*1.4),5vh);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){#lake *{animation:none!important;transition:none}#lake #spray{display:none}}
+</style>
+<main>
+<header><div><small>FISHING ATLAS</small><h1>Choose a map</h1></div><output id="count">0 caught</output></header>
+<button id="collectionButton">Fish collection</button>
+<section aria-label="Fishing maps"></section>
+</main>
+<dialog aria-labelledby="place">
+<button id="close" aria-label="Leave map">×</button>
+<div id="lake">
+<img alt="">
+<div id="rig"></div>
+<div id="spray" aria-hidden="true"></div>
+<img id="catch" alt="">
+</div>
+<h2 id="place"></h2>
+<p id="fish"></p>
+<p id="status" aria-live="polite"></p>
+<button id="cast">Cast line</button>
+<button id="stopFishing" hidden>Stop fishing</button>
+</dialog>
+<link rel="stylesheet" href="collection.css?v=151">
+<script src="collection.js?v=151"></script>
+<script>
+const atlasBook=collection("atlas")
+const $=s=>document.querySelector(s)
+const lake=$('#lake'),picture=$('#catch')
+for(let j=0;j<24;j++){
+ const drop=document.createElement('i')
+ drop.style.setProperty('--x',(Math.random()-.5)*lakeWidth()+'px')
+ drop.style.setProperty('--y',-25-Math.random()*110+'px')
+ $('#spray').append(drop)
+}
+function lakeWidth(){return Math.min(innerWidth*.8,440)}
+
+function fishImage(name){
+ return 'fish/'+name.toLowerCase().replaceAll(' ','-')+'.png'
+}
+function showCatch(name){
+ picture.src=fishImage(name)
+ picture.alt=name
+ lake.className='landed'
+}
+let current,total=0,timer,bite=false
+const dialog=$('dialog'),cast=$('#cast'),statusText=$('#status')
+maps.forEach(([name,water,fish])=>{
+ const scene="maps/"+name.toLowerCase().replaceAll(" ","-")+".jpg"
+ const card=document.createElement('button')
+ card.className='card'
+ card.innerHTML='<img alt=""><footer><div><strong>'+name+'</strong><span>'+water+'</span></div><b aria-hidden="true"><svg width="38" height="32" viewBox="0 0 38 32" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16H34M22 4L34 16 22 28"/></svg></b></footer>'
+ card.firstChild.src=scene
+ card.onclick=()=>{
+  current=fish
+  for(const species of fish) new Image().src=fishImage(species)
+  $('dialog img').src=scene
+  $('#place').textContent=name
+  $('#fish').textContent=fish.join(' • ')
+  reset('Cast your line, then reel in when a fish bites.')
+  dialog.showModal()
+ }
+ $('section').append(card)
+})
+const stopFishing=$('#stopFishing')
+stopFishing.onclick=()=>{
+ reset('Line pulled in. Ready to cast again.')
+ cast.focus()
+}
+function reset(message){
+ stopFishing.hidden=true
+ clearTimeout(timer)
+ lake.className=''
+ lake.querySelector('.unlockBurst')?.remove()
+ bite=false
+ cast.disabled=false
+ cast.textContent='Cast line'
+ statusText.textContent=message
+}
+dialog.onclose=()=>clearTimeout(timer)
+$('#close').onclick=()=>dialog.close()
+cast.onclick=()=>{
+ if(bite){
+  const caught=rollAtlas(current)
+  const first=atlasBook.unlock(caught)
+  const {rarity}=atlasOdds.get(caught)
+  reset('')
+  catchMessage(statusText,caught,rarity,first)
+  showCatch(caught)
+  catchEffect(lake,rarity,first)
+  $('#count').textContent=++total+' caught'
+  return
+ }
+ stopFishing.hidden=false
+ lake.className='waiting'
+ cast.disabled=true
+ cast.textContent='Waiting…'
+ statusText.textContent='Your line is in the water.'
+ timer=setTimeout(()=>{
+  lake.className='bite'
+  bite=true
+  statusText.textContent='A bite! Reel in within 4 seconds!'
+  cast.disabled=false
+  cast.textContent='Reel in!'
+  cast.focus()
+  timer=setTimeout(()=>reset('It got away! Try another cast.'),4000)
+ },1200+Math.random()*2500)
+}
+</script>
+</html>

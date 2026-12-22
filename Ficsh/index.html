@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -33,24 +33,37 @@ small{display:block;color:#9be3eb;margin:18px 0 8px}
 dialog{width:min(480px,94vw);background:#071f39;color:ivory;border:1px solid #427287;border-radius:24px;padding:20px}
 dialog::backdrop{background:#001126cc}
 dialog select{width:100%}
+#items img{width:68px;height:52px;object-fit:contain}
+#items article div{flex:1}
+#items .odds{color:#ffda78;font-weight:700}
+#items article.equipped{border-bottom:2px solid #7ef6ce}
+#items article.equipped button{opacity:1;color:#86f6cb}
+#items .tier1{filter:sepia(1) hue-rotate(150deg) saturate(3)}
+#items .tier2{filter:sepia(1) saturate(4)}
+@media(max-width:460px){#items article{gap:6px;font-size:14px}#items img{width:36px}#items button{min-width:74px;padding:9px}}
+
 article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #ffffff24}
 article small{margin:5px 0;font-weight:400}
 article button{font-size:14px;min-width:100px}
 button:disabled{opacity:.6;cursor:default}
 .aboard section{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:8px;width:min(96%,470px);padding:10px 14px}
-.aboard section>:not(#message,#track,#action,#shake,#helm,#stow,#troll){display:none}
+.aboard section>:not(#message,#track,#action,#shake,#helm,#stopFishing,#troll){display:none}
 .aboard p{min-height:0;margin:0 0 6px;font-size:14px;text-align:center}
 .aboard button{padding:8px;font-size:14px;touch-action:none;user-select:none}
 .aboard.casting #action{width:55%}
 #shake{width:42%}
+#stopFishing{width:100%;margin-top:12px;background:#512738;color:#ffd8d5;border-color:#b75c68}
 #helm{display:flex;gap:5px;margin-bottom:7px}
 #helm button{flex:1}
 body:not(.aboard) #helm,.casting:not(.trolling) #helm{display:none}
 body:not(.aboard) #troll,.casting #troll{display:none}
-#stow,#troll{width:100%;margin:7px 0 0;color:#83f4df}
+#troll{width:100%;margin:7px 0 0;color:#83f4df}
+#picker{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:5}
 .hooked #message{color:#ffda70;font-weight:900}
 .hooked #track{box-shadow:0 0 14px #60ffbd88}
 #landing{position:fixed;z-index:4;pointer-events:none;top:36%;left:50%;transform:translate(-50%,-50%);width:min(84vw,450px,65vh);text-align:center;animation:land 4.2s both}
+@media(min-width:980px){body:not(.aboard) #landing{left:74%;width:min(44vw,450px,55vh)}}
+#landing:has(.unlockBurst){max-width:54vh}
 #specimen{background-repeat:no-repeat;filter:drop-shadow(0 10px 8px #00142599);animation:wriggle .52s ease-in-out infinite alternate}
 #landing figcaption{display:inline-block;background:#031b31ed;border:1px solid #aedfff88;border-radius:18px;padding:9px 20px;box-shadow:0 6px 22px #00142566}
 #landing strong{display:block;font: bold clamp(18px,4vw,26px) Georgia}
@@ -65,6 +78,7 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 @media(prefers-reduced-motion:reduce){#landing,#specimen{animation:none}}
 </style>
 <div id="sky"></div>
+<iframe hidden id="picker" title="Choose a fishing map"></iframe>
 <figure id="landing" hidden style="margin:0">
  <div id="specimen"></div>
  <figcaption><strong id="caughtName"></strong><span id="caughtInfo"></span></figcaption>
@@ -72,7 +86,7 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <main>
 <h1>Ficsh</h1>
 <button id="start" class="gold">Start Ficshing Adventure</button>
-<a id="atlas" style="color:ivory;margin-top:24px" href="../index.html">Choose a map</a>
+<a id="atlas" style="color:ivory;margin-top:24px" href="../atlas.html">Choose a map</a>
 <section hidden>
 <header><button id="menu" aria-label="Main menu">Ficsh</button><span id="coins"></span></header>
 <button id="island" style="width:100%"></button>
@@ -83,10 +97,11 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <div id="helm"><button data-key="a">A ↶</button><button data-key="w">W ▲</button><button data-key="s">S ▼</button><button data-key="d">D ↷</button><button id="services" hidden>Shop</button><button id="port">F · Exit</button></div>
 <button id="shake" hidden>Q · Shake</button>
 <button id="action" class="gold">Cast line</button>
-<button id="stow" hidden>Put away fishing rod</button>
+<button id="stopFishing" hidden>Put away fishing rod</button>
 <button id="troll" hidden>Start trolling</button>
 <small id="bag"></small>
 <button id="sell"></button>
+<button id="collectionButton">Fish collection</button>
 <small>Island shop</small>
 <div class="row"><button id="shop">Tackle &amp; boats</button><button id="scuba"></button></div>
 <small id="save"></small>
@@ -94,11 +109,13 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 </main>
 <dialog id="store" aria-label="Island outfitter">
 <header><span id="balance"></span><button id="close" aria-label="Close shop">×</button></header>
-<select id="category" aria-label="Shop category"><option value="level">Fishing rods</option><option value="bait">Bait &amp; lures</option><option value="boat">Boatyard</option></select>
+<select id="category" aria-label="Shop category"><option value="level">Fishing rods</option><option value="bait">Bait &amp; lures</option><option value="boat">Boats</option><option value="hook">Fish hooks</option></select>
+<small id="chances"></small>
 <div id="items"></div>
 </dialog>
-<script src="maps.js"></script>
-<script src="fish.js"></script>
+<link rel="stylesheet" href="../collection.css?v=163">
+<script src="../collection.js?v=151"></script>
+<script src="fish.js?v=165"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
 const catalog={
@@ -116,29 +133,95 @@ const catalog={
   ["Cut mackerel",30,"5 casts • Strong attraction for rare and legendary fish",3]
  ],
  boat:[
-  ["Starter dinghy",0,"Free island travel • Standard fishing grounds"],
-  ["OG cedar skiff",65,"12 ft • Row out to reefs for extra snapper"],
-  ["Center console",155,"21 ft • Outboard motor • Reach offshore trout schools"],
-  ["Cabin cruiser",350,"30 ft • Twin engines • Find Moonfin in deep water at every island"]
+  ["Starter dinghy",0,"Lightweight starter boat"],
+  ["Center console",155,"Faster motor and improved trophy odds"],
+  ["Cabin cruiser",350,"Twin engines and the best trophy odds"]
+ ],
+ hook:[
+  ["Steel hook",0,"Standard fishing hook"],
+  ["Cobalt hook",60,"Improved rare and legendary catches"],
+  ["Gold hook",180,"Best odds for rare and legendary catches"]
  ]
 }
-const offshore=[[],[3,3],[4,4],[4,5,5]]
-const waters=[[0,1,0,1,2,3],[2,3,3,0,1,4],[1,1,0,4,4,5]]
 let s={cash:0,level:0,gear:false,bag:[],place:0},mode="",frame,timer,x,left,width
 try{Object.assign(s,JSON.parse(localStorage.ficsh1||"{}"))}catch{}
+// Append Atlas catches after the original fish so old bucket IDs stay valid.
+const homePorts=ports.length
+const atlasIds=maps.map(([name])=>{
+ ports.push(name)
+ return new Map()
+})
+const cursedShip=ports.indexOf(cursedShipName)
+function addAtlasFish(region,name){
+ const {rarity}=atlasOdds.get(name)
+ const image=new Image()
+ image.src="../fish/"+name.toLowerCase().replaceAll(" ","-")+".png"
+ const id=fish.push({name,rarity,image,atlas:true,value:{Common:12,Uncommon:24,Rare:45,Legendary:90}[rarity]})-1
+ atlasIds[region].set(name,id)
+}
+maps.forEach(([,,species],i)=>species.slice(0,3).forEach(name=>addAtlasFish(i,name)))
+const legacyPupfishId=fish.length
+maps.forEach(([,,species],i)=>species.slice(3,4).forEach(name=>addAtlasFish(i,name)))
+addRegionalFish()
+maps.forEach(([,,species],i)=>species.slice(4).forEach(name=>addAtlasFish(i,name)))
+const pupfishId=fish.push(makePupfish())-1
+if(!s.equipmentVersion)s.bag=s.bag.map(id=>id===legacyPupfishId?pupfishId:id)
+assignRegions(ports)
+const specialStart=fish.length
+fish.push(...regionalSpecials)
+const islandBook=collection("islands",s.bag.filter(i=>fish[i]&&!fish[i].atlas))
+const atlasBook=catchLog("atlas",s.bag.filter(i=>fish[i]?.atlas))
+function recordCatch(i){
+ const item=fish[i]
+ return (item.atlas?atlasBook:islandBook).unlock(item.name)
+}
 s.owned ??= {level:Array.from({length:s.level+1},(_,i)=>i),boat:[0]}
 s.boat ??= 0
+if(!s.equipmentVersion){
+ // Preserve the better of two legacy middle-tier boats.
+ if(s.owned.boat.includes(1)&&s.owned.boat.includes(2))s.cash+=65
+ const tiers=[0,1,1,2]
+ s.owned.boat=[...new Set(s.owned.boat.map(i=>tiers[i]))]
+ s.boat=tiers[s.boat]
+ s.equipmentVersion=1
+}
+s.owned.hook??=[0]
+s.hook??=0
 s.bait ??= 0
 s.stock ??= [0,0,0,0]
+function trophyChance(gear){
+ if(gear.place>=homePorts){
+  const names=maps[gear.place-homePorts][2]
+  return atlasChances(names,gear).reduce((sum,chance,i)=>
+   sum+(trophy(atlasOdds.get(names[i]).rarity)?chance*regionalShare(gear.place):0),0).toFixed(1)
+ }
+ const pool=catchPool(gear.place,gear.boat,gear.bait,gear.hook)
+ return (100*regionalShare(gear.place)*pool.filter(i=>trophy(fish[i].rarity)).length/pool.length).toFixed(1)
+}
 function shop(){
  const key=$("category").value
  $("balance").textContent="Outfitter • "+s.cash+" coins"
+ const gear=key==="boat"||key==="hook"
+ $("chances").textContent=gear?ports[s.place]+" · Rare or legendary per catch: "+trophyChance(s)+"%":""
  $("items").replaceChildren()
  catalog[key].forEach(([name,cost,desc],i)=>{
   const bait=key==="bait",owned=bait?(!i||s.stock[i]>0):s.owned[key].includes(i)
   const card=document.createElement("article"),button=document.createElement("button")
   card.innerHTML="<div>"+name+"<small>"+desc+(bait&&i?" • "+s.stock[i]+" left":"")+"</small></div>"
   button.textContent=owned?(s[key]===i?"Equipped":"Equip"):"Buy • "+cost
+  if(gear){
+   const img=new Image()
+   img.alt=""
+   img.src=key==="boat"?"boat"+[0,2,3][i]+".png":"../fish/hook.svg"
+   if(key==="hook")img.className="tier"+i
+   card.prepend(img)
+   const info=document.createElement("small")
+   info.className="odds"
+   info.textContent=(owned?"Unlocked":"Locked")+" · "+trophyChance({...s,[key]:i})+"% with this "+key
+   card.querySelector("div").append(info)
+   if(!owned)button.textContent="Unlock · "+cost
+   if(owned&&s[key]===i)card.className="equipped"
+  }
   button.disabled=owned?s[key]===i:s.cash<cost
   if(!owned)button.className="gold"
   button.onclick=()=>{
@@ -159,21 +242,34 @@ $("shop").onclick=()=>{shop();$("store").showModal()}
 $("close").onclick=()=>$("store").close()
 $("category").onchange=shop
 function catchFish(){
- // Roll independently so bait and boat bonuses never change the Mythic odds.
- if(Math.random()<0.01)return mythicId
- const pool=destination ? destination.pool : grounds[s.place].concat(...Array(5).fill(waters[s.place]),...Array(9).fill(offshore[s.boat]))
- const weighted=pool.flatMap(i=>{
-  const match=[false,i<=1||fish[i].name==="Cod",fish[i].rarity!=="Common",["Rare","Legendary"].includes(fish[i].rarity)][s.bait]
-  return Array(match?catalog.bait[s.bait][3]:1).fill(i)
- })
+ const roll=Math.random()
+ if(roll<pupfishChance/100)return pupfishId
+ let threshold=pupfishChance*10
+ for(const [index,item] of regionalSpecials.entries()){
+  if(item.place!==s.place)continue
+  threshold+=item.chance*10
+  if(roll<threshold/1000)return specialStart+index
+ }
+ if(s.place>=homePorts){
+  const region=s.place-homePorts
+  return atlasIds[region].get(rollAtlas(maps[region][2],s))
+ }
+ const weighted=catchPool(s.place,s.boat,s.bait,s.hook)
  return weighted[Math.floor(Math.random()*weighted.length)]
 }
 function draw(){
  $("coins").textContent="● "+s.cash+" coins"
- $("island").textContent=destination ? destination.name+" • Change map" : ports[s.place]+" • Back to beach"
- $("sky").style.filter=destination?"none":["none","hue-rotate(100deg) saturate(1.4)","hue-rotate(-35deg) brightness(1.3)"][s.place]
- $("gear").textContent=[catalog.level[s.level][0],catalog.boat[s.boat][0],catalog.bait[s.bait][0]+(s.bait?" × "+s.stock[s.bait]:"")].join(" • ")
- $("bag").textContent=s.bag.length?s.bag.length+" caught • "+[...new Set(s.bag)].map(i=>fish[i].name).join(", "):"Your bucket is empty"
+ $("island").textContent=ports[s.place]+(s.place===cursedShip?" • Back to deck":" • Back to beach")
+ $("sky").style.filter=["none","hue-rotate(100deg) saturate(1.4)","hue-rotate(-35deg) brightness(1.3)"][s.place]||"none"
+ $("gear").textContent=[catalog.level[s.level][0],catalog.boat[s.boat][0],catalog.hook[s.hook][0],catalog.bait[s.bait][0]+(s.bait?" × "+s.stock[s.bait]:"")].join(" • ")
+ const bag=$("bag")
+ bag.textContent=s.bag.length?s.bag.length+" caught • ":"Your bucket is empty"
+ ;[...new Set(s.bag)].forEach((id,index)=>{
+  const name=document.createElement("em")
+  name.className="catchText "+fish[id].rarity
+  name.textContent=fish[id].name
+  bag.append(index?", ":"",name)
+ })
  $("sell").textContent="Sell all ficsh • "+total()+" coins"
 
  $("scuba").textContent=s.gear?"Dive for treasure":"Scuba gear • 60"
@@ -188,70 +284,81 @@ const catchSheets=Array.from({length:5},(_,i)=>{
  return sheet
 })
 let landingTimer, lifting=null
-function showCatch(i){
- const item=fish[i],last=i>=32,cols=last?3:2,rows=last?3:4
- const cell=last?i-32:i%8
- const sheet=catchSheets[last?4:Math.floor(i/8)]
+function showCatch(i,first=false){
+ const item=fish[i],last=i>=32,cols=item.image?1:last?3:2,rows=item.image?1:last?3:4
+ const cell=item.image?0:last?i-32:i%8
+ const sheet=item.image||catchSheets[last?4:Math.floor(i/8)]
  const reveal=()=>{
+  clearTimeout(landingTimer)
   lifting=null
+  $("landing").className=item.rarity
+  catchEffect($("landing"),item.rarity,first)
   $("landing").hidden=false
   landingTimer=setTimeout(()=>$("landing").hidden=true,4200)
  }
  const style=$("specimen").style
- if(item.image){
-  style.backgroundImage="url("+item.image+")"
-  style.backgroundSize="contain"
-  style.backgroundPosition="center"
-  style.aspectRatio="3/2"
-  $("caughtName").textContent=item.name
-  $("caughtInfo").textContent=item.rarity+" · "+item.value+" coins"
-  return reveal()
- }
  style.backgroundImage="url("+sheet.src+")"
- style.backgroundSize=cols*100+"% "+rows*100+"%"
- style.backgroundPosition=(cell%cols)*100/(cols-1)+"% "+Math.floor(cell/cols)*100/(rows-1)+"%"
- style.aspectRatio=last?"1":"3/2"
+ style.backgroundSize=item.image?"contain":cols*100+"% "+rows*100+"%"
+ style.backgroundRepeat="no-repeat"
+ style.backgroundPosition=item.image?"center":(cell%cols)*100/(cols-1)+"% "+Math.floor(cell/cols)*100/(rows-1)+"%"
+ style.aspectRatio=item.image?"2/1":last?"1":"3/2"
  $("caughtName").textContent=item.name
  $("caughtInfo").textContent=item.rarity+" · "+item.value+" coins"
  if(ocean.hidden||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return reveal()
- lifting={sheet,cols,rows,col:cell%cols,row:Math.floor(cell/cols),start:performance.now()}
+ lifting={reveal,sheet,cols,rows,col:cell%cols,row:Math.floor(cell/cols),start:performance.now()}
  landingTimer=setTimeout(reveal,1400)
 }
 let trolling=false
 function change(m,t){
  if(!m)trolling=false
  document.body.classList.toggle("trolling",trolling)
- $("stow").hidden=m!=="waiting"&&m!=="cast"
  lifting=null;clearTimeout(landingTimer)
  $("landing").hidden=true
+ if(!m&&mode&&!ocean.hidden)ocean.focus({preventScroll:true})
  cancelAnimationFrame(frame);clearInterval(timer);mode=m;say(t)
  document.body.classList.toggle("hooked",m==="cast");document.body.classList.toggle("casting",m==="cast"||m==="waiting");$("action").disabled=m==="waiting";$("shake").hidden=m!=="cast"&&m!=="waiting";$("track").hidden=m!=="cast";$("dive").hidden=m!=="dive"
+ $("stopFishing").hidden=m!=="cast"&&m!=="waiting"
  $("action").textContent=m==="waiting"?"Waiting for a bite…":m==="cast"?"E · Reel in":m==="dive"?"Surface":"Z · Cast line"
- for(const id of ["sell","island","shop","scuba"])$(id).disabled=!!m
+ for(const id of ["sell","island","shop","scuba","collectionButton"])$(id).disabled=!!m
  draw()
 }
 function play(on){
  $("atlas").hidden=on
+ if(parent!==window)parent.postMessage({type:"ficsh-play",active:on},"*")
  panel.hidden=!on;$("start").hidden=document.querySelector("h1").hidden=on
  change("","Z casts your line. Q shakes the bait. E reels in after a bite.")
+ $("sky").style.backgroundImage=on&&s.place>=homePorts
+  ?"url(../maps/"+mapSlug(maps[s.place-homePorts][0])+".jpg)":""
  if(!on)$("sky").style.filter="none"
 }
-const ports=["Pine Island","Sunset Cay","Frost Isle"]
 $("menu").onclick=()=>play(false)
 
-$("stow").onclick=()=>change("","Rod put away.")
+$("stopFishing").onclick=()=>{
+ if(mode!=="waiting"&&mode!=="cast")return
+ change("","Line pulled in. Ready to cast again.")
+ if(!ocean.hidden){
+  // Replace the frame containing the hook immediately, keeping one game loop.
+  cancelAnimationFrame(trip)
+  sail(performance.now())
+ }
+}
 $("action").onclick=()=>{
  if(mode==="dive")return change("","Back on the dock.")
  if(mode==="cast"){
   const i=catchFish()
-  if(s.bait && --s.stock[s.bait]===0)s.bait=0
+  if(s.place<homePorts && s.bait && --s.stock[s.bait]===0)s.bait=0
   if(x<left||x>left+width)return change("","It got away! Try again when the bar is in green.")
 
-  s.bag.push(i);change("","Caught "+fish[i].name+"! "+fish[i].rarity+" • "+fish[i].value+" coins");showCatch(i)
+  const first=recordCatch(i)
+  s.bag.push(i)
+  change("","")
+  catchMessage($("message"),fish[i].name,fish[i].rarity,first," · "+fish[i].value+" coins")
+  showCatch(i,first)
   return
  }
  shakes=0
  change("waiting",trolling?"Trolling • Drive with WASD or arrows. Q shakes the bait.":"Line cast. Press Q to shake the bait or wait for a bite.")
+ castTime=performance.now()
  timer=setTimeout(hookFish,2400+Math.random()*1400)
 }
 function hookFish(){
@@ -289,15 +396,30 @@ $("scuba").onclick=()=>{
 }
 </script>
 <canvas hidden id="ocean" tabindex="0" aria-label="Boat helm. W and S for throttle, A and D to turn" style="position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none"></canvas>
-<script src="voyage.js"></script>
+<script src="three.min.js"></script>
+<script src="tackle.js"></script>
+<script src="island3d.js?v=152"></script>
+<script src="voyage.js?v=165"></script>
 <script>
-if(destination){
- $("sky").style.backgroundImage="url(../maps/"+slug(destination.name)+".jpg)"
- $("menu").textContent="Maps"
- $("menu").onclick=$("island").onclick=()=>location.href="../index.html"
- play(true)
- say(destination.species.join(" • ")+". Press Z to cast.")
+const picker=$("picker")
+function chooseMap(){
+ picker.src="../atlas.html"
+ picker.hidden=false
 }
+$("atlas").onclick=e=>{e.preventDefault();chooseMap()}
+function openMap(region){
+ picker.hidden=true
+ if(region<0)return
+ leave(homePorts+region)
+}
+const mapSlug=name=>name.toLowerCase().replaceAll(" ","-")
+window.addEventListener("message",event=>{
+ if(event.source!==picker.contentWindow||event.data?.type!=="atlas-open")return
+ openMap(maps.findIndex(([name])=>name===event.data.name))
+})
+const requestedMap=new URLSearchParams(location.search).get("map")
+if(requestedMap)openMap(maps.findIndex(([name])=>mapSlug(name)===requestedMap))
+else if(parent!==window)chooseMap()
 </script>
 </html>
 

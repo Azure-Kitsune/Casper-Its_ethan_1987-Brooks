@@ -1,4 +1,4 @@
-﻿const fish = [
+const fish = [
   {name:"Atlantic Cod", rarity:"Common", value:12},
   {name:"Greenland Cod", rarity:"Common", value:14},
   {name:"Silver Herring", rarity:"Common", value:10},
@@ -29,22 +29,66 @@ function watersForIslands(){
  return pools
 }
 
-// Keep atlas fish registered in every mode so saved bucket IDs survive travel.
-const destinations=maps.map(([name,,species])=>{
- const pool=[]
- species.forEach((label,tier)=>{
-  const id=fish.push({
-   name:label, image:"../fish/"+slug(label)+".png",
-   rarity:["Common","Uncommon","Rare"][tier], value:[12,24,43][tier]
-  })-1
-  pool.push(...Array([6,3,1][tier]).fill(id))
- })
- return {name,species,pool}
-})
-const mapId=new URLSearchParams(location.search).get("map")
-const destination=destinations.find(d=>slug(d.name)===mapId)
+const offshore=[[],[],[4,5,5]]
+const waters=[[0,1,0,1,2,3],[2,3,3,0,1,4],[1,1,0,4,4,5]]
+const ports=["Pine Island","Sunset Cay","Frost Isle"]
 
-const mythicId=fish.push({
- name:"Devil’s Hole Pupfish", rarity:"Mythic", value:1000,
- image:"../fish/devils-hole-pupfish.svg"
-})-1
+function catchPool(place,boat=0,bait=0,hook=0){
+ const pool=grounds[place].concat(...Array(5).fill(waters[place]),...Array(9).fill(offshore[boat]))
+ return pool.flatMap(i=>{
+  const match=[false,i<=1,fish[i].rarity!=="Common",["Rare","Legendary"].includes(fish[i].rarity)][bait]
+  return Array(gearWeight(fish[i].rarity,boat,hook)*(match?[1,2,2,3][bait]:1)).fill(i)
+ })
+}
+
+// Keep the original three additions first to preserve saved bucket IDs.
+function addRegionalFish(){
+ const base=document.querySelector('script[src*="fish.js"]').src
+ function register(name,place,rarity,value,weight,recent=false){
+  const image=new Image()
+  image.src=new URL('../fish/'+name.toLowerCase().replaceAll(' ','-')+'.png',base).href
+  const id=fish.push({name,image,rarity,value,recent})-1
+  grounds[place].push(...Array(weight).fill(id))
+ }
+ const originals=['Pine Trout','Sunset Butterflyfish','Crystal Smelt']
+ originals.forEach((name,place)=>register(name,place,'Rare',50,2))
+ const additions=[
+  ['Cedar Dace', 'Mossback Perch', 'Fern Bass', 'Pinecone Carp', 'Emerald Muskie'],
+  ['Peach Chromis', 'Coral Goby', 'Sunbeam Tang', 'Flame Angelfish', 'Golden Sailfish'],
+  ['Snow Minnow', 'Frost Pollock', 'Tundra Grayling', 'Polar Halibut', 'Glacial Wolf Eel'],
+ ]
+ additions.forEach((names,place)=>names.forEach((name,i)=>{
+  register(name,place,newFishRarities[i],[12,12,23,43,90][i],[5,5,3,2,1][i],true)
+ }))
+}
+
+// Reserve the same share on every island before applying regional gear weights.
+const pupfishChance=1
+// Keep this order stable because saved buckets use numeric fish IDs.
+const regionalSpecials=[
+ {name:'Red Handfish',region:'Sunset Cay',chance:.5},
+ {name:'Sakhalin Sturgeon',region:'Frost Isle',chance:.5},
+ {name:'Zoogoneticus tequila',region:'Pine Island',chance:.5},
+ {name:'Cotton-Candy Lobster',region:'Candy Land',chance:.1,rarity:'God'},
+ {name:'Coelacanth',region:'Cursed Ship',chance:.1,rarity:'God'},
+ {name:'Vaquita',region:'Sunset Cay',chance:.1,rarity:'God'}
+].map(item=>{
+ const image=new Image()
+ const file=item.name.toLowerCase().replaceAll(' ','-')
+ image.src=new URL('../fish/'+file+'.png',document.querySelector('script[src*="fish.js"]').src).href
+ return {rarity:'Mythic',...item,value:item.rarity==='God'?500:250,image,recent:true}
+})
+function assignRegions(regions){
+ for(const item of regionalSpecials){
+  item.place=regions.indexOf(item.region)
+  item.atlas=item.place>=3
+ }
+}
+function regionalShare(place){
+ return (100-pupfishChance-regionalSpecials.reduce((sum,item)=>sum+(item.place===place?item.chance:0),0))/100
+}
+function makePupfish(){
+ const image=new Image()
+ image.src=new URL('../fish/devils-hole-pupfish-dark.png',document.querySelector('script[src*="fish.js"]').src).href
+ return {name:"Devil's Hole Pupfish",rarity:"Mythic",value:1000,image,recent:true}
+}

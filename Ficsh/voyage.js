@@ -1,4 +1,4 @@
-﻿function oval(x,y,a,b,color){
+function oval(x,y,a,b,color){
  ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,Math.PI*2);ctx.fill()
 }
 function poly(c,...pts){
@@ -13,8 +13,8 @@ function label(t,x,y,size){
 }
 
 const helm=new Image();helm.src="helm.png";const ocean=$("ocean"),ctx=ocean.getContext("2d")
-const islands=[[-185,-230],[140,-305],[305,75]].map(([x,y],i)=>({x,y,i}))
-const decks=["dinghy","skiff","console","cruiser"].map((name,i)=>{
+const islands=[[-185,-230],[140,-305],[305,75],...maps.map((_,i)=>[Math.cos(i*Math.PI/5)*660,Math.sin(i*Math.PI/5)*660])].map(([x,y],i)=>({x,y,i}))
+const decks=[0,2,3].map(i=>{
  const img=new Image()
  img.src="boat"+i+".png"
  return img
@@ -22,9 +22,12 @@ const decks=["dinghy","skiff","console","cruiser"].map((name,i)=>{
 const keys=new Set()
 const beach=new Image(),sea=new Image()
 beach.src="beach.png";sea.src="sea.png"
+const wreckView=new Image()
+wreckView.src="../maps/cursed-ship.jpg"
 let walker=null,castTime=0
 function onFoot(active){
- walker=active?{x:.5,y:.73,steps:0,angle:0}:null
+ castView=null
+ walker=active?{x:.5,y:.73,steps:0,angle:0,pitch:s.place===cursedShip ? .26:0}:null
  keys.clear()
  $("services").hidden=!active
  $("troll").hidden=active
@@ -40,11 +43,13 @@ function resize(){
  w=innerWidth;h=innerHeight
  const d=Math.min(2,devicePixelRatio)
  ocean.width=w*d;ocean.height=h*d;ctx.setTransform(d,0,0,d,0,0)
+ ctx.imageSmoothingQuality="high"
 }
 window.addEventListener("resize",resize)
 function launch(from){
+ cancelAnimationFrame(trip)
  play(true);onFoot(false)
- const p=islands[from],next=islands[(from+1)%3]
+ const p=islands[from],next=islands[(from+1)%islands.length]
  boat={x:p?p.x:0,y:p?p.y+78:0,a:0,v:0,turn:0,bank:0}
  boat.a=Math.atan2(next.y-boat.y,next.x-boat.x)
  ocean.hidden=false;document.body.classList.add("aboard")
@@ -59,13 +64,35 @@ $("troll").onclick=()=>{
  trolling=true
  $("action").click()
 }
-$("island").onclick=()=>{launch(s.place);onFoot(true);say("W/S walk · A/D turn · F boards at the pier.")}
+$("island").onclick=()=>{launch(s.place);onFoot(true);say(s.place===cursedShip?"F boards your boat at the bow.":"W/S walk · A/D turn · F boards at the pier.")}
 function leave(i){
  cancelAnimationFrame(trip);keys.clear();ocean.hidden=true
  document.body.classList.remove("aboard")
  if(i!=null)s.place=i
  play(i!=null)
  if(i!=null)say("Docked at "+ports[i]+". Sell your catch or set sail.")
+}
+if(parent!==window){
+ $("collectionButton").hidden=true
+ window.addEventListener("message",event=>{
+  if(event.source!==parent)return
+  if(event.data?.type==="fish-guide"){
+   const {place,boat,hook,bait}=s
+   parent.postMessage({type:"fish-guide",place,boat,hook,bait},"*")
+   return
+  }
+  if(event.data?.type==="equipment"){
+   if(mode)change("","Fishing stopped to change equipment.")
+   keys.clear()
+   $("category").value="boat"
+   shop()
+   if(!$("store").open)$("store").showModal()
+   return
+  }
+  if(event.data?.type!=="ficsh-leave")return
+  for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close()
+  leave()
+ })
 }
 $("services").onclick=()=>{if(walker&&!mode)leave(s.place)}
 $("port").onclick=()=>{
@@ -92,7 +119,7 @@ $("shake").onclick=()=>{
 }
 const keyName=e=>({ArrowUp:"w",ArrowDown:"s",ArrowLeft:"a",ArrowRight:"d"}[e.key]||e.key.toLowerCase())
 window.addEventListener("keydown",e=>{
- if(panel.hidden||$("store").open||mode==="dive")return
+ if(panel.hidden||document.querySelector("dialog[open]")||mode==="dive")return
  const k=keyName(e)
  if(!ocean.hidden&&["w","a","s","d"].includes(k)){e.preventDefault();keys.add(k);return}
  if(!["q","e","z"," ","f","b","escape"].includes(k))return
@@ -115,6 +142,8 @@ const dist=p=>Math.hypot(p.x-boat.x,p.y-boat.y)
 function sail(now){
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  const b=boat
+ if(lifting&&keys.size)lifting.reveal()
+ if($("store").open){trip=requestAnimationFrame(sail);return}
  if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}
  const stopped=mode&&!trolling
  b.turn=stopped?0:keys.has("d")-keys.has("a")
@@ -140,18 +169,78 @@ function line(color,size,...points){
  for(let i=0;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1])
  ctx.stroke()
 }
+// Eight real minutes per day, starting just before sunrise.
+let dayStart
+function drawSea(now,horizon,heading){
+ if(dayStart===undefined)dayStart=now
+ const hours=(5.5+(now-dayStart)/20000)%24
+ const phase=(hours-6)*Math.PI/12
+ const altitude=Math.sin(phase)
+ const clamp=x=>Math.max(0,Math.min(1,x))
+ const daylight=clamp((altitude+.18)*2.7)
+ const twilight=clamp(1-Math.abs(altitude)*3.5)
+ function color(night,day,dusk){
+  const rgb=day.map((v,i)=>Math.round((night[i]+(v-night[i])*daylight)*(1-twilight)+dusk[i]*twilight))
+  return 'rgb('+rgb.join(',')+')'
+ }
+ const sky=ctx.createLinearGradient(0,0,0,horizon)
+ sky.addColorStop(0,color([5,12,38],[26,120,202],[58,49,115]))
+ sky.addColorStop(.72,color([19,37,77],[125,203,245],[242,126,103]))
+ sky.addColorStop(1,color([41,65,99],[217,240,255],[255,201,103]))
+ ctx.fillStyle=sky
+ ctx.fillRect(0,0,w,horizon+1)
+ const drift=Math.sin(heading)
+ ctx.save()
+ if(sea.naturalWidth){
+  // Sample only the left side to exclude the photograph's fixed sun and reflection.
+  const sw=sea.naturalWidth,sh=sea.naturalHeight
+  const left=-w*.12*(1+drift)
+  ctx.globalAlpha=.16+.24*twilight
+  ctx.drawImage(sea,0,0,sw*.64,sh*.37,left,0,w*1.25,horizon)
+  ctx.globalAlpha=1
+  ctx.drawImage(sea,0,sh*.39,sw*.64,sh*.61,left,horizon,w*1.25,h-horizon)
+ }
+ ctx.globalAlpha=.32+.5*(1-daylight)
+ ctx.fillStyle=color([4,16,45],[0,128,162],[133,64,53])
+ ctx.fillRect(0,horizon,w,h-horizon)
+ ctx.beginPath();ctx.rect(0,0,w,horizon);ctx.clip()
+ ctx.globalAlpha=(1-daylight)*(1-twilight)
+ if(ctx.globalAlpha>0){
+  for(let i=0;i<110;i++)oval((i*137.47-drift*90+w)%w,(i*73.3)%(horizon*.93),1,1,'#e7f6ff')
+ }
+ const moon=altitude<-.14
+ const visibility=moon?clamp((-altitude-.14)*8):clamp((altitude+.14)*12)
+ const x=w*(.5-.37*Math.cos(phase)*(moon?-1:1)-.07*drift)
+ const y=horizon*(1-.78*(moon?-altitude:altitude))
+ const r=Math.max(7,Math.min(w,h)*.026)
+ const light=moon?'#d7ebff':'#fff5bc'
+ const glow=ctx.createRadialGradient(x,y,r,x,y,r*7)
+ glow.addColorStop(0,moon?'#abdcff88':'#ffdf89ef')
+ glow.addColorStop(1,moon?'#abdcff00':'#ffdf8900')
+ ctx.globalAlpha=visibility
+ ctx.fillStyle=glow;ctx.fillRect(x-7*r,y-7*r,14*r,14*r)
+ oval(x,y,r,r,light)
+ ctx.restore()
+ ctx.save()
+ ctx.fillStyle=light
+ for(let i=0;i<110;i++){
+  const depth=i/110
+  const width=r*(.3+depth*2.8)
+  ctx.globalAlpha=(1-depth)*(.27+.2*Math.sin(i*51+now*.003))*visibility*(moon?1:clamp(1+altitude*10))
+  ctx.fillRect(x+width*(Math.sin(i*37+now*.001)-.5),horizon+depth*depth*(h-horizon),width,1+depth)
+ }
+ ctx.restore()
+ return {hours,daylight,twilight,shade:(1-daylight)*.29}
+}
+function finishLight(light){
+ ctx.fillStyle='rgba(2,10,38,'+light.shade+')'
+ ctx.fillRect(0,0,w,h)
+ const minutes=Math.floor(light.hours*60)
+ label(String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'),w-100,82,14)
+}
 function render(now,sorted){
  const t=now/1000,b=boat,c=w/2,y=.35*h+3*Math.sin(t*2),f=Math.min(w*.78,h)
- if(sea.naturalWidth){
-  const offset=.09*w*(1+Math.sin(b.a))
-  ctx.drawImage(sea,-offset,y-h*.36,1.2*w,h*1.06)
- }else{
- const sky=ctx.createLinearGradient(0,0,0,h)
- ;["#07133d","#644b89","#ffae87","#328fa2","#064766","#04223f"].forEach((v,i)=>sky.addColorStop([0,.25,.35,.351,.58,1][i],v))
- ctx.fillStyle=sky;ctx.fillRect(0,0,w,h)
- for(let i=1;i<120;i++)oval((i*133.37-b.a*80%w+w)%w,(i*71.7)%(h*.27),1,1,"#ffffffbb")
- oval(w*.76,h*.17,21,21,"#fff2ca")
- }
+ const light=drawSea(now,y,b.a)
  const cos=Math.cos(b.a),sin=Math.sin(b.a)
  // Project wave crests from fixed points on the water into the helm view.
  for(let i=0;i<700;i++){
@@ -165,38 +254,52 @@ function render(now,sorted){
   const a=Math.atan2(p.y-b.y,p.x-b.x)-b.a,d=dist(p)
   const angle=Math.atan2(Math.sin(a),Math.cos(a))
   const x=c+f*Math.tan(angle),k=f/d
-  if(Math.cos(angle)>0&&Math.abs(x-c)<c+48*k){
-   const shore=y+3*f/(d-35)
-   const [top,base]=[[70,365],[425,746],[823,1167]][p.i]
-   const width=88*k,height=(base-top)*width/1254
+  // Enlarge distant shorelines gradually, keeping the pier scale intact up close.
+  const wreck=p.i===cursedShip
+  const width=wreck?Math.min(51*k,.55*h,.88*w):88*k*(1+.55*Math.min(1,Math.max(0,(d-105)/250)))
+  if(Math.cos(angle)>0&&Math.abs(x-c)<c+width/2){
+   const shore=y+3*f/(d-35)+(wreck?width*.018:0)
+   const coast=coasts[p.i],height=width*coast.naturalHeight/(coast.naturalWidth||1)
    ctx.save()
-   ctx.globalAlpha=Math.max(.48,1-d/1300)
-   if(coasts.naturalWidth){
-    ctx.drawImage(coasts,0,top,1254,base-top,x-width/2,shore-height,width,height)
+   ctx.globalAlpha=Math.max(.88,1-Math.max(0,d-280)/6000)
+   if(coast.naturalWidth){
+    ctx.drawImage(coast,x-width/2,shore-height,width,height)
     ctx.save()
     ctx.translate(x,shore);ctx.scale(1,-.36)
-    ctx.globalAlpha=.19
-    ctx.drawImage(coasts,0,top,1254,base-top,-width/2,-height,width,height)
+    // Break up the reflection into wind-driven ripples.
+    const strip=Math.max(2,height/70)
+    for(let j=0;j<height;j+=strip){
+     const dy=Math.min(strip,height-j)
+     const offset=Math.sin(j*.42+t*2.3)*Math.min(6,width*.012)
+     ctx.globalAlpha=.32*(1-j/height)
+     ctx.drawImage(coast,0,coast.naturalHeight*(1-(j+dy)/height),coast.naturalWidth,dy*coast.naturalHeight/height,
+      -width/2+offset,-j-dy,width,dy)
+    }
     ctx.restore()
-   }else{
-    oval(x,shore-3*k,36*k,5*k,"#35574b")
    }
    ctx.restore()
-   if(d<420)drawPier(f,y,3,(u,v)=>[(d-v)*Math.sin(angle)+u*Math.cos(angle),(d-v)*Math.cos(angle)-u*Math.sin(angle)],d>180)
-  }
-  if(p===sorted[0]){
-   const arrow=Math.abs(angle)<.1?"↑":angle<0?"←":"→"
-   label(arrow+" "+ports[p.i]+" · "+Math.round(d)+" m"+(near!=null?" · F Exit":""),c,28,16)
+   if(p.i!==cursedShip&&d<420)drawPier(f,y,3,(u,v)=>[(d-v)*Math.sin(angle)+u*Math.cos(angle),(d-v)*Math.cos(angle)-u*Math.sin(angle)],d>180)
   }
  }
- // Compass showing all three bearings, including islands behind the helm.
+ finishLight(light)
+ const target=sorted[0]
+ const arrived=near===target.i
+ const bearing=Math.atan2(target.y-b.y,target.x-b.x)-b.a
+ const angle=Math.atan2(Math.sin(bearing),Math.cos(bearing))
+ const turn=Math.abs(angle)<.1?"↑":angle<0?"←":"→"
+ label(turn+" "+ports[target.i]+" · "+Math.round(dist(target))+" m"+(arrived?" · F Exit":""),c,28,w<540?13:16)
  oval(53,86,42,42,"#041932cc")
  for(const p of islands){
   const a=Math.atan2(p.y-b.y,p.x-b.x)-b.a
-  label("PSF"[p.i],53+30*Math.sin(a),91-30*Math.cos(a),12)
+  oval(53+30*Math.sin(a),86-30*Math.cos(a),2,2,"#abefff")
  }
+ const gx=53+30*Math.sin(angle),gy=86-30*Math.cos(angle)
+ line("#ffd576",2,53,86,gx,gy)
+ oval(gx,gy,5,5,"#ffd576")
  poly("#ffd576",53,76,47,92,53,89,59,92)
- label(Math.round(Math.abs(b.v))+" m/s",w-48,56,14)
+ ctx.save();ctx.textBaseline="middle"
+ label(Math.round(Math.abs(b.v)*3.6)+" km/h",w-100,54,14)
+ ctx.restore()
  const speed=Math.abs(b.v)/(38+10*s.boat)
  const swell=(Math.sin(t*1.8)+.35*Math.sin(t*4.7)+speed*.38*Math.sin(t*9))*(1-s.boat*.12)
  const deck=h*(.64-.035*speed)+swell*5
@@ -224,8 +327,19 @@ function render(now,sorted){
  if(!mode&&!lifting&&helm.naturalWidth){
   const height=Math.min(h*.49,w*.75)
   const size=height*helm.naturalWidth/helm.naturalHeight
-  ctx.translate(0,h-deck-height*.42)
-  ctx.rotate(.19*b.bank)
+  // Keep both sleeves below the viewport even at full steering lock.
+  ctx.translate(0,h-deck-height*.34)
+  ctx.rotate(.105*b.bank)
+  // Round the outer sleeve edges where the source image ends.
+  ctx.beginPath()
+  ctx.moveTo(-size*.5,-height*.5)
+  ctx.lineTo(size*.5,-height*.5)
+  ctx.lineTo(size*.432,height*.09)
+  ctx.quadraticCurveTo(size*.497,height*.21,size*.499,height*.5)
+  ctx.lineTo(-size*.499,height*.5)
+  ctx.quadraticCurveTo(-size*.497,height*.21,-size*.432,height*.09)
+  ctx.closePath()
+  ctx.clip()
   ctx.drawImage(helm,-size/2,-height/2,size,height)
  }else if(!mode&&!lifting){
  ctx.translate(0,r*.92);ctx.rotate(b.turn*.8)
@@ -234,7 +348,9 @@ function render(now,sorted){
  oval(0,0,19,19,"#132c44");oval(0,0,10,10,"#ffbd53")
  }
  ctx.restore()
- drawRod(now)
+ if((mode==="cast"||mode==="waiting"||lifting)&&world3D?.paint(now,null,y,f)){
+  if(lifting)liftFish(now,world3D.tip.x,world3D.tip.y)
+ }else drawRod(now)
 }
 function drawRod(now){
  const c=w/2,t=now/1000
@@ -261,7 +377,11 @@ function drawRod(now){
 }
 
 
-const coasts=new Image();coasts.src="islands.png"
+const coasts=islands.map(({i})=>{
+ const image=new Image()
+ image.src="../maps/views/"+i+".png"+(i===cursedShip?"?galleon":"")
+ return image
+})
 const trees=new Image()
 trees.src="trees.png"
 const terrain=document.createElement("canvas")
@@ -270,35 +390,81 @@ const ground=terrain.getContext("2d")
 const grove=Array.from({length:21},(_,i)=>({
  x:3+i*4.2,y:9+3*Math.sin(i*7.3),height:8+3*Math.cos(i*4)
 }))
-let dragX
+let dragX,dragY
 ocean.onpointerdown=e=>{
  if(!walker)return
  ocean.setPointerCapture(e.pointerId)
+ dragY=e.clientY
  dragX=e.clientX
 }
 ocean.onpointermove=e=>{
- if(!walker||dragX==null)return
+ if(!walker||dragX==null||mode)return
+ if(lifting)lifting.reveal()
+ walker.pitch=Math.max(-.23,Math.min(.26,(walker.pitch||0)+(e.clientY-dragY)/h))
  walker.angle+=(e.clientX-dragX)*3/w
+ dragY=e.clientY
  dragX=e.clientX
 }
 ocean.onlostpointercapture=()=>{dragX=null}
 
+function shipWidth(z){return 5.4-.018*(z-1)**2}
+let castView=null
 function walk(now,dt){
- const p=walker
- if(!mode)p.angle+=(keys.has("d")-keys.has("a"))*dt*1.8
+ const wreck=s.place===cursedShip
+ // A temporary casting camera keeps the walking direction intact.
+ const fishing=mode==="waiting"||mode==="cast"||lifting
+ if(!fishing)castView=null
+ else if(!castView)castView={...walker}
+ const p=castView||walker
+ if(fishing){
+  p.pitch=(p.pitch||0)*Math.exp(-dt*10)
+  // Aim the cast out to sea, clearing the pier and beach.
+  const target=wreck?(p.x<.5?-Math.PI/2:Math.PI/2):p.y>.59&&Math.abs(p.x-.5)<.02?Math.PI-.85:Math.atan2(p.x-.5,.466-p.y)
+  const turn=Math.atan2(Math.sin(target-p.angle),Math.cos(target-p.angle))
+  p.angle+=turn*(1-Math.exp(-dt*10))
+ }
+ if(!mode&&!lifting)p.angle+=(keys.has("d")-keys.has("a"))*dt*1.8
  const sin=Math.sin(p.angle),cos=Math.cos(p.angle)
- const step=mode?0:(keys.has("w")-keys.has("s"))*dt*5
+ const step=mode||lifting?0:(keys.has("w")-keys.has("s"))*dt*5
  const x=p.x+sin*step/90,y=p.y-cos*step/60
- const valid=(a,b)=>(Math.abs(a-.5)<.015&&b>.5&&b<.88)||((b<=35/60||Math.abs(a-.5)>.023)&&Math.hypot((a-.5)/.315,(b-.466)/.184)<1)
+ const valid=(a,b)=>{
+  const x=a*90-45,z=b*60-28
+  if(wreck){
+   if(z< -9.15||z>16.5||Math.abs(x)>shipWidth(z)-.42)return false
+   if(Math.abs(x)<.65&&Math.abs(Math.abs(z)-6)<.7)return false
+   if(Math.abs(x)<1.18&&Math.abs(z+3)<.6)return false
+   return !(Math.abs(x)>shipWidth(z)-2.25&&[-6,2,9].some(spot=>Math.abs(z-spot)<1))
+  }
+  const detailed=world3D?.hasBackdrop(s.place)
+  if(!detailed&&z< -4.9){
+   if([0,3,10].includes(s.place)&&Math.abs(x)<(s.place===10?7:3.5))return false
+   if(s.place===3&&Math.abs(Math.abs(x)-11)<3.5)return false
+  }
+  if(s.place===2&&Math.hypot(x,z+6)<5.25)return false
+  if(!detailed&&s.place===12&&Math.hypot(x,z+7)<2.9)return false
+  return (Math.abs(a-.5)<.015&&b>.5&&b<.88)||((b<=35/60||Math.abs(a-.5)>.023)&&Math.hypot((a-.5)/.315,(b-.466)/.184)<1)
+ }
  if(valid(x,p.y))p.x=x
  if(valid(p.x,y))p.y=y
  p.steps+=step*2.4
- const pier=Math.abs(p.x-.5)<.016&&p.y>.62
+ const pier=wreck?p.y>.69:Math.abs(p.x-.5)<.016&&p.y>.62
  $("port").disabled=!pier
  const eye=1.68+.045*Math.sin(p.steps)+(Math.abs(p.x-.5)<.016?pierHeight(p.y*60):0)
- const horizon=Math.round(h*.39),f=Math.min(w*.77,h*.94)
+ const horizon=Math.round(h*(.39+(p.pitch||0))),f=Math.min(w*.77,h*.94)
  ctx.fillStyle="#408ba0";ctx.fillRect(0,0,w,h)
- if(sea.naturalWidth)ctx.drawImage(sea,-w*.12*(1+sin),horizon-h*.36,w*1.25,h*1.06)
+ const light=drawSea(now,horizon,p.angle)
+ if(wreck){
+  ctx.fillStyle="rgba(6,29,46,.62)"
+  ctx.fillRect(0,0,w,h)
+ }
+ const rendered=world3D?.paint(now,p,horizon,f,light)
+ if(!rendered&&wreck){
+  if(wreckView.naturalWidth){
+   const scale=Math.max(w/wreckView.naturalWidth,h/wreckView.naturalHeight)
+   const width=scale*wreckView.naturalWidth,height=scale*wreckView.naturalHeight
+   ctx.drawImage(wreckView,(w-width)/2,(h-height)/2,width,height)
+  }
+ }else if(!rendered){
  // Rotate the aerial terrain around the walker, then project each
  // horizontal strip at its distance below the eye-level horizon.
  if(beach.naturalWidth){
@@ -337,16 +503,21 @@ function walk(now,dt){
   const dx=45+u-p.x*90,dy=v-p.y*60
   return [dx*cos+dy*sin,dx*sin-dy*cos]
  })
- drawRod(now)
+ }
+ finishLight(light)
+ if(!rendered)drawRod(now)
+ else if(lifting)liftFish(now,world3D.tip.x,world3D.tip.y)
  const dx=45-p.x*90,dy=43.8-p.y*60
  const diff=Math.atan2(dx,-dy)-p.angle
  const angle=Math.atan2(Math.sin(diff),Math.cos(diff))
  const arrow=Math.abs(angle)<.16?"↑":angle<0?"←":"→"
- label(ports[s.place]+" · On foot",w/2,27,17)
- label(pier?"F · Board boat":arrow+" Pier · "+Math.round(Math.hypot(dx,dy))+" m",w/2,53,15)
+ label(ports[s.place]+(wreck?" · On deck":" · On foot"),w/2,27,17)
+ label(pier?"F · Board boat":arrow+(wreck?" Bow · ":" Pier · ")+Math.round(Math.hypot(dx,dy))+" m",w/2,53,15)
 }
 
 
+const landingHook=new Image()
+landingHook.src="../fish/hook.svg"
 // Draw the catch on the same line as the bobber, before showing its details.
 function liftFish(now,tipX,tipY){
  const {sheet,cols,rows,col,row,start}=lifting
@@ -357,7 +528,18 @@ function liftFish(now,tipX,tipY){
  const angle=1.05-.86*rise+.14*Math.sin(t*17)
  const x=w/2+Math.sin(t*6)*size*.06
  const y=water-h*.145*rise+Math.sin(t*10)*4
- line("#fff8de",1.5,tipX,tipY,x-.41*size*Math.cos(angle),y-.41*size*Math.sin(angle))
+ const mouthX=x-.46*size*Math.cos(angle),mouthY=y-.46*size*Math.sin(angle)
+ const tilt=Math.atan2(tipX-mouthX,mouthY-tipY)
+ const scale=Math.min(.32,size/930)
+ ctx.save()
+ ctx.translate(mouthX,mouthY)
+ ctx.rotate(tilt)
+ if(landingHook.naturalWidth){
+  ctx.filter=["none","sepia(1) hue-rotate(155deg) saturate(4)","sepia(1) saturate(4)"][s.hook]
+  ctx.drawImage(landingHook,-42*scale,-115*scale,80*scale,130*scale)
+ }
+ ctx.restore()
+ line("#fff8de",1.25,tipX,tipY,mouthX+22*scale*Math.cos(tilt)+115*scale*Math.sin(tilt),mouthY+22*scale*Math.sin(tilt)-115*scale*Math.cos(tilt))
  if(t<.75){
   ctx.save()
   ctx.globalAlpha=1-t/.75
