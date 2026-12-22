@@ -26,20 +26,25 @@
   </style>
 </head>
 <body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html"></iframe>
+  <iframe title="Play Ficsh" src="Ficsh/index.html?v=149"></iframe>
   <nav aria-label="Fishing tools">
-    <button id="openCollection" aria-haspopup="dialog">Fish collection</button>
+    <button id="openCollection" aria-haspopup="dialog">Fish collection · 149</button>
   </nav>
   <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <header><strong id="settingsTitle">Settings</strong><button id="resume" aria-label="Close settings">×</button></header>
     <button id="equipment">Boats &amp; hooks</button>
-    <button id="showFish">Unlocked fish</button>
+    <button id="localFish">5 new fish here</button>
+    <button id="showFish">Fish collection · 149</button>
     <button id="leave">Leave game</button>
   </dialog>
   <dialog id="collection" aria-label="Fish collection">
     <form method="dialog">
       <select aria-label="Collection">
+        <option value="all">All 149 fish</option>
+        <option value="new">65 new fish</option>
+        <option value="here">5 new fish here</option>
+        <option value="local">Local fish</option>
         <option value="islands">Ficsh islands</option>
         <option value="atlas">Fishing Atlas</option>
       </select>
@@ -69,17 +74,26 @@
     const region = collection.querySelector('select')
     const gallery = collection.querySelector('iframe')
     function loadCollection() {
-      gallery.src = 'Fish-Unlocked.html?group=' + region.value
+      game.contentWindow.postMessage({type:'fish-guide'}, '*')
     }
-    document.querySelector('#openCollection').onclick = openCollection
-    document.querySelector('#showFish').onclick = openCollection
-    function openCollection() {
+    window.addEventListener('message',event=>{
+      if(event.source!==game.contentWindow || event.data?.type!=='fish-guide' || !collection.open)return
+      const {place,boat,hook,bait}=event.data
+      const params=new URLSearchParams({group:region.value,place,boat,hook,bait,v:149})
+      gallery.src='Fish-Unlocked.html?'+params
+    })
+    document.querySelector('#localFish').onclick = () => openCollection('here')
+    document.querySelector('#openCollection').onclick = () => openCollection('all')
+    document.querySelector('#showFish').onclick = () => openCollection('all')
+    function openCollection(view) {
+      region.value=view
       settings.close()
-      loadCollection()
       collection.showModal()
+      loadCollection()
     }
+    game.addEventListener("load",()=>{if(collection.open)loadCollection()})
     region.onchange = loadCollection
-    collection.onclose = () => gallery.removeAttribute('src')
+    collection.onclose = () => { if (!collection.open) gallery.removeAttribute('src') }
     for (const dialog of [settings, collection]) {
       dialog.addEventListener('close', () => {
         if (!document.querySelector('dialog[open]')) game.contentWindow.focus()

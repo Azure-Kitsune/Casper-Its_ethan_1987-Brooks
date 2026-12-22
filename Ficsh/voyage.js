@@ -69,6 +69,11 @@ if(parent!==window){
  $("collectionButton").hidden=true
  window.addEventListener("message",event=>{
   if(event.source!==parent)return
+  if(event.data?.type==="fish-guide"){
+   const {place,boat,hook,bait}=s
+   parent.postMessage({type:"fish-guide",place,boat,hook,bait},"*")
+   return
+  }
   if(event.data?.type==="equipment"){
    if(mode)change("","Fishing stopped to change equipment.")
    keys.clear()

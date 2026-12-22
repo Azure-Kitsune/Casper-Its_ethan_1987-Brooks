@@ -45,9 +45,13 @@
  .species.square{width:min(92%,108px)}
  .speciesName{font-size:14px}
 }
+.recent .portrait{position:relative}
+.recent .portrait::after{content:'NEW';position:absolute;top:7px;left:7px;background:#79ead1;color:#05273a;font:800 10px system-ui;letter-spacing:1px;padding:4px 7px;border-radius:8px}
 </style>
 <body style="background:#061725">
 <nav style="text-align:center;padding:18px;font:600 16px system-ui">
+<a style="color:#79e5dc" href="?group=all">All fish</a> ·
+<a style="color:#79e5dc" href="?group=new">65 new fish</a> ·
 <a style="color:#79e5dc" href="Fish-Unlocked.html">Fishing Atlas</a> ·
 <a style="color:#79e5dc" href="?islands">Ficsh islands</a>
 </nav>
@@ -57,15 +61,23 @@
  <div id="oddsNote"></div>
  <div class="fishGrid"></div>
 </main>
-<script src="Ficsh/fish.js"></script>
-<script src="collection.js"></script>
+<script src="Ficsh/fish.js?v=149"></script>
+<script src="collection.js?v=149"></script>
 <script>
+const params=new URLSearchParams(location.search)
+const group=params.has('islands')?'islands':params.get('group')||'atlas'
+const place=Number(params.get('place'))||0
+const locationName=[...ports,...maps.map(map=>map[0])][place]
 const gear=savedGear()
+for(const key of ['boat','hook','bait']){
+ const value=Number(params.get(key))
+ if(params.has(key)&&Number.isInteger(value)&&value>=0&&value<=(key==='bait'?3:2))gear[key]=value
+}
 function atlasEntries(){
  return maps.flatMap(([region,water,names])=>{
   const chances=atlasChances(names,gear)
   return names.map((name,i)=>({
-  name,rarity:atlasOdds.get(name).rarity,chance:Number(chances[i].toFixed(2)),info:region+' · '+water,
+  name,group:"atlas",recent:i>=4,regions:[region],rarity:atlasOdds.get(name).rarity,chance:Number(chances[i].toFixed(2)),info:region+' · '+water,
   image:'fish/'+name.toLowerCase().replaceAll(' ','-')+'.png'
   }))
  })
@@ -73,16 +85,19 @@ function atlasEntries(){
 
 function islandEntries(){
  addRegionalFish()
- const base=new URL('.',document.querySelector('script[src$="fish.js"]').src)
+ const base=new URL('.',document.querySelector('script[src*="fish.js"]').src)
  const pools=ports.map((_,place)=>catchPool(place,gear.boat,gear.bait,gear.hook))
- return fish.map(({name,rarity,image},i)=>{
+ return fish.map(({name,rarity,image,recent},i)=>{
   const odds=pools.map((pool,j)=>{
    const count=pool.filter(id=>id===i).length
    return count?ports[j]+' · '+(100*count/pool.length).toFixed(2)+'%':null
   }).filter(Boolean)
-  if(image)return {name,rarity,info:odds.join("\n"),image:image.src}
+  const regions=ports.filter((_,j)=>pools[j].includes(i))
+  const info=odds.join("\n")||'Requires an upgraded boat'
+  const item={name,rarity,info,regions,recent,group:'islands'}
+  if(image)return {...item,image:image.src}
   const last=i>=32,cols=last?3:2,rows=last?3:4,cell=last?i-32:i%8
-  return {name,rarity,info:odds.join('\n')||'Requires an upgraded boat',
+  return {...item,
    image:new URL('catch'+(last?4:Math.floor(i/8))+'.png',base).href,
    size:cols*100+'% '+rows*100+'%',
    position:(cell%cols)*100/(cols-1)+'% '+Math.floor(cell/cols)*100/(rows-1)+'%',
@@ -90,34 +105,37 @@ function islandEntries(){
  })
 }
 
-const params=new URLSearchParams(location.search)
-const group=params.get('group')==='islands'||params.has('islands')?'islands':'atlas'
-const entries=group==='atlas'?atlasEntries():islandEntries()
-document.getElementById('oddsNote').textContent=group==='atlas'
- ? 'Chance per successful catch with your equipped boat and hook'
- : 'Chance per successful catch with your equipped boat, hook and bait.'
-const owned=new Set()
+const local=group==='here'||group==='local'
+const entries=[...islandEntries(),...atlasEntries()].filter(item=>{
+ if(local&&!item.regions.includes(locationName))return false
+ if(group==='new'||group==='here')return item.recent
+ return group==='all'||local||item.group===group
+}).sort((a,b)=>Number(!!b.recent)-Number(!!a.recent))
+document.getElementById('oddsNote').textContent=(local?locationName+' · ':'')+'Chance per successful catch with equipped gear'
+const owned={islands:new Set(),atlas:new Set()}
 if(window.parent!==window)document.querySelector('nav').hidden=true
 try{
- for(const name of JSON.parse(params.get('caught')||'[]'))owned.add(name)
- for(const name of JSON.parse(localStorage.getItem('ficsh.collection.'+group)||'[]'))owned.add(name)
- if(group==='islands'){
-  for(const i of JSON.parse(localStorage.ficsh1||'{}').bag||[])if(i<41&&fish[i])owned.add(fish[i].name)
+ for(const key of ['islands','atlas']){
+  for(const name of JSON.parse(localStorage.getItem('ficsh.collection.'+key)||'[]'))owned[key].add(name)
  }
+ for(const name of JSON.parse(params.get('caught')||'[]'))owned[group]?.add(name)
+ for(const i of JSON.parse(localStorage.ficsh1||'{}').bag||[])if(i<41&&fish[i])owned.islands.add(fish[i].name)
 }catch{}
+const isCaught=item=>owned[item.group].has(item.name)
 const book=document.getElementById('gallery')
 const filter=book.querySelector('.missing'),grid=book.querySelector('.fishGrid')
  function render(){
   const missing=filter.getAttribute('aria-pressed')==='true'
-  const count=entries.filter(item=>owned.has(item.name)).length
+  const count=entries.filter(isCaught).length
   book.querySelector('.progress').textContent=count+' of '+entries.length+' caught · '+(entries.length-count)+' missing'
   grid.replaceChildren()
   for(const item of entries){
-   const unlocked=owned.has(item.name)
+   const unlocked=isCaught(item)
    if(missing&&unlocked)continue
    const card=document.createElement('div')
    card.className='fishTile'
    card.innerHTML='<div class="portrait"><div class="species"></div></div><div class="speciesName"></div><div class="region"></div><div class="rarity"></div>'
+   if(item.recent)card.classList.add('recent')
    const art=card.querySelector('.species')
    art.setAttribute('role','img')
    art.setAttribute('aria-label',unlocked?'Caught':'Missing')
@@ -131,7 +149,7 @@ const filter=book.querySelector('.missing'),grid=book.querySelector('.fishGrid')
    }
    card.querySelector('.speciesName').textContent=item.name
    card.querySelector('.region').textContent=item.info
-   if(group==='islands')card.querySelector('.region').classList.add('odds')
+   if(item.group==='islands')card.querySelector('.region').classList.add('odds')
    const badge=card.querySelector('.rarity')
    badge.classList.add(item.rarity)
    badge.textContent=item.rarity+(item.chance?' · '+item.chance+'%':'')
