@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fishing Atlas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#164357,transparent 75%),#071925;color:#fff7dc;font:16px system-ui}
+main{max-width:1120px;margin:auto;padding:5vh 5%}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+small,#count{font:bold 13px monospace;letter-spacing:2px;color:#72eed3}
+h1{font-size:clamp(32px,5vw,56px);letter-spacing:-2px;margin:5px 0 24px}
+#count{border:1px solid #427480;padding:12px;border-radius:12px;letter-spacing:0;white-space:nowrap}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+button{font:inherit;cursor:pointer;color:inherit}
+.card,dialog{padding:0;background:#102e40;border:2px solid #295064;border-radius:16px;overflow:hidden;box-shadow:0 6px #05121e}
+.card{text-align:left;transition:.16s}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:#ffcb69}
+img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+footer{padding:16px}
+strong{display:block;font-size:19px}
+span,p{color:#afced6;font-size:14px}
+b,#cast{background:#ffcb69;color:#112635;border-radius:10px;padding:8px 12px;font-weight:900;border:none}
+dialog{color:inherit;width:min(92%,560px);text-align:center;overflow:auto}
+dialog::backdrop{background:#02101de0}
+#close{position:absolute;right:10px;top:10px;background:#071925;border:none;border-radius:50%;width:36px;height:36px;font-size:24px}
+#cast{margin:0 0 24px;min-width:160px;padding:14px}
+#cast:disabled{background:#a6c6cb;cursor:wait}
+h2{margin-bottom:0}
+#status{color:#72eed3;font-weight:bold}
+@media(max-width:900px){section{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:590px){section{grid-template-columns:1fr}main{max-width:440px}}
+#close{z-index:2}
+#lake{position:relative;overflow:hidden}
+#lake img{transition:filter .35s}
+#lake.landed img{filter:brightness(.48) blur(2px)}
+#float,#catch,#spray{position:absolute;display:none}
+#float{left:calc(50% - 8px);top:74%;width:16px;height:20px;border-radius:50%;background:linear-gradient(#fa443b 50%,white 50%);box-shadow:0 2px 4px #001a}
+#float:before{content:'';position:absolute;bottom:95%;height:60vh;width:1px;background:#fff9}
+.waiting #float,.bite #float{display:block;animation:bob 1.5s infinite alternate ease-in-out}
+.bite #float{animation-duration:.16s;outline:4px solid #ffca49}
+#catch{inset:12% 14%;width:72%;height:76%;filter:drop-shadow(0 9px 7px #001b)}
+.landed #catch{display:block;animation:leap .95s ease-out both}
+#spray{inset:0;pointer-events:none}
+.landed #spray{display:block}
+#spray i{position:absolute;left:50%;top:80%;width:7px;height:11px;background:#c9faff;border-radius:50%;animation:splash .8s ease-out both}
+@keyframes bob{to{transform:translateY(9px) rotate(18deg)}}
+@keyframes leap{
+ from{transform:translateY(60%) scale(.08) rotate(-70deg)}
+ 45%{transform:translateY(-16%) scale(.86) rotate(12deg)}
+ 70%{transform:translateY(3%) rotate(-7deg)}
+ 86%{transform:rotate(4deg)}
+ to{transform:none}
+}
+@keyframes splash{
+ from{transform:scale(.2)}
+ 55%{transform:translate(var(--x),var(--y))}
+ to{transform:translate(calc(var(--x)*1.4),5vh);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){#lake *{animation:none!important;transition:none}#lake #spray{display:none}}
+</style>
+<main>
+<header><div><small>FISHING ATLAS</small><h1>Choose a map</h1></div><output id="count">0 caught</output></header>
+<section aria-label="Fishing maps"></section>
+</main>
+<dialog aria-labelledby="place">
+<button id="close" aria-label="Leave map">×</button>
+<div id="lake">
+<img alt="">
+<div id="float"></div>
+<div id="spray" aria-hidden="true"></div>
+<svg id="catch" viewBox="0 0 320 180" role="img"></svg>
+</div>
+<h2 id="place"></h2>
+<p id="fish"></p>
+<p id="status" aria-live="polite"></p>
+<button id="cast">Cast line</button>
+</dialog>
+<script>
+const maps = [
+ ['Pirate Village','Saltwater harbor',['Mackerel','Red snapper','Goldfin tuna']],
+ ['Deserted Island','Tropical shallows',['Clownfish','Parrotfish','Reef shark']],
+ ['Sahra Desert','Hidden oasis',['Tilapia','Catfish','Sand perch']],
+ ['Volcanic Islands','Lava coast',['Rockfish','Fire eel','Ember marlin']],
+ ['Glacier Bay','Arctic fjord',['Arctic char','Cod','Icefin salmon']],
+ ['Moonlit Marsh','Quiet wetlands',['Bass','Pike','Moon carp']],
+ ['Cursed Ship','Phantom waters',['Ghost eel','Skullfin','Spectral shark']],
+ ['Abandoned Store','Flooded aisles',['Shelf perch','Rusty carp','Shopping cart catfish']],
+ ['Candy Land','Bubblegum lagoon',['Gummy guppy','Licorice eel','Sugarplum ray']],
+ ['Waterbottle Explosion','Soda springs',['Bubble bass','Fizzfin','Rocket tuna']]
+]
+const $=s=>document.querySelector(s)
+const lake=$('#lake'),picture=$('#catch')
+for(let j=0;j<24;j++){
+ const drop=document.createElement('i')
+ drop.style.setProperty('--x',(Math.random()-.5)*lakeWidth()+'px')
+ drop.style.setProperty('--y',-25-Math.random()*110+'px')
+ $('#spray').append(drop)
+}
+function lakeWidth(){return Math.min(innerWidth*.8,440)}
+
+// Fin color, body color and silhouette for each species in atlas order.
+const appearances=[
+ ['3e8399','e1dba4','bars'],['e94647','ff926c','deep'],['21588d','ffc12c','fast'],
+ ['ff7316','ffb327','clown'],['29ccb5','fa71b2','deep'],['617c96','929eb4','shark'],
+ ['94975b','d4b278','deep'],['63574c','a09a86','cat'],['e9a24f','e27232','bars'],
+ ['bf452b','ff9527','deep'],['ce2826','ffb31f','eel'],['802952','ff7435','bill'],
+ ['28748a','fc6b48','spots'],['947755','bfaa75','spots'],['56bfe6','9dfdff','fast'],
+ ['638240','cfd873','bars'],['47714d','a4bb6a','fast'],['8977de','ffe698','deep'],
+ ['50e7cc','cbfff9','eel'],['37324d','eee7ca','bars'],['47bfbe','95ffe5','shark'],
+ ['b99555','cc6449','bars'],['ac522e','e49e48','deep'],['577489','c3cccf','cat'],
+ ['ef4097','80f5e6','spots'],['382641','e44369','eel'],['ca61da','ffabc7','ray'],
+ ['269ad9','83edff','spots'],['35cec3','ffbf33','bars'],['2057a6','ff5035','fast']
+]
+function showCatch(name){
+ const [back,fin,type]=appearances[maps.flatMap(map=>map[2]).indexOf(name)]
+ const eel=type==='eel',ray=type==='ray',bill=type==='bill'
+ const depth={deep:1.28,clown:1.18,fast:.72,bill:.7,shark:.76}[type]||1
+ let body='M39 91 Q54 54 131 49 Q182 46 237 82 L237 100 Q105 167 39 91Z'
+ if(eel)body='M39 91 Q50 46 130 79 T244 89 Q276 72 305 104 Q280 88 251 106 Q186 145 129 112 Q78 125 39 91'
+ if(ray)body='M39 91 Q69 62 161 13 Q170 63 225 88 L311 98 L225 96 Q166 120 154 169 Q69 123 39 91'
+ let marks=''
+ for(let j=0;j<6;j++){
+  const x=108+j*19
+  marks+=`<path d="M${x} 43 l13 0 -10 44Z" fill="#072743" opacity=".36"/>`
+ }
+ if(type==='clown')marks='<path d="M91 38 Q116 84 89 150 M160 38 Q133 85 160 140 M211 60V120" stroke="#fff" stroke-width="16" fill="none"/>'
+ if(['spots','deep','ray','fast','eel'].includes(type)){
+  marks=Array.from({length:27},(_,j)=>`<circle cx="${102+j*37%115}" cy="${51+j*19%50}" r="${2+j%3}" fill="#fff" opacity=".52"/>`).join('')
+ }
+ if(type==='shark'||type==='cat')marks=''
+ picture.setAttribute('aria-label',name)
+ picture.innerHTML=`<defs>
+ <linearGradient id="scales" x2="0" y2="1"><stop stop-color="#102438"/><stop offset=".32" stop-color="#${back}"/><stop offset=".82" stop-color="#fff8df"/><stop offset="1" stop-color="#${back}"/></linearGradient>
+ <clipPath id="outline"><path d="${body}"/></clipPath></defs>
+ <g transform="translate(${bill?39:0} 90) scale(${bill ? .87 : 1} ${depth}) translate(0 -90)">
+ <g fill="#${fin}" stroke="#102438" stroke-width="2">
+ ${eel||ray?'':`<path d="M222 91 Q248 86 290 34 L275 90 L290 142 Q253 105 222 97Z"/>
+ <path d="M103 60 Q130 ${type==='shark'?-7:21} 164 15 L181 64Z M128 118 L183 155 L169 108Z"/>`}
+ ${bill?'<path d="M53 81 L-40 89 L54 95Z"/>':''}
+ <path d="${body}" fill="url(#scales)"/></g>
+ <g clip-path="url(#outline)">${marks}<path d="M52 80 Q128 27 226 87" stroke="white" stroke-opacity=".32" stroke-width="5" fill="none"/></g>
+ <path d="M41 92 Q57 99 65 92 M88 71 Q102 94 82 111" fill="none" stroke="#12273b" stroke-width="2"/>
+ ${ray?'':'<path d="M99 91 Q124 81 155 116 Q114 116 99 91" fill="#'+fin+'" stroke="#172b47"/>'}
+ ${type==='cat'?'<path d="M49 97 Q3 90 15 143 M54 98 Q38 128 68 151" fill="none" stroke="#31293a" stroke-width="3"/>':''}
+ <circle cx="68" cy="80" r="9" fill="#101a32" stroke="#ffedb7" stroke-width="3"/>
+ <circle cx="65" cy="77" r="3" fill="white"/></g>`
+ lake.className='landed'
+}
+let current,total=0,timer,bite=false
+const dialog=$('dialog'),cast=$('#cast'),statusText=$('#status')
+maps.forEach(([name,water,fish])=>{
+ const scene="maps/"+name.toLowerCase().replaceAll(" ","-")+".jpg"
+ const card=document.createElement('button')
+ card.className='card'
+ card.innerHTML='<img alt=""><footer><div><strong>'+name+'</strong><span>'+water+'</span></div><b aria-hidden="true">→</b></footer>'
+ card.firstChild.src=scene
+ card.onclick=()=>{
+  current=fish
+  $('dialog img').src=scene
+  $('#place').textContent=name
+  $('#fish').textContent=fish.join(' • ')
+  reset('Cast your line then reel in when a fish bites.')
+  dialog.showModal()
+ }
+ $('section').append(card)
+})
+function reset(message){
+ clearTimeout(timer)
+ lake.className=''
+ bite=false
+ cast.disabled=false
+ cast.textContent='Cast line'
+ statusText.textContent=message
+}
+dialog.onclose=()=>clearTimeout(timer)
+$('#close').onclick=()=>dialog.close()
+cast.onclick=()=>{
+ if(bite){
+  const caught=current[Math.floor(Math.random()*current.length)]
+  reset('You caught '+(/^[aeiou]/i.test(caught)?'an ':'a ')+caught+'!')
+  showCatch(caught)
+  $('#count').textContent=++total+' caught'
+  return
+ }
+ lake.className='waiting'
+ cast.disabled=true
+ cast.textContent='Waiting…'
+ statusText.textContent='Your line is in the water.'
+ timer=setTimeout(()=>{
+  lake.className='bite'
+  bite=true
+  statusText.textContent='A bite! Reel in within 4 seconds!'
+  cast.disabled=false
+  cast.textContent='Reel in!'
+  cast.focus()
+  timer=setTimeout(()=>reset('It got away! Try another cast.'),4000)
+ },1200+Math.random()*2500)
+}
+</script>
+</html>
