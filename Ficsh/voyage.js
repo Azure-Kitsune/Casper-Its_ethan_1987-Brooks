@@ -246,9 +246,10 @@ function render(now,sorted){
   const angle=Math.atan2(Math.sin(a),Math.cos(a))
   const x=c+f*Math.tan(angle),k=f/d
   // Enlarge distant shorelines gradually, keeping the pier scale intact up close.
-  const width=88*k*(1+.55*Math.min(1,Math.max(0,(d-105)/250)))
+  const wreck=p.i===cursedShip
+  const width=wreck?Math.min(51*k,.55*h,.88*w):88*k*(1+.55*Math.min(1,Math.max(0,(d-105)/250)))
   if(Math.cos(angle)>0&&Math.abs(x-c)<c+width/2){
-   const shore=y+3*f/(d-35)
+   const shore=y+3*f/(d-35)+(wreck?width*.018:0)
    const coast=coasts[p.i],height=width*coast.naturalHeight/(coast.naturalWidth||1)
    ctx.save()
    ctx.globalAlpha=Math.max(.88,1-Math.max(0,d-280)/6000)
@@ -358,7 +359,7 @@ function drawRod(now){
 
 const coasts=islands.map(({i})=>{
  const image=new Image()
- image.src="../maps/views/"+i+".png"
+ image.src="../maps/views/"+i+".png"+(i===cursedShip?"?galleon":"")
  return image
 })
 const trees=new Image()

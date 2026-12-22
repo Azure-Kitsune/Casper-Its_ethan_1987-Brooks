@@ -107,6 +107,21 @@ const world3D=(()=>{
  // A separate deck and rigging replace the island terrain at Phantom Waters.
  const helmRing=new T.TorusGeometry(.76,.075,8,40)
  const lanterns=[]
+ const sailFabric=new T.MeshBasicMaterial({side:T.DoubleSide,alphaTest:.4,color:0x33414a})
+ textureLoader.load('textures/ghost-sail.png',map=>{
+  map.colorSpace=T.SRGBColorSpace
+  sailFabric.map=map
+  sailFabric.color.setHex(0xffffff)
+  sailFabric.needsUpdate=true
+  renderer.shadowMap.needsUpdate=true
+ })
+ const sailShape=new T.PlaneGeometry(8.6,4.3,30,12)
+ const cloth=sailShape.attributes.position
+ for(let i=0;i<cloth.count;i++){
+  const fullness=1-(cloth.getX(i)/4.3)**2
+  cloth.setZ(i,fullness*.53*Math.cos(cloth.getY(i)*Math.PI/4.3))
+ }
+ sailShape.computeVertexNormals()
  function buildWreck(){
   const oak=0x432e35,iron=0x212431,rope=0x958372
   const timber=(x,y,z,w,h,d)=>surface(box(land,oak,x,y,z,w,h,d),'timber',2,1,0x886775)
@@ -156,6 +171,14 @@ const world3D=(()=>{
     beam(land,rope,[0,11,z],[side*4.6,1,z+3],.052)
     beam(land,rope,[0,12,z],[side*4.6,1,z-3],.052)
    }
+   if(z>0){
+    beam(land,oak,[-4.6,7.35,z+.4],[4.6,7.35,z+.4],.14)
+    const sail=new T.Mesh(sailShape,sailFabric)
+    sail.position.set(0,5.16,z+.4)
+    sail.castShadow=true
+    land.add(sail)
+    continue
+   }
    beam(land,oak,[-6,9,z],[6,9,z],.15)
    // Ragged sail with uneven, bowed strips.
    for(let j=-15;j<=15;j++){
@@ -164,15 +187,6 @@ const world3D=(()=>{
     strip.rotation.x=-.12
    }
   }
-  // Pale skull on the forward sail.
-  const ivory=0xc2dacf
-  mesh(land,sphere,ivory,0,6.7,6.52,.95,.85,.09)
-  box(land,ivory,0,5.99,6.52,1.03,.58,.1)
-  for(const side of [-1,1]){
-   mesh(land,sphere,iron,side*.37,6.62,6.62,.26,.24,.04)
-   beam(land,ivory,[side*1.46,5.6,6.49],[-side*1.46,7.52,6.49],.083)
-  }
-  for(let i=-2;i<=2;i++)box(land,iron,i*.18,5.86,6.6,.04,.28,.03)
   const wheel=new T.Mesh(helmRing,materials.get(oak))
   wheel.position.set(0,1.45,-3)
   land.add(wheel)
