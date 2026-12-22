@@ -41,13 +41,23 @@ function catchPool(place,boat=0,bait=0,hook=0){
  })
 }
 
-// Register these after legacy catches to keep existing saved bucket IDs stable.
+// Keep the original three additions first to preserve saved bucket IDs.
 function addRegionalFish(){
- const names=['Pine Trout','Sunset Butterflyfish','Crystal Smelt']
- names.forEach((name,place)=>{
+ const base=document.querySelector('script[src$="fish.js"]').src
+ function register(name,place,rarity,value,weight){
   const image=new Image()
-  image.src=new URL('../fish/'+name.toLowerCase().replaceAll(' ','-')+'.png',document.querySelector('script[src$="fish.js"]').src).href
-  const id=fish.push({name,image,rarity:'Rare',value:50})-1
-  grounds[place].push(id,id)
- })
+  image.src=new URL('../fish/'+name.toLowerCase().replaceAll(' ','-')+'.png',base).href
+  const id=fish.push({name,image,rarity,value})-1
+  grounds[place].push(...Array(weight).fill(id))
+ }
+ const originals=['Pine Trout','Sunset Butterflyfish','Crystal Smelt']
+ originals.forEach((name,place)=>register(name,place,'Rare',50,2))
+ const additions=[
+  ['Cedar Dace', 'Mossback Perch', 'Fern Bass', 'Pinecone Carp', 'Emerald Muskie'],
+  ['Peach Chromis', 'Coral Goby', 'Sunbeam Tang', 'Flame Angelfish', 'Golden Sailfish'],
+  ['Snow Minnow', 'Frost Pollock', 'Tundra Grayling', 'Polar Halibut', 'Glacial Wolf Eel'],
+ ]
+ additions.forEach((names,place)=>names.forEach((name,i)=>{
+  register(name,place,newFishRarities[i],[12,12,23,43,90][i],[5,5,3,2,1][i])
+ }))
 }

@@ -62,10 +62,13 @@
 <script>
 const gear=savedGear()
 function atlasEntries(){
- return maps.flatMap(([region,water,names])=>names.map((name,i)=>({
-  name,rarity:atlasOdds.get(name).rarity,chance:Number(atlasChances(names,gear)[i].toFixed(2)),info:region+' · '+water,
+ return maps.flatMap(([region,water,names])=>{
+  const chances=atlasChances(names,gear)
+  return names.map((name,i)=>({
+  name,rarity:atlasOdds.get(name).rarity,chance:Number(chances[i].toFixed(2)),info:region+' · '+water,
   image:'fish/'+name.toLowerCase().replaceAll(' ','-')+'.png'
- })))
+  }))
+ })
 }
 
 function islandEntries(){

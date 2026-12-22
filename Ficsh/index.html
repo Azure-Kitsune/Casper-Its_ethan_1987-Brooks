@@ -150,8 +150,9 @@ function addAtlasFish(region,name){
  atlasIds[region].set(name,id)
 }
 maps.forEach(([,,species],i)=>species.slice(0,3).forEach(name=>addAtlasFish(i,name)))
-maps.forEach(([,,species],i)=>species.slice(3).forEach(name=>addAtlasFish(i,name)))
+maps.forEach(([,,species],i)=>species.slice(3,4).forEach(name=>addAtlasFish(i,name)))
 addRegionalFish()
+maps.forEach(([,,species],i)=>species.slice(4).forEach(name=>addAtlasFish(i,name)))
 const islandBook=collection("islands",s.bag.filter(i=>fish[i]&&!fish[i].atlas))
 function recordCatch(i){
  const item=fish[i]
@@ -178,7 +179,11 @@ s.hook??=0
 s.bait ??= 0
 s.stock ??= [0,0,0,0]
 function trophyChance(gear){
- if(gear.place>=homePorts)return atlasChances(maps[gear.place-homePorts][2],gear).slice(2).reduce((a,b)=>a+b,0).toFixed(1)
+ if(gear.place>=homePorts){
+  const names=maps[gear.place-homePorts][2]
+  return atlasChances(names,gear).reduce((sum,chance,i)=>
+   sum+(trophy(atlasOdds.get(names[i]).rarity)?chance:0),0).toFixed(1)
+ }
  const pool=catchPool(gear.place,gear.boat,gear.bait,gear.hook)
  return (100*pool.filter(i=>trophy(fish[i].rarity)).length/pool.length).toFixed(1)
 }

@@ -1,23 +1,25 @@
 const maps = [
- ['Pirate Village','Saltwater harbor',['Mackerel','Red snapper','Goldfin tuna','Treasure Grouper']],
- ['Deserted Island','Tropical shallows',['Clownfish','Parrotfish','Reef shark','Lagoon Wrasse']],
- ['Sahra Desert','Hidden oasis',['Tilapia','Catfish','Sand perch','Dune Loach']],
- ['Volcanic Islands','Lava coast',['Rockfish','Fire eel','Ember marlin','Magma Lionfish']],
- ['Glacier Bay','Arctic fjord',['Arctic char','Cod','Icefin salmon','Glacier Sturgeon']],
- ['Moonlit Marsh','Quiet wetlands',['Bass','Pike','Moon carp','Glow Gar']],
- ['Cursed Ship','Phantom waters',['Ghost eel','Skullfin','Spectral shark','Phantom Angler']],
- ['Abandoned Store','Flooded aisles',['Shelf perch','Rusty carp','Shopping cart catfish','Copper Suckerfish']],
- ['Candy Land','Bubblegum lagoon',['Gummy guppy','Licorice eel','Sugarplum ray','Peppermint Koi']],
- ['Waterbottle Explosion','Soda springs',['Bubble bass','Fizzfin','Rocket tuna','Jetwing']]
+ ['Pirate Village','Saltwater harbor',['Mackerel','Red snapper','Goldfin tuna','Treasure Grouper','Harbor Sprat','Bandit Bream','Jolly Roger Triggerfish','Cutlass Pike','Crown Marlin']],
+ ['Deserted Island','Tropical shallows',['Clownfish','Parrotfish','Reef shark','Lagoon Wrasse','Palm Blenny','Reef Damselfish','Coconut Puffer','Opal Snapper','Lagoon Manta']],
+ ['Sahra Desert','Hidden oasis',['Tilapia','Catfish','Sand perch','Dune Loach','Oasis Minnow','Sand Barb','Mirage Gourami','Amber Catfish','Pharaoh Perch']],
+ ['Volcanic Islands','Lava coast',['Rockfish','Fire eel','Ember marlin','Magma Lionfish','Cinder Goby','Ash Sardine','Coalfin Grouper','Lava Moray','Inferno Coelacanth']],
+ ['Glacier Bay','Arctic fjord',['Arctic char','Cod','Icefin salmon','Glacier Sturgeon','Icecap Dace','Snowflake Herring','Fjord Haddock','Sapphire Char','Aurora Swordfish']],
+ ['Moonlit Marsh','Quiet wetlands',['Bass','Pike','Moon carp','Glow Gar','Bog Minnow','Reed Sunfish','Lily Gourami','Firefly Catfish','Lunar Snakehead']],
+ ['Cursed Ship','Phantom waters',['Ghost eel','Skullfin','Spectral shark','Phantom Angler','Wraith Herring','Bone Bream','Lantern Eel','Banshee Barracuda','Abyssal Fangtooth']],
+ ['Abandoned Store','Flooded aisles',['Shelf perch','Rusty carp','Shopping cart catfish','Copper Suckerfish','Tin Minnow','Barcode Barb','Neon Tetra','Chrome Carp','Vault Arowana']],
+ ['Candy Land','Bubblegum lagoon',['Gummy guppy','Licorice eel','Sugarplum ray','Peppermint Koi','Jellybean Tetra','Lemon Drop Puffer','Caramel Koi','Cotton Candy Betta','Rainbow Ribbonfish']],
+ ['Waterbottle Explosion','Soda springs',['Bubble bass','Fizzfin','Rocket tuna','Jetwing','Splash Guppy','Bubbly Blenny','Foamfin Mackerel','Geyser Gar','Tsunami Shark']]
 ]
 
 const cursedShipName='Cursed Ship'
+// Split the original 55/30/10/5 rarity percentages among the species.
+const newFishRarities=['Common','Common','Uncommon','Rare','Legendary']
 const atlasOdds=new Map()
 for(const [,,names] of maps){
  const legendary=['Ember marlin','Moon carp','Spectral shark','Sugarplum ray','Rocket tuna'].includes(names[2])
- const rates=legendary?[55,30,5,10]:[55,30,10,5]
+ const rates=[21,16,legendary?3:6,legendary?6:3,18,16,14,4,2]
  names.forEach((name,i)=>atlasOdds.set(name,{
-  rarity:['Common','Uncommon',legendary?'Legendary':'Rare',legendary?'Rare':'Legendary'][i],chance:rates[i]
+  rarity:['Common','Uncommon',legendary?'Legendary':'Rare',legendary?'Rare':'Legendary',...newFishRarities][i],chance:rates[i]
  }))
 }
 function trophy(rarity){return rarity==="Rare"||rarity==="Legendary"}
