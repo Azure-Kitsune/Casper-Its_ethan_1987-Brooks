@@ -113,7 +113,14 @@ const appearances=[
  ['269ad9','83edff','spots'],['35cec3','ffbf33','bars'],['2057a6','ff5035','fast']
 ]
 function showCatch(name){
- const [back,fin,type]=appearances[maps.flatMap(map=>map[2]).indexOf(name)]
+ const index=maps.flatMap(map=>map[2].slice(0,3)).indexOf(name)
+ if(index<0){
+  picture.setAttribute("aria-label",name)
+  picture.innerHTML='<image href="fish/'+name.toLowerCase().replaceAll(" ","-")+'.png" width="320" height="180"/>'
+  lake.className="landed"
+  return
+ }
+ const [back,fin,type]=appearances[index]
  const eel=type==='eel',ray=type==='ray',bill=type==='bill'
  const depth={deep:1.28,clown:1.18,fast:.72,bill:.7,shark:.76}[type]||1
  let body='M39 91 Q54 54 131 49 Q182 46 237 82 L237 100 Q105 167 39 91Z'

@@ -69,13 +69,15 @@ function atlasEntries(){
 }
 
 function islandEntries(){
+ addRegionalFish()
  const base=new URL('.',document.querySelector('script[src$="fish.js"]').src)
  const pools=ports.map((_,place)=>catchPool(place,gear.boat,gear.bait,gear.hook))
- return fish.map(({name,rarity},i)=>{
+ return fish.map(({name,rarity,image},i)=>{
   const odds=pools.map((pool,j)=>{
    const count=pool.filter(id=>id===i).length
    return count?ports[j]+' · '+(100*count/pool.length).toFixed(2)+'%':null
   }).filter(Boolean)
+  if(image)return {name,rarity,info:odds.join("\n"),image:image.src}
   const last=i>=32,cols=last?3:2,rows=last?3:4,cell=last?i-32:i%8
   return {name,rarity,info:odds.join('\n')||'Requires an upgraded boat',
    image:new URL('catch'+(last?4:Math.floor(i/8))+'.png',base).href,
@@ -97,7 +99,7 @@ try{
  for(const name of JSON.parse(params.get('caught')||'[]'))owned.add(name)
  for(const name of JSON.parse(localStorage.getItem('ficsh.collection.'+group)||'[]'))owned.add(name)
  if(group==='islands'){
-  for(const i of JSON.parse(localStorage.ficsh1||'{}').bag||[])if(fish[i])owned.add(fish[i].name)
+  for(const i of JSON.parse(localStorage.ficsh1||'{}').bag||[])if(i<41&&fish[i])owned.add(fish[i].name)
  }
 }catch{}
 const book=document.getElementById('gallery')

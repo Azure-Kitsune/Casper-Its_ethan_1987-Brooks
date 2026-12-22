@@ -104,12 +104,92 @@ const world3D=(()=>{
   if(ridge)land.add(ridge)
   return !!ridge
  }
+ // A separate deck and rigging replace the island terrain at Phantom Waters.
+ const helmRing=new T.TorusGeometry(.76,.075,8,40)
+ const lanterns=[]
+ function buildWreck(){
+  const oak=0x432e35,iron=0x212431,rope=0x958372
+  const timber=(x,y,z,w,h,d)=>surface(box(land,oak,x,y,z,w,h,d),'timber',2,1,0x886775)
+  const rail=(x,z)=>beam(land,oak,[x,0,z],[x,1.16,z],.12)
+  for(let j=0;j<64;j++){
+   const z=j*.5-14
+   const width=shipWidth(z)
+   surface(box(land,oak,0,-.1,z,2*width,.2,.495),'timber',3,.24,0x937980,j%4)
+   if(j%4===0)for(const side of [-1,1]){
+    const x=width*side,next=shipWidth(z+2)*side
+    rail(x,z)
+    beam(land,oak,[x,1.1,z],[next,1.1,z+2],.1)
+    beam(land,rope,[x,.55,z],[next,.55,z+2],.035)
+    if(j%16===0){
+     mesh(land,tube,iron,x,1.55,z,.26,.8,.26)
+     const lamp=mesh(land,tube,0x4dffd2,x,1.56,z,.28,.59,.28)
+     lamp.material.emissive.setHex(0x40ffc5)
+     mesh(land,cone,iron,x,2,z,.4,.37,.4)
+     if(j===48||j===16){
+      const glow=new T.PointLight(0x38ffc4,18,8)
+      glow.position.set(x-side*.45,1.6,z)
+      lanterns.push(glow)
+      land.add(glow)
+     }
+    }
+   }
+  }
+  // Stern cabin, green-lit windows and iron-bound door.
+  timber(0,2,-11.8,8.1,4,4)
+  timber(0,4.15,-11.8,9,.4,4.8)
+  timber(0,1.45,-9.72,1.8,2.9,.2)
+  for(const y of [.4,2.55])box(land,iron,0,y,-9.56,1.85,.17,.12)
+  for(const side of [-1,1]){
+   for(let j=0;j<4;j++)box(land,0x4dffd2,side*(1.5+j*.63),2,-9.74,.46,1.6,.12)
+   timber(side*2.55,2,-9.61,2.75,.12,.16)
+   for(const z of [-6,2,9]){
+    const x=side*(shipWidth(z)-1.2)
+    timber(x,.46,z,1.65,.82,1.22)
+    beam(land,iron,[x-side*.6,.98,z],[x+side*2,1.5,z],.27)
+    for(const dz of [-.65,.65])beam(land,iron,[x,.43,z+dz],[x,.43,z+dz+.12],.41)
+   }
+  }
+  for(const z of [-6,6]){
+   surface(mesh(land,tube,oak,0,7,z,.35,15,.35),'timber',1,6,0x745447)
+   for(const y of [.25,.94,3.7,6,10,13])mesh(land,tube,iron,0,y,z,.405,.19,.405)
+   for(const side of [-1,1]){
+    beam(land,rope,[0,11,z],[side*4.6,1,z+3],.052)
+    beam(land,rope,[0,12,z],[side*4.6,1,z-3],.052)
+   }
+   beam(land,oak,[-6,9,z],[6,9,z],.15)
+   // Ragged sail with uneven, bowed strips.
+   for(let j=-15;j<=15;j++){
+    const length=4.7+.7*Math.cos(j*.36)-((j*17+60)%5)*.26
+    const strip=box(land,j%2?0x34454a:0x304045,j*.36,8.95-length/2,z+.05,.37,length,.07)
+    strip.rotation.x=-.12
+   }
+  }
+  // Pale skull on the forward sail.
+  const ivory=0xc2dacf
+  mesh(land,sphere,ivory,0,6.7,6.52,.95,.85,.09)
+  box(land,ivory,0,5.99,6.52,1.03,.58,.1)
+  for(const side of [-1,1]){
+   mesh(land,sphere,iron,side*.37,6.62,6.62,.26,.24,.04)
+   beam(land,ivory,[side*1.46,5.6,6.49],[-side*1.46,7.52,6.49],.083)
+  }
+  for(let i=-2;i<=2;i++)box(land,iron,i*.18,5.86,6.6,.04,.28,.03)
+  const wheel=new T.Mesh(helmRing,materials.get(oak))
+  wheel.position.set(0,1.45,-3)
+  land.add(wheel)
+  timber(0,.7,-3.2,.3,1.5,.34)
+  for(let j=0;j<8;j++){
+   const a=j*Math.PI/4
+   beam(land,0xad8153,[0,1.45,-3],[Math.sin(a),1.45+Math.cos(a),-3],.046)
+  }
+ }
  function build(id){
   active=id
   for(const child of land.children)if(child.isInstancedMesh)child.dispose()
   land.clear()
-  const detailed=backdrop(id)
   renderer.shadowMap.needsUpdate=true
+  lanterns.length=0
+  if(id===cursedShip)return buildWreck()
+  const detailed=backdrop(id)
   const [grass,sand,leaf]=palettes[id]
   let seed=283+id
   function random(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -341,18 +421,6 @@ const world3D=(()=>{
    for(let j=0;j<30;j++)mesh(land,tube,0x709e4e,(j%2?8:-12)+random()*6-3,.11,random()*4-1,.3,.03,.3)
   }
   if(id===8)for(let j=0;j<65;j++)mesh(land,sphere,0xf6ff80,random()*42-21,random()*4,-random()*9,.075,.075,.075)
-  if(id===9&&!detailed){
-   for(const side of [-1,1]){
-    box(land,0x392b40,side*9,3,-8,4,3.6,4).rotation.z=side*.44
-    beam(land,0x261f34,[0,14,-7],[side*10,4,-7],.09)
-   }
-   box(land,0x271f38,0,2,-8,18,4,4).rotation.z=.1
-   for(const x of [-6,0,6]){
-    beam(land,0x382d37,[x,1,-8],[x,15,-8],.2)
-    box(land,0x675777,x,10,-8,5,6,.14).rotation.z=.12
-   }
-   for(let j=-7;j<=7;j+=2)box(land,leaf,j,2+j*.1,-5.9,.65,.8,.2)
-  }
   if(id===11){
    for(const x of [-3,3]){
     for(let i=0;i<9;i++)mesh(land,tube,i%2?0xfb3355:0xfff9f2,x,i+.5,-3,.55,1,.55)
@@ -424,8 +492,15 @@ const world3D=(()=>{
   if(renderer.domElement.width!==width||renderer.domElement.height!==height)renderer.setSize(width,height,false)
   land.visible=!!p
   if(p&&active!==s.place){build(s.place);land.add(water)}
+  const aboardWreck=p&&s.place===cursedShip
+  scene.fog.density=aboardWreck ? .035:.006
+  if(aboardWreck){
+   sun.intensity=.46
+   ambient.color.setHex(0x7bafce)
+   for(const lamp of lanterns)lamp.intensity=22+4*Math.sin(now*.004+lamp.position.z)
+  }
   water.material.uniforms.time.value=now*.002
-  camera.position.set(p?p.x*90-45:0,p?1.68+(Math.abs(p.x-.5)<.016?pierHeight(p.y*60):0)+.045*Math.sin(p.steps):3,p?p.y*60-28:0)
+  camera.position.set(p?p.x*90-45:0,p?1.68+(!aboardWreck&&Math.abs(p.x-.5)<.016?pierHeight(p.y*60):0)+.045*Math.sin(p.steps):3,p?p.y*60-28:0)
   camera.rotation.y=p?-p.angle:0
   camera.fov=2*Math.atan(h/(2*f))*180/Math.PI
   camera.setViewOffset(w,h,0,h/2-horizon,w,h)

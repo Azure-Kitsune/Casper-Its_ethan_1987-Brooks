@@ -1,23 +1,23 @@
 const maps = [
- ['Pirate Village','Saltwater harbor',['Mackerel','Red snapper','Goldfin tuna']],
- ['Deserted Island','Tropical shallows',['Clownfish','Parrotfish','Reef shark']],
- ['Sahra Desert','Hidden oasis',['Tilapia','Catfish','Sand perch']],
- ['Volcanic Islands','Lava coast',['Rockfish','Fire eel','Ember marlin']],
- ['Glacier Bay','Arctic fjord',['Arctic char','Cod','Icefin salmon']],
- ['Moonlit Marsh','Quiet wetlands',['Bass','Pike','Moon carp']],
- ['Cursed Ship','Phantom waters',['Ghost eel','Skullfin','Spectral shark']],
- ['Abandoned Store','Flooded aisles',['Shelf perch','Rusty carp','Shopping cart catfish']],
- ['Candy Land','Bubblegum lagoon',['Gummy guppy','Licorice eel','Sugarplum ray']],
- ['Waterbottle Explosion','Soda springs',['Bubble bass','Fizzfin','Rocket tuna']]
+ ['Pirate Village','Saltwater harbor',['Mackerel','Red snapper','Goldfin tuna','Treasure Grouper']],
+ ['Deserted Island','Tropical shallows',['Clownfish','Parrotfish','Reef shark','Lagoon Wrasse']],
+ ['Sahra Desert','Hidden oasis',['Tilapia','Catfish','Sand perch','Dune Loach']],
+ ['Volcanic Islands','Lava coast',['Rockfish','Fire eel','Ember marlin','Magma Lionfish']],
+ ['Glacier Bay','Arctic fjord',['Arctic char','Cod','Icefin salmon','Glacier Sturgeon']],
+ ['Moonlit Marsh','Quiet wetlands',['Bass','Pike','Moon carp','Glow Gar']],
+ ['Cursed Ship','Phantom waters',['Ghost eel','Skullfin','Spectral shark','Phantom Angler']],
+ ['Abandoned Store','Flooded aisles',['Shelf perch','Rusty carp','Shopping cart catfish','Copper Suckerfish']],
+ ['Candy Land','Bubblegum lagoon',['Gummy guppy','Licorice eel','Sugarplum ray','Peppermint Koi']],
+ ['Waterbottle Explosion','Soda springs',['Bubble bass','Fizzfin','Rocket tuna','Jetwing']]
 ]
 
-// Each map lists its common, uncommon and trophy species in order.
+const cursedShipName='Cursed Ship'
 const atlasOdds=new Map()
 for(const [,,names] of maps){
  const legendary=['Ember marlin','Moon carp','Spectral shark','Sugarplum ray','Rocket tuna'].includes(names[2])
- const rates=legendary?[65,30,5]:[60,30,10]
+ const rates=legendary?[55,30,5,10]:[55,30,10,5]
  names.forEach((name,i)=>atlasOdds.set(name,{
-  rarity:['Common','Uncommon',legendary?'Legendary':'Rare'][i],chance:rates[i]
+  rarity:['Common','Uncommon',legendary?'Legendary':'Rare',legendary?'Rare':'Legendary'][i],chance:rates[i]
  }))
 }
 function trophy(rarity){return rarity==="Rare"||rarity==="Legendary"}

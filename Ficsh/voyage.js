@@ -22,9 +22,11 @@ const decks=[0,2,3].map(i=>{
 const keys=new Set()
 const beach=new Image(),sea=new Image()
 beach.src="beach.png";sea.src="sea.png"
+const wreckView=new Image()
+wreckView.src="../maps/cursed-ship.jpg"
 let walker=null,castTime=0
 function onFoot(active){
- walker=active?{x:.5,y:.73,steps:0,angle:0}:null
+ walker=active?{x:.5,y:.73,steps:0,angle:0,pitch:s.place===cursedShip ? .26:0}:null
  keys.clear()
  $("services").hidden=!active
  $("port").textContent=active?"F · Board":"F · Exit"
@@ -55,7 +57,7 @@ function launch(from){
  previous=performance.now();trip=requestAnimationFrame(sail)
 }
 $("start").onclick=()=>launch(-1)
-$("island").onclick=()=>{launch(s.place);onFoot(true);say("W/S walk · A/D turn · F boards at the pier.")}
+$("island").onclick=()=>{launch(s.place);onFoot(true);say(s.place===cursedShip?"F boards your boat at the bow.":"W/S walk · A/D turn · F boards at the pier.")}
 function leave(i){
  cancelAnimationFrame(trip);keys.clear();ocean.hidden=true
  document.body.classList.remove("aboard")
@@ -261,7 +263,7 @@ function render(now,sorted){
     ctx.restore()
    }
    ctx.restore()
-   if(d<420)drawPier(f,y,3,(u,v)=>[(d-v)*Math.sin(angle)+u*Math.cos(angle),(d-v)*Math.cos(angle)-u*Math.sin(angle)],d>180)
+   if(p.i!==cursedShip&&d<420)drawPier(f,y,3,(u,v)=>[(d-v)*Math.sin(angle)+u*Math.cos(angle),(d-v)*Math.cos(angle)-u*Math.sin(angle)],d>180)
   }
  }
  finishLight(light)
@@ -378,12 +380,14 @@ ocean.onpointermove=e=>{
 }
 ocean.onlostpointercapture=()=>{dragX=null}
 
+function shipWidth(z){return 5.4-.018*(z-1)**2}
 function walk(now,dt){
+ const wreck=s.place===cursedShip
  const p=walker
  if(mode==="waiting"||mode==="cast"||lifting){
   p.pitch=(p.pitch||0)*Math.exp(-dt*10)
   // Aim the cast out to sea, clearing the pier and beach.
-  const target=p.y>.59&&Math.abs(p.x-.5)<.02?Math.PI-.85:Math.atan2(p.x-.5,.466-p.y)
+  const target=wreck?(p.x<.5?-Math.PI/2:Math.PI/2):p.y>.59&&Math.abs(p.x-.5)<.02?Math.PI-.85:Math.atan2(p.x-.5,.466-p.y)
   const turn=Math.atan2(Math.sin(target-p.angle),Math.cos(target-p.angle))
   p.angle+=turn*(1-Math.exp(-dt*10))
  }
@@ -393,27 +397,42 @@ function walk(now,dt){
  const x=p.x+sin*step/90,y=p.y-cos*step/60
  const valid=(a,b)=>{
   const x=a*90-45,z=b*60-28
+  if(wreck){
+   if(z< -9.15||z>16.5||Math.abs(x)>shipWidth(z)-.42)return false
+   if(Math.abs(x)<.65&&Math.abs(Math.abs(z)-6)<.7)return false
+   if(Math.abs(x)<1.18&&Math.abs(z+3)<.6)return false
+   return !(Math.abs(x)>shipWidth(z)-2.25&&[-6,2,9].some(spot=>Math.abs(z-spot)<1))
+  }
   const detailed=world3D?.hasBackdrop(s.place)
   if(!detailed&&z< -4.9){
    if([0,3,10].includes(s.place)&&Math.abs(x)<(s.place===10?7:3.5))return false
    if(s.place===3&&Math.abs(Math.abs(x)-11)<3.5)return false
   }
   if(s.place===2&&Math.hypot(x,z+6)<5.25)return false
-  if(!detailed&&s.place===9&&Math.abs(x)<9.5&&z< -5.5)return false
   if(!detailed&&s.place===12&&Math.hypot(x,z+7)<2.9)return false
   return (Math.abs(a-.5)<.015&&b>.5&&b<.88)||((b<=35/60||Math.abs(a-.5)>.023)&&Math.hypot((a-.5)/.315,(b-.466)/.184)<1)
  }
  if(valid(x,p.y))p.x=x
  if(valid(p.x,y))p.y=y
  p.steps+=step*2.4
- const pier=Math.abs(p.x-.5)<.016&&p.y>.62
+ const pier=wreck?p.y>.69:Math.abs(p.x-.5)<.016&&p.y>.62
  $("port").disabled=!pier
  const eye=1.68+.045*Math.sin(p.steps)+(Math.abs(p.x-.5)<.016?pierHeight(p.y*60):0)
  const horizon=Math.round(h*(.39+(p.pitch||0))),f=Math.min(w*.77,h*.94)
  ctx.fillStyle="#408ba0";ctx.fillRect(0,0,w,h)
  const light=drawSea(now,horizon,p.angle)
+ if(wreck){
+  ctx.fillStyle="rgba(6,29,46,.62)"
+  ctx.fillRect(0,0,w,h)
+ }
  const rendered=world3D?.paint(now,p,horizon,f,light)
- if(!rendered){
+ if(!rendered&&wreck){
+  if(wreckView.naturalWidth){
+   const scale=Math.max(w/wreckView.naturalWidth,h/wreckView.naturalHeight)
+   const width=scale*wreckView.naturalWidth,height=scale*wreckView.naturalHeight
+   ctx.drawImage(wreckView,(w-width)/2,(h-height)/2,width,height)
+  }
+ }else if(!rendered){
  // Rotate the aerial terrain around the walker, then project each
  // horizontal strip at its distance below the eye-level horizon.
  if(beach.naturalWidth){
@@ -460,8 +479,8 @@ function walk(now,dt){
  const diff=Math.atan2(dx,-dy)-p.angle
  const angle=Math.atan2(Math.sin(diff),Math.cos(diff))
  const arrow=Math.abs(angle)<.16?"↑":angle<0?"←":"→"
- label(ports[s.place]+" · On foot",w/2,27,17)
- label(pier?"F · Board boat":arrow+" Pier · "+Math.round(Math.hypot(dx,dy))+" m",w/2,53,15)
+ label(ports[s.place]+(wreck?" · On deck":" · On foot"),w/2,27,17)
+ label(pier?"F · Board boat":arrow+(wreck?" Bow · ":" Pier · ")+Math.round(Math.hypot(dx,dy))+" m",w/2,53,15)
 }
 
 

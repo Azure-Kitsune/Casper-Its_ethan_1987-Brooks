@@ -40,3 +40,14 @@ function catchPool(place,boat=0,bait=0,hook=0){
   return Array(gearWeight(fish[i].rarity,boat,hook)*(match?[1,2,2,3][bait]:1)).fill(i)
  })
 }
+
+// Register these after legacy catches to keep existing saved bucket IDs stable.
+function addRegionalFish(){
+ const names=['Pine Trout','Sunset Butterflyfish','Crystal Smelt']
+ names.forEach((name,place)=>{
+  const image=new Image()
+  image.src=new URL('../fish/'+name.toLowerCase().replaceAll(' ','-')+'.png',document.querySelector('script[src$="fish.js"]').src).href
+  const id=fish.push({name,image,rarity:'Rare',value:50})-1
+  grounds[place].push(id,id)
+ })
+}
