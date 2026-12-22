@@ -61,6 +61,14 @@ function leave(i){
  play(i!=null)
  if(i!=null)say("Docked at "+ports[i]+". Sell your catch or set sail.")
 }
+if(parent!==window){
+ $("collectionButton").hidden=true
+ window.addEventListener("message",event=>{
+  if(event.source!==parent||event.data?.type!=="ficsh-leave")return
+  for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close()
+  leave()
+ })
+}
 $("services").onclick=()=>{if(walker&&!mode)leave(s.place)}
 $("port").onclick=()=>{
  if(mode)return
@@ -200,7 +208,7 @@ function finishLight(light){
  ctx.fillStyle='rgba(2,10,38,'+light.shade+')'
  ctx.fillRect(0,0,w,h)
  const minutes=Math.floor(light.hours*60)
- label(String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'),w-48,82,14)
+ label(String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'),w-100,82,14)
 }
 function render(now,sorted){
  const t=now/1000,b=boat,c=w/2,y=.35*h+3*Math.sin(t*2),f=Math.min(w*.78,h)
@@ -250,7 +258,7 @@ function render(now,sorted){
   label("PSF"[p.i],53+30*Math.sin(a),91-30*Math.cos(a),12)
  }
  poly("#ffd576",53,76,47,92,53,89,59,92)
- label(Math.round(Math.abs(b.v))+" m/s",w-48,56,14)
+ label(Math.round(Math.abs(b.v)*3.6)+" km/h",w-100,60,14)
  const speed=Math.abs(b.v)/(38+10*s.boat)
  const swell=(Math.sin(t*1.8)+.35*Math.sin(t*4.7)+speed*.38*Math.sin(t*9))*(1-s.boat*.12)
  const deck=h*(.64-.035*speed)+swell*5
