@@ -40,23 +40,29 @@ dialog.collectionWindow{width:min(960px,96vw);height:90dvh;padding:0;background:
  to{transform:translate(-50%,-50%) rotate(var(--angle)) translateY(clamp(-155px,-24vw,-80px)) scale(1.25);opacity:0}
 }
 
-.God{
- --tone:white;
- --marble:url("god-marble.svg");
+.God{--tone:white}
+:is(.Common,.Uncommon,.Rare,.Legendary,.Mythic,.God){
  --vein-position:50% 50%;
 }
-.God.fishTile:nth-child(3n+1){--vein-position:12% 25%}
-.God.fishTile:nth-child(3n+2){--vein-position:83% 70%}
-.God.catchText,.God #caughtName,.God #caughtInfo,.God .speciesName{
- background:white var(--marble) var(--vein-position) / 320px 80px;
+.fishTile:nth-child(3n+1){--vein-position:12% 25%}
+.fishTile:nth-child(3n+2){--vein-position:83% 70%}
+.fishTile .rarity,.catchText,#landing #caughtName,#landing #caughtInfo,.fishTile .speciesName{
+ background:var(--tone) url("god-marble.svg") var(--vein-position) / 320px 80px;
+ background-blend-mode:multiply;
+ font-weight:900;
+}
+.catchText,#landing #caughtName,#landing #caughtInfo,.fishTile .speciesName{
  background-clip:text;
  -webkit-background-clip:text;
  -webkit-text-fill-color:transparent;
- font-weight:900;
 }
-.God.fishTile .rarity{
- background:white var(--marble) var(--vein-position) / 320px 80px;
+.fishTile .rarity{
  border-bottom:0;
- color:#261a0a;
- text-shadow:0 0 3px white,0 0 6px white;
+ color:#091425;
+ text-shadow:0 0 4px var(--tone),0 0 7px var(--tone);
+}
+@media(forced-colors:active){
+ .catchText,#landing #caughtName,#landing #caughtInfo,.fishTile .speciesName{
+  -webkit-text-fill-color:currentColor;
+ }
 }
