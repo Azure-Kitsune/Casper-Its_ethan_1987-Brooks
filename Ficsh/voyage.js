@@ -14,7 +14,7 @@ function label(t,x,y,size){
 
 const helm=new Image();helm.src="helm.png";const ocean=$("ocean"),ctx=ocean.getContext("2d")
 const islands=[[-185,-230],[140,-305],[305,75],...maps.map((_,i)=>[Math.cos(i*Math.PI/5)*660,Math.sin(i*Math.PI/5)*660])].map(([x,y],i)=>({x,y,i}))
-const decks=["dinghy","skiff","console","cruiser"].map((name,i)=>{
+const decks=[0,2,3].map(i=>{
  const img=new Image()
  img.src="boat"+i+".png"
  return img
@@ -66,6 +66,14 @@ if(parent!==window){
  $("collectionButton").hidden=true
  window.addEventListener("message",event=>{
   if(event.source!==parent)return
+  if(event.data?.type==="equipment"){
+   if(mode)change("","Fishing stopped to change equipment.")
+   keys.clear()
+   $("category").value="boat"
+   shop()
+   if(!$("store").open)$("store").showModal()
+   return
+  }
   if(event.data?.type!=="ficsh-leave")return
   for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close()
   leave()
@@ -119,6 +127,7 @@ const dist=p=>Math.hypot(p.x-boat.x,p.y-boat.y)
 function sail(now){
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  const b=boat
+ if($("store").open){trip=requestAnimationFrame(sail);return}
  if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}
  b.turn=mode?0:keys.has("d")-keys.has("a")
  b.bank+=(b.turn-b.bank)*(1-Math.exp(-5*dt))
@@ -261,7 +270,9 @@ function render(now,sorted){
  line("#ffd576",2,53,86,gx,gy)
  oval(gx,gy,5,5,"#ffd576")
  poly("#ffd576",53,76,47,92,53,89,59,92)
- label(Math.round(Math.abs(b.v)*3.6)+" km/h",w-100,60,14)
+ ctx.save();ctx.textBaseline="middle"
+ label(Math.round(Math.abs(b.v)*3.6)+" km/h",w-100,54,14)
+ ctx.restore()
  const speed=Math.abs(b.v)/(38+10*s.boat)
  const swell=(Math.sin(t*1.8)+.35*Math.sin(t*4.7)+speed*.38*Math.sin(t*9))*(1-s.boat*.12)
  const deck=h*(.64-.035*speed)+swell*5

@@ -33,6 +33,7 @@
   <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <header><strong id="settingsTitle">Settings</strong><button id="resume" aria-label="Close settings">×</button></header>
+    <button id="equipment">Boats &amp; hooks</button>
     <button id="showFish">Unlocked fish</button>
     <button id="leave">Leave game</button>
   </dialog>
@@ -51,6 +52,10 @@
     const settings = document.querySelector('#settings')
     document.querySelector('#gear').onclick = () => settings.showModal()
     document.querySelector('#resume').onclick = () => settings.close()
+    document.querySelector('#equipment').onclick = () => {
+      settings.close()
+      game.contentWindow.postMessage({type:'equipment'}, '*')
+    }
     document.querySelector('#leave').onclick = () => {
       settings.close()
       game.contentWindow.postMessage({type:'ficsh-leave'}, '*')

@@ -20,13 +20,28 @@ for(const [,,names] of maps){
   rarity:['Common','Uncommon',legendary?'Legendary':'Rare'][i],chance:rates[i]
  }))
 }
-function rollAtlas(names){
+function trophy(rarity){return rarity==="Rare"||rarity==="Legendary"}
+function gearWeight(rarity,boat,hook){
+ return trophy(rarity)?(2+boat)*(2+hook):4
+}
+function savedGear(){
+ let state={}
+ try{state=JSON.parse(localStorage.ficsh1||'{}')}catch{}
+ const boat=state.boat||0
+ return {boat:state.equipmentVersion?boat:[0,1,1,2][boat],hook:state.hook||0,bait:state.bait||0}
+}
+function atlasChances(names,{boat,hook}=savedGear()){
+ const weights=names.map(name=>{
+  const {rarity,chance}=atlasOdds.get(name)
+  return chance*gearWeight(rarity,boat,hook)
+ })
+ const total=weights.reduce((a,b)=>a+b,0)
+ return weights.map(weight=>100*weight/total)
+}
+function rollAtlas(names,gear){
+ const chances=atlasChances(names,gear)
  let roll=Math.random()*100
- for(const name of names){
-  roll-=atlasOdds.get(name).chance
-  if(roll<0)return name
- }
- return names[names.length-1]
+ return names.find((_,i)=>(roll-=chances[i])<0)||names[names.length-1]
 }
 
 const collectionPage=new URL('Fish-Unlocked.html',document.currentScript.src)

@@ -60,16 +60,17 @@
 <script src="Ficsh/fish.js"></script>
 <script src="collection.js"></script>
 <script>
+const gear=savedGear()
 function atlasEntries(){
- return maps.flatMap(([region,water,names])=>names.map(name=>({
-  name,...atlasOdds.get(name),info:region+' · '+water,
+ return maps.flatMap(([region,water,names])=>names.map((name,i)=>({
+  name,rarity:atlasOdds.get(name).rarity,chance:Number(atlasChances(names,gear)[i].toFixed(2)),info:region+' · '+water,
   image:'fish/'+name.toLowerCase().replaceAll(' ','-')+'.png'
  })))
 }
 
 function islandEntries(){
  const base=new URL('.',document.querySelector('script[src$="fish.js"]').src)
- const pools=ports.map((_,place)=>catchPool(place))
+ const pools=ports.map((_,place)=>catchPool(place,gear.boat,gear.bait,gear.hook))
  return fish.map(({name,rarity},i)=>{
   const odds=pools.map((pool,j)=>{
    const count=pool.filter(id=>id===i).length
@@ -88,8 +89,8 @@ const params=new URLSearchParams(location.search)
 const group=params.get('group')==='islands'||params.has('islands')?'islands':'atlas'
 const entries=group==='atlas'?atlasEntries():islandEntries()
 document.getElementById('oddsNote').textContent=group==='atlas'
- ? 'Chance per successful catch in the listed region'
- : 'Chance per successful catch by island with the starter dinghy and silver spoon. Boats and bait can change these odds.'
+ ? 'Chance per successful catch with your equipped boat and hook'
+ : 'Chance per successful catch with your equipped boat, hook and bait.'
 const owned=new Set()
 if(window.parent!==window)document.querySelector('nav').hidden=true
 try{
