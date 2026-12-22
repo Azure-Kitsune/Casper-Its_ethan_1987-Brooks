@@ -1,0 +1,276 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ficsh</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#05172e;color:ivory;font:600 17px system-ui}
+#sky,body:after{position:fixed;inset:0;z-index:-2;background:url(night.png) center/cover}
+body:after{content:"";z-index:-1;background:linear-gradient(90deg,#02112bb0,transparent 65%)}
+main{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:6vw}
+h1{font:italic bold clamp(90px,14vw,220px)/1 Georgia;letter-spacing:-.08em;margin:0 0 .2em;text-shadow:0 7px #0a4972,0 12px 32px #00182b}
+button,select{font:inherit;color:inherit;background:#154367;border:1px solid #93e9ff55;border-radius:16px;padding:13px 18px;cursor:pointer}
+button:hover,select:hover{filter:brightness(1.2)}
+button:active{transform:translateY(2px)}
+.gold{background:#ffd36b;color:#172338;box-shadow:0 5px #c07634;font-weight:850}
+#start{padding:18px 28px;border-radius:40px}
+section{width:min(420px,100%);background:#041933ea;padding:24px;border:1px solid #70ccd466;border-radius:26px;box-shadow:0 20px 60px #00132c66}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{color:#ffda78;margin-bottom:18px}
+header button{font:italic bold 30px Georgia;background:none;border:none;padding:0}
+select,#action,#sell{width:100%}
+p{line-height:1.5;min-height:3em}
+small{display:block;color:#9be3eb;margin:18px 0 8px}
+.row button{flex:1;font-size:15px}
+#track{background:#245578;border-radius:15px;height:24px;position:relative;margin:18px 0;overflow:hidden}
+#zone,#pin{position:absolute;height:100%;background:#53d9a4}
+#pin{width:6px;background:white;box-shadow:0 0 8px black;transform:translateX(-50%)}
+#dive{height:210px;position:relative;background:linear-gradient(#117897,#04162f);border-radius:16px;margin:12px 0;overflow:hidden}
+#dive button{position:absolute;background:transparent;border:none;font-size:30px;padding:4px}
+[hidden]{display:none!important}
+@media(max-width:700px){#sky{background-position:68% center}main{align-items:center;padding:16px}main:has(#start:not([hidden])){justify-content:space-between;padding:7vh 0}section{padding:16px}}
+dialog{width:min(480px,94vw);background:#071f39;color:ivory;border:1px solid #427287;border-radius:24px;padding:20px}
+dialog::backdrop{background:#001126cc}
+dialog select{width:100%}
+article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #ffffff24}
+article small{margin:5px 0;font-weight:400}
+article button{font-size:14px;min-width:100px}
+button:disabled{opacity:.6;cursor:default}
+.aboard section{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:8px;width:min(96%,470px);padding:10px 14px}
+.aboard section>:not(#message,#track,#action,#shake,#helm){display:none}
+.aboard p{min-height:0;margin:0 0 6px;font-size:14px;text-align:center}
+.aboard button{padding:8px;font-size:14px;touch-action:none;user-select:none}
+.aboard.casting #action{width:55%}
+#shake{width:42%}
+#helm{display:flex;gap:5px;margin-bottom:7px}
+#helm button{flex:1}
+body:not(.aboard) #helm,.casting #helm{display:none}
+.hooked #message{color:#ffda70;font-weight:900}
+.hooked #track{box-shadow:0 0 14px #60ffbd88}
+#landing{position:fixed;z-index:4;pointer-events:none;top:36%;left:50%;transform:translate(-50%,-50%);width:min(84vw,450px,65vh);text-align:center;animation:land 4.2s both}
+#specimen{background-repeat:no-repeat;filter:drop-shadow(0 10px 8px #00142599);animation:wriggle .52s ease-in-out infinite alternate}
+#landing figcaption{display:inline-block;background:#031b31ed;border:1px solid #aedfff88;border-radius:18px;padding:9px 20px;box-shadow:0 6px 22px #00142566}
+#landing strong{display:block;font: bold clamp(18px,4vw,26px) Georgia}
+#landing span{font-size:14px;color:#ffdb83}
+@keyframes land{
+ 0%{opacity:0;transform:translate(-50%,-46%) scale(.85)}
+ 16%{opacity:1;transform:translate(-50%,-56%) scale(1.06)}
+ 25%,85%{opacity:1;transform:translate(-50%,-50%)}
+ 100%{opacity:0;transform:translate(-50%,-56%)}
+}
+@keyframes wriggle{from{transform:rotate(-5deg)}to{transform:rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){#landing,#specimen{animation:none}}
+</style>
+<div id="sky"></div>
+<figure id="landing" hidden style="margin:0">
+ <div id="specimen"></div>
+ <figcaption><strong id="caughtName"></strong><span id="caughtInfo"></span></figcaption>
+</figure>
+<main>
+<h1>Ficsh</h1>
+<button id="start" class="gold">Start Ficshing Adventure</button>
+<section hidden>
+<header><button id="menu" aria-label="Main menu">Ficsh</button><span id="coins"></span></header>
+<button id="island" style="width:100%"></button>
+<small id="gear"></small>
+<p id="message" role="status">Z casts your line. Q shakes the bait. E reels in after a bite.</p>
+<div id="track" hidden><div id="zone"></div><div id="pin"></div></div>
+<div id="dive" hidden></div>
+<div id="helm"><button data-key="a">A ↶</button><button data-key="w">W ▲</button><button data-key="s">S ▼</button><button data-key="d">D ↷</button><button id="services" hidden>Shop</button><button id="port">F · Exit</button></div>
+<button id="shake" hidden>Q · Shake</button>
+<button id="action" class="gold">Cast line</button>
+<small id="bag"></small>
+<button id="sell"></button>
+<small>Island shop</small>
+<div class="row"><button id="shop">Tackle &amp; boats</button><button id="scuba"></button></div>
+<small id="save"></small>
+</section>
+</main>
+<dialog id="store" aria-label="Island outfitter">
+<header><span id="balance"></span><button id="close" aria-label="Close shop">×</button></header>
+<select id="category" aria-label="Shop category"><option value="level">Fishing rods</option><option value="bait">Bait &amp; lures</option><option value="boat">Boatyard</option></select>
+<div id="items"></div>
+</dialog>
+<script src="fish.js"></script>
+<script>
+const $=id=>document.getElementById(id), panel=document.querySelector("section")
+const catalog={
+ level:[
+  ["Fiberglass spinning rod",0,"6 ft • Medium power • 24% catch zone",24],
+  ["Carbon spinning rod",45,"7 ft • Fast action • 36% catch zone",36],
+  ["Starlight jigging rod",120,"6 ft 6 in • Heavy power • 48% catch zone",48],
+  ["OG split bamboo rod",80,"8 ft • Slow action • 32% zone with a slower reel",32],
+  ["Offshore trolling rod",240,"5 ft 6 in • Roller guides • 56% catch zone",56]
+ ],
+ bait:[
+  ["Silver spoon",0,"Reusable metal lure • Standard catch odds",1],
+  ["Ragworms",8,"5 casts • Favors both cod species",2],
+  ["Squid strips",18,"5 casts • Attracts uncommon and rarer fish",2],
+  ["Cut mackerel",30,"5 casts • Strong attraction for rare and legendary fish",3]
+ ],
+ boat:[
+  ["Starter dinghy",0,"Free island travel • Standard fishing grounds"],
+  ["OG cedar skiff",65,"12 ft • Row out to reefs for extra snapper"],
+  ["Center console",155,"21 ft • Outboard motor • Reach offshore trout schools"],
+  ["Cabin cruiser",350,"30 ft • Twin engines • Find Moonfin in deep water at every island"]
+ ]
+}
+const offshore=[[],[3,3],[4,4],[4,5,5]]
+const waters=[[0,1,0,1,2,3],[2,3,3,0,1,4],[1,1,0,4,4,5]]
+let s={cash:0,level:0,gear:false,bag:[],place:0},mode="",frame,timer,x,left,width
+try{Object.assign(s,JSON.parse(localStorage.ficsh1||"{}"))}catch{}
+s.owned ??= {level:Array.from({length:s.level+1},(_,i)=>i),boat:[0]}
+s.boat ??= 0
+s.bait ??= 0
+s.stock ??= [0,0,0,0]
+function shop(){
+ const key=$("category").value
+ $("balance").textContent="Outfitter • "+s.cash+" coins"
+ $("items").replaceChildren()
+ catalog[key].forEach(([name,cost,desc],i)=>{
+  const bait=key==="bait",owned=bait?(!i||s.stock[i]>0):s.owned[key].includes(i)
+  const card=document.createElement("article"),button=document.createElement("button")
+  card.innerHTML="<div>"+name+"<small>"+desc+(bait&&i?" • "+s.stock[i]+" left":"")+"</small></div>"
+  button.textContent=owned?(s[key]===i?"Equipped":"Equip"):"Buy • "+cost
+  button.disabled=owned?s[key]===i:s.cash<cost
+  if(!owned)button.className="gold"
+  button.onclick=()=>{
+   if(!owned){
+    if(s.cash<cost)return
+    s.cash-=cost
+    if(bait)s.stock[i]=5
+    else s.owned[key].push(i)
+   }
+   s[key]=i
+   say(name+" equipped. "+desc)
+   draw();shop()
+  }
+  card.append(button);$("items").append(card)
+ })
+}
+$("shop").onclick=()=>{shop();$("store").showModal()}
+$("close").onclick=()=>$("store").close()
+$("category").onchange=shop
+function catchFish(){
+ const pool=grounds[s.place].concat(...Array(5).fill(waters[s.place]),...Array(9).fill(offshore[s.boat]))
+ const weighted=pool.flatMap(i=>{
+  const match=[false,i<=1,fish[i].rarity!=="Common",["Rare","Legendary"].includes(fish[i].rarity)][s.bait]
+  return Array(match?catalog.bait[s.bait][3]:1).fill(i)
+ })
+ return weighted[Math.floor(Math.random()*weighted.length)]
+}
+function draw(){
+ $("coins").textContent="● "+s.cash+" coins"
+ $("island").textContent=ports[s.place]+" • Back to beach"
+ $("sky").style.filter=["none","hue-rotate(100deg) saturate(1.4)","hue-rotate(-35deg) brightness(1.3)"][s.place]
+ $("gear").textContent=[catalog.level[s.level][0],catalog.boat[s.boat][0],catalog.bait[s.bait][0]+(s.bait?" × "+s.stock[s.bait]:"")].join(" • ")
+ $("bag").textContent=s.bag.length?s.bag.length+" caught • "+[...new Set(s.bag)].map(i=>fish[i].name).join(", "):"Your bucket is empty"
+ $("sell").textContent="Sell all ficsh • "+total()+" coins"
+
+ $("scuba").textContent=s.gear?"Dive for treasure":"Scuba gear • 60"
+ try{localStorage.ficsh1=JSON.stringify(s);$("save").textContent="Saved on this device"}catch{$("save").textContent="Saving unavailable in this browser"}
+}
+function total(){return s.bag.reduce((a,i)=>a+fish[i].value,0)}
+function say(t){$("message").textContent=t}
+// The first four sheets contain eight fish each. The last has a 3 by 3 grid.
+const catchSheets=Array.from({length:5},(_,i)=>{
+ const sheet=new Image()
+ sheet.src="catch"+i+".png"
+ return sheet
+})
+let landingTimer, lifting=null
+function showCatch(i){
+ const item=fish[i],last=i>=32,cols=last?3:2,rows=last?3:4
+ const cell=last?i-32:i%8
+ const sheet=catchSheets[last?4:Math.floor(i/8)]
+ const reveal=()=>{
+  lifting=null
+  $("landing").hidden=false
+  landingTimer=setTimeout(()=>$("landing").hidden=true,4200)
+ }
+ const style=$("specimen").style
+ style.backgroundImage="url("+sheet.src+")"
+ style.backgroundSize=cols*100+"% "+rows*100+"%"
+ style.backgroundPosition=(cell%cols)*100/(cols-1)+"% "+Math.floor(cell/cols)*100/(rows-1)+"%"
+ style.aspectRatio=last?"1":"3/2"
+ $("caughtName").textContent=item.name
+ $("caughtInfo").textContent=item.rarity+" · "+item.value+" coins"
+ if(ocean.hidden||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return reveal()
+ lifting={sheet,cols,rows,col:cell%cols,row:Math.floor(cell/cols),start:performance.now()}
+ landingTimer=setTimeout(reveal,1400)
+}
+function change(m,t){
+ lifting=null;clearTimeout(landingTimer)
+ $("landing").hidden=true
+ cancelAnimationFrame(frame);clearInterval(timer);mode=m;say(t)
+ document.body.classList.toggle("hooked",m==="cast");document.body.classList.toggle("casting",m==="cast"||m==="waiting");$("action").disabled=m==="waiting";$("shake").hidden=m!=="cast"&&m!=="waiting";$("track").hidden=m!=="cast";$("dive").hidden=m!=="dive"
+ $("action").textContent=m==="waiting"?"Waiting for a bite…":m==="cast"?"E · Reel in":m==="dive"?"Surface":"Z · Cast line"
+ for(const id of ["sell","island","shop","scuba"])$(id).disabled=!!m
+ draw()
+}
+function play(on){
+ panel.hidden=!on;$("start").hidden=document.querySelector("h1").hidden=on
+ change("","Z casts your line. Q shakes the bait. E reels in after a bite.")
+ if(!on)$("sky").style.filter="none"
+}
+const ports=["Pine Island","Sunset Cay","Frost Isle"]
+$("menu").onclick=()=>play(false)
+
+$("action").onclick=()=>{
+ if(mode==="dive")return change("","Back on the dock.")
+ if(mode==="cast"){
+  const i=catchFish()
+  if(s.bait && --s.stock[s.bait]===0)s.bait=0
+  if(x<left||x>left+width)return change("","It got away! Try again when the bar is in green.")
+
+  s.bag.push(i);change("","Caught "+fish[i].name+"! "+fish[i].rarity+" • "+fish[i].value+" coins");showCatch(i)
+  return
+ }
+ shakes=0
+ change("waiting","Line cast. Press Q to shake the bait or wait for a bite.")
+ timer=setTimeout(hookFish,2400+Math.random()*1400)
+}
+function hookFish(){
+ if(mode!=="waiting")return
+ clearTimeout(timer)
+ change("cast","Fish hooked! Press E when the white bar hits green.")
+ width=catalog.level[s.level][3];left=15+Math.random()*(80-width)
+ $("zone").style.cssText="left:"+left+"%;width:"+width+"%"
+ const start=performance.now()
+ function tick(){x=100-Math.abs(100-(performance.now()-start)/(s.level===3?20:13)%200);$("pin").style.left=x+"%";frame=requestAnimationFrame(tick)}
+ tick()
+}
+$("sell").onclick=()=>{
+ const n=total();s.cash+=n;s.bag=[];draw();say(n?"Sold your catch for "+n+" coins!":"Catch some ficsh first.")
+}
+$("scuba").onclick=()=>{
+ if(!s.gear){
+  if(s.cash<60)return say("You need "+(60-s.cash)+" more coins.")
+  s.cash-=60;s.gear=true;draw();return say("Scuba gear equipped! Dive to collect three gems.")
+ }
+ change("dive","");let remaining=3,air=12
+ const sea=$("dive");sea.replaceChildren()
+ function info(){say("Tap the gems • "+remaining+" left • "+air+"s of air")}
+ function gem(){
+  let b=document.createElement("button");b.textContent="💎";b.ariaLabel="Collect gem"
+  b.style.left=Math.random()*78+"%";b.style.top=Math.random()*72+"%"
+  b.onclick=()=>{
+   b.remove()
+   if(--remaining){info();gem();return}
+   const reward=25+s.place*5;s.cash+=reward;change("","Treasure recovered! +"+reward+" coins.")
+  }
+  sea.append(b)
+ }
+ info();gem();timer=setInterval(()=>{if(--air)info();else change("","You surfaced safely. Try another dive!")},1000)
+}
+</script>
+<canvas hidden id="ocean" tabindex="0" aria-label="Boat helm. W and S for throttle, A and D to turn" style="position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none"></canvas>
+<script src="voyage.js"></script>
+</html>
+
+
+
+
+
+
