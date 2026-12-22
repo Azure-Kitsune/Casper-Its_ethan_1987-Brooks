@@ -77,8 +77,8 @@ if(parent!==window){
  window.addEventListener("message",event=>{
   if(event.source!==parent)return
   if(event.data?.type==="fish-guide"){
-   const {place,boat,hook,bait}=s
-   parent.postMessage({type:"fish-guide",place,boat,hook,bait},"*")
+   const {place,boat,hook,bait,level}=s
+   parent.postMessage({type:"fish-guide",place,boat,hook,bait,level},"*")
    return
   }
   if(event.data?.type==="equipment"){

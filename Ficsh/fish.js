@@ -33,11 +33,11 @@ const offshore=[[],[],[4,5,5]]
 const waters=[[0,1,0,1,2,3],[2,3,3,0,1,4],[1,1,0,4,4,5]]
 const ports=["Pine Island","Sunset Cay","Frost Isle"]
 
-function catchPool(place,boat=0,bait=0,hook=0){
+function catchPool(place,boat=0,bait=0,hook=0,level=0){
  const pool=grounds[place].concat(...Array(5).fill(waters[place]),...Array(9).fill(offshore[boat]))
  return pool.flatMap(i=>{
-  const match=[false,i<=1,fish[i].rarity!=="Common",["Rare","Legendary"].includes(fish[i].rarity)][bait]
-  return Array(gearWeight(fish[i].rarity,boat,hook)*(match?[1,2,2,3][bait]:1)).fill(i)
+  const {name,rarity}=fish[i]
+  return Array(gearWeight(rarity,boat,hook,level)*baitWeight(bait,name,rarity)).fill(i)
  })
 }
 

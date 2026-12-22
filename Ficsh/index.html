@@ -114,8 +114,8 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <div id="items"></div>
 </dialog>
 <link rel="stylesheet" href="../collection.css?v=163">
-<script src="../collection.js?v=151"></script>
-<script src="fish.js?v=165"></script>
+<script src="../collection.js?v=167"></script>
+<script src="fish.js?v=167"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
 const catalog={
@@ -124,13 +124,16 @@ const catalog={
   ["Carbon spinning rod",45,"7 ft • Fast action • 36% catch zone",36],
   ["Starlight jigging rod",120,"6 ft 6 in • Heavy power • 48% catch zone",48],
   ["OG split bamboo rod",80,"8 ft • Slow action • 32% zone with a slower reel",32],
-  ["Offshore trolling rod",240,"5 ft 6 in • Roller guides • 56% catch zone",56]
+  ["Offshore trolling rod",240,"5 ft 6 in • Roller guides • 56% catch zone",56],
+  ["Kitsune Rod",5000,"7 ft • 60% catch zone • +25% Rare and Legendary catch weight",60]
  ],
  bait:[
   ["Silver spoon",0,"Reusable metal lure • Standard catch odds",1],
-  ["Ragworms",8,"5 casts • Favors both cod species",2],
+  ["Ragworms",8,"5 casts • Favors cod",2],
   ["Squid strips",18,"5 casts • Attracts uncommon and rarer fish",2],
-  ["Cut mackerel",30,"5 casts • Strong attraction for rare and legendary fish",3]
+  ["Cut mackerel",30,"5 casts • Strong attraction for rare and legendary fish",3],
+  ["Glow shrimp",45,"5 casts • 5× Rare catch weight",5],
+  ["Moon jelly",75,"5 casts • 6× Legendary catch weight",6]
  ],
  boat:[
   ["Starter dinghy",0,"Lightweight starter boat"],
@@ -188,14 +191,15 @@ if(!s.equipmentVersion){
 s.owned.hook??=[0]
 s.hook??=0
 s.bait ??= 0
-s.stock ??= [0,0,0,0]
+s.stock ??= []
+while(s.stock.length<catalog.bait.length)s.stock.push(0)
 function trophyChance(gear){
  if(gear.place>=homePorts){
   const names=maps[gear.place-homePorts][2]
   return atlasChances(names,gear).reduce((sum,chance,i)=>
    sum+(trophy(atlasOdds.get(names[i]).rarity)?chance*regionalShare(gear.place):0),0).toFixed(1)
  }
- const pool=catchPool(gear.place,gear.boat,gear.bait,gear.hook)
+ const pool=catchPool(gear.place,gear.boat,gear.bait,gear.hook,gear.level)
  return (100*regionalShare(gear.place)*pool.filter(i=>trophy(fish[i].rarity)).length/pool.length).toFixed(1)
 }
 function shop(){
@@ -254,7 +258,7 @@ function catchFish(){
   const region=s.place-homePorts
   return atlasIds[region].get(rollAtlas(maps[region][2],s))
  }
- const weighted=catchPool(s.place,s.boat,s.bait,s.hook)
+ const weighted=catchPool(s.place,s.boat,s.bait,s.hook,s.level)
  return weighted[Math.floor(Math.random()*weighted.length)]
 }
 function draw(){
@@ -346,7 +350,7 @@ $("action").onclick=()=>{
  if(mode==="dive")return change("","Back on the dock.")
  if(mode==="cast"){
   const i=catchFish()
-  if(s.place<homePorts && s.bait && --s.stock[s.bait]===0)s.bait=0
+  if(s.bait && --s.stock[s.bait]===0)s.bait=0
   if(x<left||x>left+width)return change("","It got away! Try again when the bar is in green.")
 
   const first=recordCatch(i)
@@ -397,9 +401,9 @@ $("scuba").onclick=()=>{
 </script>
 <canvas hidden id="ocean" tabindex="0" aria-label="Boat helm. W and S for throttle, A and D to turn" style="position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none"></canvas>
 <script src="three.min.js"></script>
-<script src="tackle.js"></script>
+<script src="tackle.js?v=167"></script>
 <script src="island3d.js?v=152"></script>
-<script src="voyage.js?v=166"></script>
+<script src="voyage.js?v=167"></script>
 <script>
 const picker=$("picker")
 function chooseMap(){

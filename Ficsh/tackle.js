@@ -85,8 +85,9 @@ function makeTackle(T,camera){
  // Joint angles accumulate toward the thinner, more flexible tip.
  const sections=[],guides=[]
  let parent=rod
- const lengths=[1.83,2.13,1.98,2.44,1.68]
+ const lengths=[1.83,2.13,1.98,2.44,1.68,2.13]
  const finishes=[[0x164763,0xf5bc65],[0x1e272e,0x87deff],[0x41357e,0xd4aeff],[0xb27232,0x532620],[0x102433,0xf9bd32]]
+ finishes.push([0x32156b,0x38f5ff])
  for(let i=0;i<18;i++){
   const joint=new T.Group()
   parent.add(joint)
