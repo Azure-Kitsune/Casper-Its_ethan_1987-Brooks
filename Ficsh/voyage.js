@@ -133,11 +133,16 @@ function line(color,size,...points){
  for(let i=0;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1])
  ctx.stroke()
 }
+// The sky occupies 38% of sea.png. Anchor its waterline to the camera horizon.
+function drawSea(left,width,horizon){
+ const height=h*1.1
+ ctx.drawImage(sea,left,horizon-height*.38,width,height)
+}
 function render(now,sorted){
  const t=now/1000,b=boat,c=w/2,y=.35*h+3*Math.sin(t*2),f=Math.min(w*.78,h)
  if(sea.naturalWidth){
   const offset=.09*w*(1+Math.sin(b.a))
-  ctx.drawImage(sea,-offset,y-h*.36,1.2*w,h*1.06)
+  drawSea(-offset,1.2*w,y)
  }else{
  const sky=ctx.createLinearGradient(0,0,0,h)
  ;["#07133d","#644b89","#ffae87","#328fa2","#064766","#04223f"].forEach((v,i)=>sky.addColorStop([0,.25,.35,.351,.58,1][i],v))
@@ -291,7 +296,7 @@ function walk(now,dt){
  const eye=1.68+.045*Math.sin(p.steps)+(Math.abs(p.x-.5)<.016?pierHeight(p.y*60):0)
  const horizon=Math.round(h*.39),f=Math.min(w*.77,h*.94)
  ctx.fillStyle="#408ba0";ctx.fillRect(0,0,w,h)
- if(sea.naturalWidth)ctx.drawImage(sea,-w*.12*(1+sin),horizon-h*.36,w*1.25,h*1.06)
+ if(sea.naturalWidth)drawSea(-w*.12*(1+sin),w*1.25,horizon)
  // Rotate the aerial terrain around the walker, then project each
  // horizontal strip at its distance below the eye-level horizon.
  if(beach.naturalWidth){

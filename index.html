@@ -11,6 +11,8 @@
     button:hover { background:#80efda; color:#062032 }
     nav { position:fixed; top:12px; right:12px; display:flex; gap:8px }
     nav button { box-shadow:0 3px 12px #00172b77 }
+    body.playing nav { left:12px; right:auto; top:64px; flex-direction:column }
+    @media (max-height:480px) { body.playing nav { flex-direction:row; top:48px } }
     @media (max-width:380px) { nav button { padding:9px 10px; font-size:13px } }
     dialog { padding:0; width:min(960px,96vw); height:90dvh; background:#061725; border:1px solid #386172; border-radius:28px; overflow:hidden }
     dialog[open] { display:flex; flex-direction:column }
@@ -42,6 +44,12 @@
     <iframe title="Fishing maps" loading="lazy" src="Maps.html"></iframe>
   </dialog>
   <script>
+    const game = document.querySelector('body > iframe')
+    window.addEventListener('message', event => {
+      if (event.source === game.contentWindow && event.data?.type === 'ficsh-play') {
+        document.body.classList.toggle('playing', event.data.active)
+      }
+    })
     document.querySelector('#openMaps').onclick = () => document.querySelector('#maps').showModal()
 
     const collection = document.querySelector('#collection')

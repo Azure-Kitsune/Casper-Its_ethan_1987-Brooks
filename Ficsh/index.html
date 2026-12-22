@@ -212,6 +212,7 @@ function change(m,t){
  draw()
 }
 function play(on){
+ if(parent!==window)parent.postMessage({type:"ficsh-play",active:on},"*")
  panel.hidden=!on;$("start").hidden=document.querySelector("h1").hidden=on
  change("","Z casts your line. Q shakes the bait. E reels in after a bite.")
  if(!on)$("sky").style.filter="none"
