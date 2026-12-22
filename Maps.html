@@ -59,6 +59,13 @@ h2{margin-bottom:0}
  to{transform:translate(calc(var(--x)*1.4),5vh);opacity:0}
 }
 @media(prefers-reduced-motion:reduce){#lake *{animation:none!important;transition:none}#lake #spray{display:none}}
+.destination{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:#102e40;border:1px solid #376075}
+.destination .card{border:none;box-shadow:none;border-radius:0;flex:1}
+.destination .card:hover,.destination .card:focus-visible{transform:none;background:#16465b;outline-offset:-3px}
+.destination footer{padding:12px 6px;gap:8px}
+.destination b{width:auto;height:auto;padding:9px 18px;font-size:14px}
+.teleport{background:#092435;border:none;color:#80efda;font-weight:700;padding:12px}
+.teleport:hover,.teleport:focus-visible{background:#1d5160}
 </style>
 <main>
 <header><div><small>FISHING ATLAS</small><h1>Choose a map</h1></div><output id="count">0 caught</output></header>
@@ -145,7 +152,8 @@ const dialog=$('dialog'),cast=$('#cast'),statusText=$('#status')
 const travel=location.search==='?travel'
 const originals=[['Pine Island','Pine forest'],['Sunset Cay','Tropical coast'],['Frost Isle','Snowy peaks']]
 if(travel){
- $('h1').textContent='Travel to an island'
+ $('h1').textContent='Directions'
+ $('section').insertAdjacentHTML('beforebegin','<p>Choose an island to follow the gold compass marker, or teleport straight to its pier.</p>')
  $('#count').textContent='13 islands'
  $('#collectionButton').hidden=true
  window.addEventListener('keydown',e=>{
@@ -158,18 +166,24 @@ destinations.forEach(([name,water,fish],id)=>{
  const card=document.createElement('button')
  card.className='card'
  card.innerHTML='<img alt=""><footer><div><strong>'+name+'</strong><span>'+water+'</span></div><b aria-hidden="true"><svg width="38" height="32" viewBox="0 0 38 32" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16H34M22 4L34 16 22 28"/></svg></b></footer>'
- if(travel&&id<3){
-  card.firstChild.src="Ficsh/islands.png"
-  card.firstChild.style.objectPosition="center "+[0,50,100][id]+"%"
-  card.firstChild.style.aspectRatio="3/1"
-  card.firstChild.style.marginBlock="11.45%"
-  card.firstChild.style.background="linear-gradient(#58acd8,#ffdc9e)"
- }else card.firstChild.src=scene
+ if(travel){
+  const tile=document.createElement('article')
+  tile.className='destination'
+  card.firstChild.src='maps/views/'+id+'.jpg'
+  card.querySelector('b').textContent='Get directions →'
+  card.querySelector('b').removeAttribute('aria-hidden')
+  card.onclick=()=>parent.postMessage({type:'route',id},'*')
+  const teleport=document.createElement('button')
+  teleport.className='teleport'
+  teleport.textContent='Teleport'
+  teleport.setAttribute('aria-label','Teleport to '+name)
+  teleport.onclick=()=>parent.postMessage({type:'travel',id},'*')
+  tile.append(card,teleport)
+  $('section').append(tile)
+  return
+ }
+ card.firstChild.src=scene
  card.onclick=()=>{
-  if(travel){
-   parent.postMessage({type:'travel',id},'*')
-   return
-  }
   current=fish
   $('dialog img').src=scene
   $('#place').textContent=name

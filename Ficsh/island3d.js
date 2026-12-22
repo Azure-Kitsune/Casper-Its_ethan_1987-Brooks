@@ -55,6 +55,14 @@ const world3D=(()=>{
   const [grass,sand,leaf]=palettes[id]
   let seed=283+id
   function random(){seed=seed*16807%2147483647;return seed/2147483647}
+  // Vary the outlying coves and headlands while keeping the pier accessible.
+  const coves=[[1,1],[3,.65],[5,1],[2,.8],[1,.45],[4,.65],[6,.8],[4,1.2],[7,.55],[2,1],[3,.7],[5,.9],[8,.5]]
+  const [lobes,rise]=coves[id]
+  for(let j=0;j<lobes;j++){
+   const a=(j+.5)*Math.PI/lobes
+   const x=Math.cos(a)*27,z=-Math.sin(a)*13
+   mesh(land,sphere,sand,x,-.5,z,6+random()*6,rise,5+random()*5)
+  }
   // A flat walking surface with a sloping shoreline and a dry central clearing.
   mesh(land,tube,sand,0,-.37,0,34,.7,14.8)
   mesh(land,tube,grass,0,-.11,-1,29,.22,11.2)
@@ -81,8 +89,9 @@ const world3D=(()=>{
   }
   pebbles.receiveShadow=true
   land.add(pebbles)
+  const bend=[3,-4,2,0,-5,4,-3,5,-4,2,0,3,-2][id]
   for(let j=0;j<12;j++){
-   mesh(land,sphere,sand,Math.sin(j)*.35,.008,6-j*.92,1.25,.022,.74)
+   mesh(land,sphere,sand,Math.sin(j*.29)*bend,.008,6-j*.92,1.25,.022,.74)
   }
   // Boardwalk rises from the beach. Match the player's eye height to each plank.
   for(let j=0;j<36;j++){
@@ -98,7 +107,12 @@ const world3D=(()=>{
   function tree(x,z,height){
    const palm=[1,3,4,5].includes(id)
    beam(land,0x745139,[x,0,z],[x,height*.8,z],.22)
-   if(id===11){
+   if(id===8){
+    for(let k=-2;k<=2;k++){
+     mesh(land,sphere,leaf,x+k,height*.76,z,2.1,1.5,2)
+     beam(land,0x517f59,[x+k,height*.75,z+1],[x+k,height*.25,z+1],.14)
+    }
+   }else if(id===11){
     mesh(land,sphere,random()>.5?0xff546b:0x47e6ce,x,height*.8,z,1.5,1.5,.55)
     for(let j=0;j<12;j++){
      const a=j*.6
@@ -115,15 +129,47 @@ const world3D=(()=>{
     mesh(land,cone,id===2&&j>0?0xffffff:leaf,x,height*(.43+j*.21),z,r,height*.52,r)
    }
   }
-  for(let i=0;i<22;i++){
+  const treeCount=[35,12,9,13,4,3,16,12,17,0,4,14,0][id]
+  for(let i=0;i<treeCount;i++){
    const x=random()*54-27,z=-10+random()*4
    const height=4+random()*6
-   if([6,7].includes(id)){
+   if(id===7){
+    box(land,i%2?0x94daff:0xd6fcff,x,height*.57,z,4,height*1.3,5).rotation.z=(random()-.5)*.48
+   }else if(id===6){
     mesh(land,cone,id===6?0x513c42:0x9ce5ff,x,height*.5,z,5,height,5)
    }else if(![9,12].includes(id)&&Math.abs(x)>5)tree(x,z,height)
   }
   for(const x of [-23,23])if(![6,7,9,12].includes(id))tree(x,2,7)
-  if([0,1,2,3,10].includes(id)){
+  if(id===0){
+   // Forest lookout with a timber ladder.
+   for(const x of [-2,2])for(const z of [-9,-5])beam(land,0x543529,[x,0,z],[x*.75,10,z],.22)
+   for(let j=0;j<12;j++)box(land,0xd99b55,0,j*.68,-4.6,2,.16,.16)
+   for(const x of [-1,1])box(land,0x7b472b,x,4,-4.6,.13,8,.13)
+   box(land,0xa75728,0,9,-7,5,2.3,5)
+   box(land,0xffdf95,0,9.3,-7,5.1,.84,5.1)
+   mesh(land,cone,0x273b38,0,11,-7,4,2,4)
+  }
+  if(id===1){
+   for(const x of [-9,4,13]){
+    mesh(land,tube,0xfff1ca,x,1.7,-3,.09,3.4,.09)
+    mesh(land,cone,x===4?0xff7042:0xffb332,x,3.4,-3,2.8,1.4,2.8)
+    box(land,0xfff2ba,x,.3,-2,1.6,.18,3).rotation.x=.18
+   }
+  }
+  if(id===2){
+   for(const x of [-17,0,14]){
+    mesh(land,cone,0x567597,x,6,-14,10,14,10)
+    mesh(land,cone,0xf7ffff,x,10,-14,4.6,6.4,4.6)
+   }
+   mesh(land,sphere,0xd3f5ff,0,0,-6,5,4,5)
+   box(land,0x92cfe9,0,1,-1.6,3,2.4,3)
+   box(land,0x18365e,0,.95,-.06,2,1.9,.1)
+  }
+  if(id===4){
+   for(const x of [-5,5])beam(land,0x624124,[x,0,-4],[x,5,-4],.16)
+   for(let j=-5;j<5;j++)beam(land,0xffedd2,[j,1.3+j*j*.08,-4],[j+1,1.3+(j+1)**2*.08,-4],.22)
+  }
+  if([3,10].includes(id)){
    for(const x of (id===3?[-11,0,11]:[0])){
     const width=id===10?13:6
     box(land,id===10?0x7a837a:0xb86942,x,2,-8,width,4,5)
@@ -153,14 +199,27 @@ const world3D=(()=>{
    for(const tilt of [-.52,.52])box(land,0xfff3d2,5.7,9,-2.94,2,.17,.08).rotation.z=tilt
    for(const x of [-5,-4,5])mesh(land,tube,0x90512a,x,.71,-2,.48,1.42,.48)
   }
-  if(id===5)for(const x of [-11,0,12])mesh(land,cone,0xf4b557,x,4,-13,8,10,8)
+  if(id===5){
+   for(const x of [-17,-8,4,15])mesh(land,sphere,0xf4b557,x,-1,-15,14,5+random()*6,9)
+   mesh(land,tube,0x20c3d3,-6,.03,-3,6,.05,3.5)
+   tree(-10,-6,9)
+   tree(-13,-3,7)
+  }
   if(id===6){
    mesh(land,cone,0x302834,0,8,-12,12,18,10)
    for(let i=0;i<6;i++)beam(land,0xff5924,[0,17,-12],[i*2-5,0,-2],.33)
    mesh(land,sphere,0xffaa38,0,17,-12,1.3,.7,1.3)
   }
+  if(id===8){
+   for(const x of [-12,8])mesh(land,tube,0x234e62,x,.035,1,6,.07,4)
+   for(let j=0;j<30;j++)mesh(land,tube,0x709e4e,(j%2?8:-12)+random()*6-3,.11,random()*4-1,.3,.03,.3)
+  }
   if(id===8)for(let j=0;j<65;j++)mesh(land,sphere,0xf6ff80,random()*42-21,random()*4,-random()*9,.075,.075,.075)
   if(id===9){
+   for(const side of [-1,1]){
+    box(land,0x392b40,side*9,3,-8,4,3.6,4).rotation.z=side*.44
+    beam(land,0x261f34,[0,14,-7],[side*10,4,-7],.09)
+   }
    box(land,0x271f38,0,2,-8,18,4,4).rotation.z=.1
    for(const x of [-6,0,6]){
     beam(land,0x382d37,[x,1,-8],[x,15,-8],.2)
@@ -168,7 +227,21 @@ const world3D=(()=>{
    }
    for(let j=-7;j<=7;j+=2)box(land,leaf,j,2+j*.1,-5.9,.65,.8,.2)
   }
+  if(id===11){
+   for(const x of [-3,3]){
+    for(let i=0;i<9;i++)mesh(land,tube,i%2?0xfb3355:0xfff9f2,x,i+.5,-3,.55,1,.55)
+   }
+   for(let i=0;i<=14;i++){
+    const a=i*Math.PI/14
+    mesh(land,sphere,i%2?0xfb3355:0xfff9f2,3*Math.cos(a),9+3*Math.sin(a),-3,.64,.64,.64)
+   }
+  }
   if(id===12){
+   for(let j=0;j<14;j++){
+    const a=j*2.4
+    const x=Math.sin(a)*(4+random()*5),z=Math.cos(a)*4-7
+    beam(land,0x77dfff,[0,8,-7],[x,10+random()*4,z],.18)
+   }
    mesh(land,tube,leaf,0,4,-7,2.4,8,2.4)
    mesh(land,tube,0xf8ffff,0,4,-7,2.46,2,2.46)
    mesh(land,tube,0x1247ae,0,13,-7,1.45,1.5,1.45).rotation.z=.4

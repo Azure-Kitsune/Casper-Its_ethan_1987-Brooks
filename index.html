@@ -12,7 +12,7 @@
     nav { position:fixed; top:12px; right:12px; display:flex; gap:8px }
     nav button { box-shadow:0 3px 12px #00172b77 }
     body.playing nav { display:none }
-    #gear { display:none; position:fixed; right:10px; top:35px; width:42px; height:42px; padding:0; border-radius:50%; font-size:26px; box-shadow:0 2px 10px #00172b88 }
+    #gear { display:none; position:fixed; right:10px; top:33px; width:42px; height:42px; padding:0; border-radius:50%; font-size:26px; box-shadow:0 2px 10px #00172b88 }
     body.playing #gear { display:grid; place-items:center }
     #settings { width:min(320px,90vw); height:auto; padding:20px; gap:12px; color:ivory }
     #settings header { display:flex; justify-content:space-between; align-items:center; font-size:21px }
@@ -28,14 +28,14 @@
 <body>
   <iframe title="Play Ficsh" src="Ficsh/index.html"></iframe>
   <nav aria-label="Fishing tools">
-    <button id="openMaps" aria-haspopup="dialog">Maps (M)</button>
+    <button id="openMaps" aria-haspopup="dialog">Directions (M)</button>
     <button id="openCollection" aria-haspopup="dialog">Fish collection</button>
   </nav>
   <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <header><strong id="settingsTitle">Settings</strong><button id="resume" aria-label="Close settings">×</button></header>
     <button id="showFish">Unlocked fish</button>
-    <button id="showMaps">Maps (M)</button>
+    <button id="showMaps">Directions (M)</button>
     <button id="leave">Leave game</button>
   </dialog>
   <dialog id="collection" aria-label="Fish collection">
@@ -48,11 +48,11 @@
     </form>
     <iframe title="Fish collection"></iframe>
   </dialog>
-  <dialog id="maps" aria-label="Fishing maps">
+  <dialog id="maps" aria-label="Island directions">
     <form method="dialog">
       <button>Back to game</button>
     </form>
-    <iframe title="Fishing maps" loading="lazy" src="Maps.html?travel"></iframe>
+    <iframe title="Island directions" loading="lazy" src="Maps.html?travel"></iframe>
   </dialog>
   <script>
     const game = document.querySelector('body > iframe')
@@ -80,9 +80,9 @@
       const picker=maps.querySelector('iframe').contentWindow
       if (e.source!==picker && e.source!==game.contentWindow) return
       if (e.data?.type==='toggle-maps') toggleMaps()
-      if (e.source===picker && maps.open && e.data?.type==='travel') {
+      if (e.source===picker && maps.open && ['travel','route'].includes(e.data?.type)) {
         maps.close()
-        game.contentWindow.postMessage({type:'travel',id:e.data.id},'*')
+        game.contentWindow.postMessage({type:e.data.type,id:e.data.id},'*')
         game.contentWindow.focus()
       }
     })
