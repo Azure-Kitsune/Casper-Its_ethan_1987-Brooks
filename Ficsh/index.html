@@ -269,6 +269,7 @@ function showCatch(i,first=false){
  const cell=item.image?0:last?i-32:i%8
  const sheet=item.image||catchSheets[last?4:Math.floor(i/8)]
  const reveal=()=>{
+  clearTimeout(landingTimer)
   lifting=null
   $("landing").className=item.rarity
   catchEffect($("landing"),item.rarity,first)
@@ -284,12 +285,13 @@ function showCatch(i,first=false){
  $("caughtName").textContent=item.name
  $("caughtInfo").textContent=item.rarity+" · "+item.value+" coins"
  if(ocean.hidden||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return reveal()
- lifting={sheet,cols,rows,col:cell%cols,row:Math.floor(cell/cols),start:performance.now()}
+ lifting={reveal,sheet,cols,rows,col:cell%cols,row:Math.floor(cell/cols),start:performance.now()}
  landingTimer=setTimeout(reveal,1400)
 }
 function change(m,t){
  lifting=null;clearTimeout(landingTimer)
  $("landing").hidden=true
+ if(!m&&mode&&!ocean.hidden)ocean.focus({preventScroll:true})
  cancelAnimationFrame(frame);clearInterval(timer);mode=m;say(t)
  document.body.classList.toggle("hooked",m==="cast");document.body.classList.toggle("casting",m==="cast"||m==="waiting");$("action").disabled=m==="waiting";$("shake").hidden=m!=="cast"&&m!=="waiting";$("track").hidden=m!=="cast";$("dive").hidden=m!=="dive"
  $("stopFishing").hidden=m!=="cast"&&m!=="waiting"
@@ -308,7 +310,11 @@ $("menu").onclick=()=>play(false)
 $("stopFishing").onclick=()=>{
  if(mode!=="waiting"&&mode!=="cast")return
  change("","Line pulled in. Ready to cast again.")
- $("action").focus()
+ if(!ocean.hidden){
+  // Replace the frame containing the hook immediately, keeping one game loop.
+  cancelAnimationFrame(trip)
+  sail(performance.now())
+ }
 }
 $("action").onclick=()=>{
  if(mode==="dive")return change("","Back on the dock.")
@@ -367,7 +373,7 @@ $("scuba").onclick=()=>{
 <script src="three.min.js"></script>
 <script src="tackle.js"></script>
 <script src="island3d.js?v=152"></script>
-<script src="voyage.js?v=152"></script>
+<script src="voyage.js?v=153"></script>
 </html>
 
 

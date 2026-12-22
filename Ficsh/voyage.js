@@ -26,6 +26,7 @@ const wreckView=new Image()
 wreckView.src="../maps/cursed-ship.jpg"
 let walker=null,castTime=0
 function onFoot(active){
+ castView=null
  walker=active?{x:.5,y:.73,steps:0,angle:0,pitch:s.place===cursedShip ? .26:0}:null
  keys.clear()
  $("services").hidden=!active
@@ -135,6 +136,7 @@ const dist=p=>Math.hypot(p.x-boat.x,p.y-boat.y)
 function sail(now){
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  const b=boat
+ if(lifting&&keys.size)lifting.reveal()
  if($("store").open){trip=requestAnimationFrame(sail);return}
  if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}
  b.turn=mode?0:keys.has("d")-keys.has("a")
@@ -318,8 +320,19 @@ function render(now,sorted){
  if(!mode&&!lifting&&helm.naturalWidth){
   const height=Math.min(h*.49,w*.75)
   const size=height*helm.naturalWidth/helm.naturalHeight
-  ctx.translate(0,h-deck-height*.42)
-  ctx.rotate(.19*b.bank)
+  // Keep both sleeves below the viewport even at full steering lock.
+  ctx.translate(0,h-deck-height*.34)
+  ctx.rotate(.105*b.bank)
+  // Round the outer sleeve edges where the source image ends.
+  ctx.beginPath()
+  ctx.moveTo(-size*.5,-height*.5)
+  ctx.lineTo(size*.5,-height*.5)
+  ctx.lineTo(size*.432,height*.09)
+  ctx.quadraticCurveTo(size*.497,height*.21,size*.499,height*.5)
+  ctx.lineTo(-size*.499,height*.5)
+  ctx.quadraticCurveTo(-size*.497,height*.21,-size*.432,height*.09)
+  ctx.closePath()
+  ctx.clip()
   ctx.drawImage(helm,-size/2,-height/2,size,height)
  }else if(!mode&&!lifting){
  ctx.translate(0,r*.92);ctx.rotate(b.turn*.8)
@@ -379,6 +392,7 @@ ocean.onpointerdown=e=>{
 }
 ocean.onpointermove=e=>{
  if(!walker||dragX==null||mode)return
+ if(lifting)lifting.reveal()
  walker.pitch=Math.max(-.23,Math.min(.26,(walker.pitch||0)+(e.clientY-dragY)/h))
  walker.angle+=(e.clientX-dragX)*3/w
  dragY=e.clientY
@@ -387,10 +401,15 @@ ocean.onpointermove=e=>{
 ocean.onlostpointercapture=()=>{dragX=null}
 
 function shipWidth(z){return 5.4-.018*(z-1)**2}
+let castView=null
 function walk(now,dt){
  const wreck=s.place===cursedShip
- const p=walker
- if(mode==="waiting"||mode==="cast"||lifting){
+ // A temporary casting camera keeps the walking direction intact.
+ const fishing=mode==="waiting"||mode==="cast"||lifting
+ if(!fishing)castView=null
+ else if(!castView)castView={...walker}
+ const p=castView||walker
+ if(fishing){
   p.pitch=(p.pitch||0)*Math.exp(-dt*10)
   // Aim the cast out to sea, clearing the pier and beach.
   const target=wreck?(p.x<.5?-Math.PI/2:Math.PI/2):p.y>.59&&Math.abs(p.x-.5)<.02?Math.PI-.85:Math.atan2(p.x-.5,.466-p.y)
