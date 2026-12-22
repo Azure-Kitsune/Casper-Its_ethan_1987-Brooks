@@ -67,6 +67,6 @@ const pupfishChance=1
 const regionalShare=(100-pupfishChance)/100
 function makePupfish(){
  const image=new Image()
- image.src=new URL('../fish/devils-hole-pupfish.svg',document.querySelector('script[src*="fish.js"]').src).href
+ image.src=new URL('../fish/devils-hole-pupfish-dark.png',document.querySelector('script[src*="fish.js"]').src).href
  return {name:"Devil's Hole Pupfish",rarity:"Mythic",value:180,image,recent:true}
 }
