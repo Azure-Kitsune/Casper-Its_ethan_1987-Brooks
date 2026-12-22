@@ -11,6 +11,7 @@
     button:hover { background:#80efda; color:#062032 }
     nav { position:fixed; top:12px; right:12px; display:flex; gap:8px }
     nav button { box-shadow:0 3px 12px #00172b77 }
+    @media (max-width:380px) { nav button { padding:9px 10px; font-size:13px } }
     dialog { padding:0; width:min(960px,96vw); height:90dvh; background:#061725; border:1px solid #386172; border-radius:28px; overflow:hidden }
     dialog[open] { display:flex; flex-direction:column }
     dialog::backdrop { background:#010b17d9 }
@@ -22,6 +23,7 @@
   <iframe title="Play Ficsh" src="Ficsh/index.html"></iframe>
   <nav aria-label="Fishing tools">
     <button id="openMaps" aria-haspopup="dialog">Maps</button>
+    <button id="openMaps1" aria-haspopup="dialog">Maps 1</button>
     <button id="openCollection" aria-haspopup="dialog">Fish collection</button>
   </nav>
   <dialog id="collection" aria-label="Fish collection">
@@ -40,7 +42,14 @@
     </form>
     <iframe title="Fishing maps" loading="lazy" src="Maps.html"></iframe>
   </dialog>
+  <dialog id="maps1" aria-label="Realistic fishing maps">
+    <form method="dialog">
+      <button>Back to game</button>
+    </form>
+    <iframe title="Realistic fishing maps" loading="lazy" src="Maps_1.html"></iframe>
+  </dialog>
   <script>
+    document.querySelector('#openMaps1').onclick = () => document.querySelector('#maps1').showModal()
     document.querySelector('#openMaps').onclick = () => document.querySelector('#maps').showModal()
 
     const collection = document.querySelector('#collection')
