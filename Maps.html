@@ -50,7 +50,11 @@ const maps = [
  ['Sahra Desert','Hidden oasis',['Tilapia','Catfish','Sand perch'],'ffb45e','166e7b','54c5ae'],
  ['Volcanic Islands','Lava coast',['Rockfish','Fire eel','Ember marlin'],'ce5261','483963','fc785c'],
  ['Glacier Bay','Arctic fjord',['Arctic char','Cod','Icefin salmon'],'96cef9','286599','8ee5fa'],
- ['Moonlit Marsh','Quiet wetlands',['Bass','Pike','Moon carp'],'524794','25325e','9284db']
+ ['Moonlit Marsh','Quiet wetlands',['Bass','Pike','Moon carp'],'524794','25325e','9284db'],
+ ['Cursed Ship','Phantom waters',['Ghost eel','Skullfin','Spectral shark'],'362753','18233f','49baab'],
+ ['Abandoned Store','Flooded aisles',['Shelf perch','Rusty carp','Shopping cart catfish'],'798f88','315458','739688'],
+ ['Candy Land','Bubblegum lagoon',['Gummy guppy','Licorice eel','Sugarplum ray'],'ffa3cd','9d58cc','ffafe2'],
+ ['Waterbottle Explosion','Soda springs',['Bubble bass','Fizzfin','Rocket tuna'],'53baff','1361bc','50deff']
 ]
 const $=s=>document.querySelector(s)
 function draw(canvas,i){
@@ -72,7 +76,7 @@ function draw(canvas,i){
  c.globalAlpha=.23
  for(let j=0;j<4;j++)rect(0,17+j*10,160,43-j*10,'ffdc9b')
  c.globalAlpha=1
- oval(118,23,12,12,i===5?'fffde4':'fff1ac')
+ oval(118,23,12,12,i===6?'85ffdc':i===5?'fffde4':'fff1ac')
  if(i===5)oval(113,19,10,10,sky)
  for(let j=0;j<8;j++){
   let x=rand(160),y=rand(37)
@@ -138,6 +142,74 @@ function draw(canvas,i){
   }
   for(let j=0;j<28;j++)rect(rand(160),35+rand(32),2,2,'e5ff92')
   for(let j=0;j<10;j++)oval(rand(160),71+rand(20),6,1,'4ba59b')
+ }
+ if(i===6){
+  const hull='19172e',glow='85ffdc'
+  for(const [x,y] of [[43,22],[77,9]]){
+   rect(x,y,3,53-y,hull)
+   line(x,y+4,x-30,51,hull)
+   line(x,y+4,x+36,51,hull)
+   rect(x-17,y+7,36,2,hull)
+   for(let j=-15;j<=15;j++)rect(x+j,y+9,1,16+rand(6),'49325b')
+  }
+  rect(77,9,19,5,hull)
+  rect(18,42,24,11,hull)
+  for(let x=21;x<41;x+=7)rect(x,45,4,5,glow)
+  for(let j=0;j<15;j++)rect(12+j,51+j,110-3*j,1,hull)
+  rect(14,53,102,2,'744565')
+  for(let x=32;x<97;x+=12)rect(x,58,4,3,glow)
+  for(let j=0;j<18;j++)rect(rand(150),63+rand(6),14,1,glow)
+ }
+ if(i===7){
+  rect(12,19,103,45,'70534c')
+  rect(18,34,91,30,'192937')
+  for(let x=20;x<108;x+=32){
+   for(let y=45;y<64;y+=10){
+    rect(x,y,25,2,'806354')
+    for(let j=0;j<4;j++)rect(x+rand(22),y-4,3,4,j%2?'c6874c':'487876')
+   }
+   rect(x-3,34,3,30,'b8a984')
+  }
+  rect(9,16,109,4,'3f3941')
+  for(let j=0;j<13;j++)rect(11+j*8,22,8,j===9?5:12,j%2?'b34e45':'ede1ba')
+  line(14,37,46,56,'ad7851',4)
+  line(14,54,46,39,'916344',4)
+  for(let x=89;x<114;x+=5)rect(x,17,3,rand(25),'405b39')
+  line(120,46,126,64,'c6ccbb',2)
+  for(let y=50;y<=62;y+=4)rect(123,y,21,1,'c6ccbb')
+  for(let x=127;x<=143;x+=4)rect(x,50,1,13,'c6ccbb')
+ }
+ if(i===8){
+  for(const x of [8,60,143]){
+   oval(x,60,30,20,'f477a5')
+   oval(x,56,30,20,'fff1d3')
+   for(let j=0;j<12;j++)rect(x-17+rand(34),42+rand(12),3,2,j%2?'ff5897':'49cbbb')
+  }
+  rect(0,60,160,18,sea)
+  oval(50,64,52,6,'dc6699')
+  oval(50,61,52,5,'fff1d3')
+  for(const [x,y,color] of [[24,33,'ff4280'],[53,20,'27c4bf'],[83,37,'ab55ed']]){
+   rect(x-1,y,3,61-y,'ffffff')
+   oval(x,y,13,13,color)
+   for(let t=0;t<14;t+=.08)rect(x+t*.8*Math.cos(t),y+t*.8*Math.sin(t),2,2,'fffbdc')
+  }
+ }
+ if(i===9){
+  for(let j=0;j<22;j++){
+   const dx=rand(114)-57,h=15+rand(35)
+   for(let k=0;k<24;k++)rect(76+dx*k/24,45-h*k/24+k*k/28,2,2,j%2?'dcffff':'009be9')
+   oval(76+dx,65-h,2,3,'ffffff')
+  }
+  rect(69,31,14,10,'e5ffff')
+  oval(76,43,14,8,'baffff')
+  rect(62,43,29,25,'baffff')
+  rect(65,43,23,23,'40c4f6')
+  rect(62,48,29,13,'1653ae')
+  oval(76,55,4,4,'ffffff')
+  rect(66,41,3,22,'ffffff')
+  rect(89,6,17,8,'173c96')
+  rect(89,6,17,2,'4976ef')
+  for(let j=0;j<36;j++)oval(37+rand(79),66+rand(6),rand(6)+2,2,j%2?'ffffff':'79eaff')
  }
 }
 let current,total=0,timer,bite=false
