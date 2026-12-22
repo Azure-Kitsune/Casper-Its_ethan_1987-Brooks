@@ -28,3 +28,23 @@ function watersForIslands(){
  }
  return pools
 }
+
+// Keep atlas fish registered in every mode so saved bucket IDs survive travel.
+const destinations=maps.map(([name,,species])=>{
+ const pool=[]
+ species.forEach((label,tier)=>{
+  const id=fish.push({
+   name:label, image:"../fish/"+slug(label)+".png",
+   rarity:["Common","Uncommon","Rare"][tier], value:[12,24,43][tier]
+  })-1
+  pool.push(...Array([6,3,1][tier]).fill(id))
+ })
+ return {name,species,pool}
+})
+const mapId=new URLSearchParams(location.search).get("map")
+const destination=destinations.find(d=>slug(d.name)===mapId)
+
+const mythicId=fish.push({
+ name:"Devil’s Hole Pupfish", rarity:"Mythic", value:1000,
+ image:"../fish/devils-hole-pupfish.svg"
+})-1

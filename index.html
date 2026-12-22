@@ -1,15 +1,48 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ficsh</title>
-  <style>
-    body { margin: 0; background: #05172e; }
-    iframe { display: block; width: 100%; height: 100vh; height: 100dvh; border: 0; }
-  </style>
-</head>
-<body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html"></iframe>
-</body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ficsh | Fishing Atlas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#164357,transparent 75%),#071925;color:#fff7dc;font:16px system-ui}
+main{max-width:1120px;margin:auto;padding:5vh 5%}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+small,#count{font:bold 13px monospace;letter-spacing:2px;color:#72eed3}
+h1{font-size:clamp(32px,5vw,56px);letter-spacing:-2px;margin:5px 0 24px}
+#count{border:1px solid #427480;padding:12px;border-radius:12px;letter-spacing:0;white-space:nowrap}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+button{font:inherit;cursor:pointer;color:inherit}
+.card{padding:0;background:#102e40;border:2px solid #295064;border-radius:16px;overflow:hidden;box-shadow:0 6px #05121e}
+.card{text-align:left;transition:.16s}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:#ffcb69}
+img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+footer{padding:16px}
+strong{display:block;font-size:19px}
+span,p{color:#afced6;font-size:14px}
+b{background:#ffcb69;color:#112635;border-radius:10px;padding:8px 12px;font-weight:900;border:none}
+@media(max-width:900px){section{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:590px){section{grid-template-columns:1fr}main{max-width:440px}}
+</style>
+<main>
+<header><div><small>FISHING ATLAS</small><h1>Choose a map</h1></div><output id="count">0 in bucket</output></header>
+<p><a style="color:#ffcb69" href="Ficsh/index.html">Play open sea adventure →</a></p><section aria-label="Fishing maps"></section>
+</main>
+<script src="Ficsh/maps.js"></script>
+<script>
+window.addEventListener("pageshow",()=>{
+ try{
+  const bag=JSON.parse(localStorage.ficsh1||"{}").bag||[]
+  document.getElementById("count").textContent=bag.length+" in bucket"
+ }catch{}
+})
+for(const [name,water] of maps){
+ const card=document.createElement("button")
+ card.className="card"
+ card.innerHTML='<img alt=""><footer><div><strong>'+name+'</strong><span>'+water+'</span></div><b aria-hidden="true">→</b></footer>'
+ card.firstChild.src="maps/"+slug(name)+".jpg"
+ card.onclick=()=>location.href="Ficsh/index.html?map="+slug(name)
+ document.querySelector("section").append(card)
+}
+</script>
 </html>
