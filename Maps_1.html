@@ -80,8 +80,8 @@ h2{margin-bottom:0}
 <button id="cast">Cast line</button>
 <button id="stopFishing" hidden>Stop fishing</button>
 </dialog>
-<link rel="stylesheet" href="collection.css">
-<script src="collection.js"></script>
+<link rel="stylesheet" href="collection.css?v=151">
+<script src="collection.js?v=151"></script>
 <script>
 const atlasBook=collection("atlas")
 const $=s=>document.querySelector(s)
@@ -130,6 +130,7 @@ function reset(message){
  stopFishing.hidden=true
  clearTimeout(timer)
  lake.className=''
+ lake.querySelector('.unlockBurst')?.remove()
  bite=false
  cast.disabled=false
  cast.textContent='Cast line'
@@ -140,9 +141,12 @@ $('#close').onclick=()=>dialog.close()
 cast.onclick=()=>{
  if(bite){
   const caught=rollAtlas(current)
-  reset('You caught '+(/^[aeiou]/i.test(caught)?'an ':'a ')+caught+'!')
-  atlasBook.unlock(caught)
+  const first=atlasBook.unlock(caught)
+  const {rarity}=atlasOdds.get(caught)
+  reset('')
+  catchMessage(statusText,caught,rarity,first)
   showCatch(caught)
+  catchEffect(lake,rarity,first)
   $('#count').textContent=++total+' caught'
   return
  }

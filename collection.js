@@ -47,7 +47,7 @@ function rollAtlas(names,gear){
 }
 
 const collectionPage=new URL('Fish-Unlocked.html',document.currentScript.src)
-function collection(group,bag=[]){
+function catchLog(group,bag=[]){
  const key='ficsh.collection.'+group
  const owned=new Set()
  function refresh(){
@@ -61,6 +61,18 @@ function collection(group,bag=[]){
  refresh()
  for(const i of bag) if(fish[i])owned.add(fish[i].name)
  if(bag.length)save()
+ function unlock(name){
+  refresh()
+  if(owned.has(name))return false
+  owned.add(name)
+  save()
+  return true
+ }
+ return {owned,refresh,unlock}
+}
+
+function collection(group,bag=[]){
+ const {owned,refresh,unlock}=catchLog(group,bag)
  const button=document.getElementById('collectionButton')
  const dialog=document.createElement('dialog')
  dialog.className='collectionWindow'
@@ -76,5 +88,32 @@ function collection(group,bag=[]){
   dialog.querySelector('iframe').src=page.href
   dialog.showModal()
  }
- return {unlock(name){refresh();owned.add(name);save()}}
+ return {unlock}
+}
+
+function catchMessage(target,name,rarity,first,suffix=''){
+ const text=document.createElement('em')
+ text.className='catchText '+rarity
+ text.textContent=name+' · '+rarity
+ target.replaceChildren(first?'New fish unlocked! ':'Caught ',text,suffix)
+}
+
+function catchEffect(container,rarity,first){
+ container.querySelector('.unlockBurst')?.remove()
+ if(!first)return
+ const burst=document.createElement('div')
+ burst.className='unlockBurst '+rarity
+ burst.setAttribute('aria-hidden','true')
+ const badge=document.createElement('div')
+ badge.className='unlockBadge'
+ badge.textContent='✦ New fish unlocked ✦'
+ burst.append(badge)
+ for(let i=0;i<16;i++){
+  const star=document.createElement('i')
+  star.textContent='✦'
+  star.style.setProperty('--angle',i*22.5+'deg')
+  star.style.setProperty('--delay',i%3*.08+'s')
+  burst.append(star)
+ }
+ container.append(burst)
 }

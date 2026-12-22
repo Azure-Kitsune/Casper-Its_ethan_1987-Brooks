@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fish collection</title>
+<link rel="stylesheet" href="collection.css?v=151">
 <style>
 .fishBook button,.fishBook select{
  font:700 14px system-ui;color:#b6fff0;background:#103c48;border:1px solid #42918f;
@@ -28,12 +29,9 @@
  -webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 3px 0 #556578) drop-shadow(0 0 12px #a0c9ed42)
 }
+.fishTile:not(.locked) .speciesName{color:var(--tone)}
 .speciesName{padding:12px 6px 4px;font-weight:800}
  .rarity{margin-top:auto;padding:9px 0;color:var(--tone);border-bottom:5px solid var(--tone);font-size:14px;font-weight:800}
-.Common{--tone:#68efa4}
-.Uncommon{--tone:#67caff}
-.Rare{--tone:#cf9aff}
-.Legendary{--tone:#ffcf59}
 .odds{white-space:pre-line;font-size:12px;color:#c2dce6;line-height:1.6;padding:6px}
 #oddsNote{padding:12px 10px 0;font-size:13px;color:#b0dbe6}
 .region{font-size:13px;font-weight:500;color:#94ded8;padding:0 8px}
@@ -67,7 +65,7 @@
  <div class="fishGrid"></div>
 </main>
 <script src="Ficsh/fish.js?v=149"></script>
-<script src="collection.js?v=149"></script>
+<script src="collection.js?v=151"></script>
 <script>
 const params=new URLSearchParams(location.search)
 const group=params.has('islands')?'islands':params.get('group')||'atlas'
@@ -167,7 +165,7 @@ sort.onchange=render
    card.querySelector('.region').textContent=item.info
    if(item.group==='islands')card.querySelector('.region').classList.add('odds')
    const badge=card.querySelector('.rarity')
-   badge.classList.add(item.rarity)
+   card.classList.add(item.rarity)
    badge.textContent=item.rarity+(item.chance?' · '+item.chance+'%':'')
    grid.append(card)
   }
