@@ -61,3 +61,12 @@ function addRegionalFish(){
   register(name,place,newFishRarities[i],[12,12,23,43,90][i],[5,5,3,2,1][i],true)
  }))
 }
+
+// Reserve the same share on every island before applying regional gear weights.
+const pupfishChance=1
+const regionalShare=(100-pupfishChance)/100
+function makePupfish(){
+ const image=new Image()
+ image.src=new URL('../fish/devils-hole-pupfish.svg',document.querySelector('script[src*="fish.js"]').src).href
+ return {name:"Devil's Hole Pupfish",rarity:"Mythic",value:180,image,recent:true}
+}

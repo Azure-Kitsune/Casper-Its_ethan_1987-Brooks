@@ -13,6 +13,7 @@ dialog.collectionWindow{width:min(960px,96vw);height:90dvh;padding:0;background:
 .Common{--tone:#68efa4}
 .Uncommon{--tone:#67caff}
 .Rare{--tone:#cf9aff}
+.Mythic{--tone:#ff78bd}
 .Legendary{--tone:#ffcf59}
 
 .catchText{color:var(--tone);font-style:normal;font-weight:800}
