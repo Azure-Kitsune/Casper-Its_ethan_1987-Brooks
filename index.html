@@ -23,7 +23,6 @@
   <iframe title="Play Ficsh" src="Ficsh/index.html"></iframe>
   <nav aria-label="Fishing tools">
     <button id="openMaps" aria-haspopup="dialog">Maps</button>
-    <button id="openMaps1" aria-haspopup="dialog">Maps 1</button>
     <button id="openCollection" aria-haspopup="dialog">Fish collection</button>
   </nav>
   <dialog id="collection" aria-label="Fish collection">
@@ -42,14 +41,7 @@
     </form>
     <iframe title="Fishing maps" loading="lazy" src="Maps.html"></iframe>
   </dialog>
-  <dialog id="maps1" aria-label="Realistic fishing maps">
-    <form method="dialog">
-      <button>Back to game</button>
-    </form>
-    <iframe title="Realistic fishing maps" loading="lazy" src="Maps_1.html"></iframe>
-  </dialog>
   <script>
-    document.querySelector('#openMaps1').onclick = () => document.querySelector('#maps1').showModal()
     document.querySelector('#openMaps').onclick = () => document.querySelector('#maps').showModal()
 
     const collection = document.querySelector('#collection')
