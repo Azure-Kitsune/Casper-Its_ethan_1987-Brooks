@@ -16,7 +16,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .card,dialog{padding:0;background:#102e40;border:2px solid #295064;border-radius:16px;overflow:hidden;box-shadow:0 6px #05121e}
 .card{text-align:left;transition:.16s}
 .card:hover,.card:focus-visible{transform:translateY(-4px);border-color:#ffcb69}
-canvas{width:100%;display:block;image-rendering:pixelated}
+img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
 footer{padding:16px}
 strong{display:block;font-size:19px}
 span,p{color:#afced6;font-size:14px}
@@ -37,7 +37,7 @@ h2{margin-bottom:0}
 </main>
 <dialog aria-labelledby="place">
 <button id="close" aria-label="Leave map">×</button>
-<canvas width="160" height="92"></canvas>
+<img alt="">
 <h2 id="place"></h2>
 <p id="fish"></p>
 <p id="status" aria-live="polite"></p>
@@ -45,183 +45,29 @@ h2{margin-bottom:0}
 </dialog>
 <script>
 const maps = [
- ['Pirate Village','Saltwater harbor',['Mackerel','Red snapper','Goldfin tuna'],'62c6ed','1477a3','5bd4d4'],
- ['Deserted Island','Tropical shallows',['Clownfish','Parrotfish','Reef shark'],'70e2eb','058e9c','56eacf'],
- ['Sahra Desert','Hidden oasis',['Tilapia','Catfish','Sand perch'],'ffb45e','166e7b','54c5ae'],
- ['Volcanic Islands','Lava coast',['Rockfish','Fire eel','Ember marlin'],'ce5261','483963','fc785c'],
- ['Glacier Bay','Arctic fjord',['Arctic char','Cod','Icefin salmon'],'96cef9','286599','8ee5fa'],
- ['Moonlit Marsh','Quiet wetlands',['Bass','Pike','Moon carp'],'524794','25325e','9284db'],
- ['Cursed Ship','Phantom waters',['Ghost eel','Skullfin','Spectral shark'],'362753','18233f','49baab'],
- ['Abandoned Store','Flooded aisles',['Shelf perch','Rusty carp','Shopping cart catfish'],'798f88','315458','739688'],
- ['Candy Land','Bubblegum lagoon',['Gummy guppy','Licorice eel','Sugarplum ray'],'ffa3cd','9d58cc','ffafe2'],
- ['Waterbottle Explosion','Soda springs',['Bubble bass','Fizzfin','Rocket tuna'],'53baff','1361bc','50deff']
+ ['Pirate Village','Saltwater harbor',['Mackerel','Red snapper','Goldfin tuna']],
+ ['Deserted Island','Tropical shallows',['Clownfish','Parrotfish','Reef shark']],
+ ['Sahra Desert','Hidden oasis',['Tilapia','Catfish','Sand perch']],
+ ['Volcanic Islands','Lava coast',['Rockfish','Fire eel','Ember marlin']],
+ ['Glacier Bay','Arctic fjord',['Arctic char','Cod','Icefin salmon']],
+ ['Moonlit Marsh','Quiet wetlands',['Bass','Pike','Moon carp']],
+ ['Cursed Ship','Phantom waters',['Ghost eel','Skullfin','Spectral shark']],
+ ['Abandoned Store','Flooded aisles',['Shelf perch','Rusty carp','Shopping cart catfish']],
+ ['Candy Land','Bubblegum lagoon',['Gummy guppy','Licorice eel','Sugarplum ray']],
+ ['Waterbottle Explosion','Soda springs',['Bubble bass','Fizzfin','Rocket tuna']]
 ]
 const $=s=>document.querySelector(s)
-function draw(canvas,i){
- const c=canvas.getContext('2d'), [, , ,sky,sea,light]=maps[i]
- function rect(x,y,w,h,col){c.fillStyle='#'+col;c.fillRect(Math.round(x),Math.round(y),w,h)}
- function line(x,y,X,Y,col,w=1){
-  const n=Math.max(Math.abs(X-x),Math.abs(Y-y),1)
-  for(let j=0;j<=n;j++)rect(x+(X-x)*j/n,y+(Y-y)*j/n,w,w,col)
- }
- function oval(x,y,w,h,col){
-  for(let j=-h;j<=h;j++){
-   const a=Math.round(w*Math.sqrt(1-j*j/(h*h)))
-   rect(x-a,y+j,2*a+1,1,col)
-  }
- }
- let seed=135+i
- const rand=n=>Math.floor((seed=seed*16807%2147483647)/2147483647*n)
- rect(0,0,160,92,sky)
- c.globalAlpha=.23
- for(let j=0;j<4;j++)rect(0,17+j*10,160,43-j*10,'ffdc9b')
- c.globalAlpha=1
- oval(118,23,12,12,i===6?'85ffdc':i===5?'fffde4':'fff1ac')
- if(i===5)oval(113,19,10,10,sky)
- for(let j=0;j<8;j++){
-  let x=rand(160),y=rand(37)
-  if(i===5){rect(x,y,1,1,'ffffff');continue}
-  c.globalAlpha=.55
-  rect(x-8,y,23,2,'fff6dc');rect(x,y-3,10,4,'fff6dc')
-  c.globalAlpha=1
- }
- rect(0,60,160,32,sea)
- for(let j=0;j<100;j++)rect(rand(160),60+rand(32),2+rand(10),1,light)
- for(let j=0;j<16;j++)rect(110+rand(14),60+j*2,rand(12),1,'ffe09f')
- function palm(x,y){
-  for(let j=0;j<29;j++)rect(x-j*j/110,y-j,4,2,'854632')
-  for(let k=-2;k<=2;k++){
-   for(let j=0;j<17;j++)rect(x-6+k*j*.59,y-29-j+j*j/15+Math.abs(k)*j/6,4,5,k%2?'208552':'105644')
-  }
- }
- function peak(x,y,w,base,shade,cap){
-  for(let j=y;j<=62;j++){
-   let a=Math.round(w*(j-y)/(62-y))+4
-   rect(x-a,j,2*a,1,base);rect(x,j,a,1,shade)
-   if(j<y+10)rect(x-a,j,2*a,1,cap)
-  }
- }
- if(i===0){
-  rect(0,57,102,5,'693847')
-  for(let x=4;x<103;x+=14)rect(x,62,3,7,'512d39')
-  for(const x of [2,59,30]){
-   let y=x===30?29:39
-   rect(x,y,26,57-y,'d88249')
-   for(let j=0;j<12;j++)rect(x+12-j*1.3,y-11+j,3+Math.floor(j*2.6),1,'923346')
-   rect(x+4,y+5,6,6,'ffe393');rect(x+14,y+5,8,57-y-5,'512d39')
-  }
-  rect(43,4,2,17,'512d39');rect(45,4,18,10,'162437');rect(51,6,5,5,'fff6dc')
-  rect(127,36,2,25,'512d39')
-  for(let j=0;j<19;j++)rect(125-j*.7,36+j,1+Math.floor(j*.7),1,'fff5cc')
-  for(let j=0;j<7;j++)rect(108+j,58+j,38-2*j,1,'663544')
- }
- if(i===1||i===2){
-  if(i===2){
-   peak(42,13,51,'dc8242','ad5036','dc8242')
-   peak(87,32,31,'ef9846','be6038','ef9846')
-   oval(144,60,46,5,'ffc66b')
-  }
-  oval(62,64,52,7,'da8843');oval(62,61,51,7,'ffdb80')
-  oval(61,56,30,5,'4f9447');palm(46,58);palm(77,61)
- }
- if(i===3||i===4){
-  const lava=i===3
-  for(const [x,y,w] of [[11,31,34],[137,39,28],[66,14,51]]){
-   peak(x,y,w,...(lava?['643448','37263f','ff662d']:['c0efff','619bd9','ffffff']))
-   if(lava){
-    line(x,y,x-8,y+18,'ffca42',3);line(x-8,y+18,x+5,62,'ff6126',3)
-    for(let j=0;j<18;j++)rect(x-10+rand(20),y-rand(14),2,2,'ffdd76')
-   }else oval(x+12,69+rand(15),16,3,'eaffff')
-  }
- }
- if(i===5){
-  for(const x of [4,29,63,151]){
-   rect(x,21,6,43,'201f43');oval(x,62,23,4,'201f43')
-   oval(x,19,23,13,'203654')
-   for(let j=0;j<14;j++)rect(x-19+rand(39),22,3,rand(24),'203654')
-  }
-  for(let j=0;j<28;j++)rect(rand(160),35+rand(32),2,2,'e5ff92')
-  for(let j=0;j<10;j++)oval(rand(160),71+rand(20),6,1,'4ba59b')
- }
- if(i===6){
-  const hull='19172e',glow='85ffdc'
-  for(const [x,y] of [[43,22],[77,9]]){
-   rect(x,y,3,53-y,hull)
-   line(x,y+4,x-30,51,hull)
-   line(x,y+4,x+36,51,hull)
-   rect(x-17,y+7,36,2,hull)
-   for(let j=-15;j<=15;j++)rect(x+j,y+9,1,16+rand(6),'49325b')
-  }
-  rect(77,9,19,5,hull)
-  rect(18,42,24,11,hull)
-  for(let x=21;x<41;x+=7)rect(x,45,4,5,glow)
-  for(let j=0;j<15;j++)rect(12+j,51+j,110-3*j,1,hull)
-  rect(14,53,102,2,'744565')
-  for(let x=32;x<97;x+=12)rect(x,58,4,3,glow)
-  for(let j=0;j<18;j++)rect(rand(150),63+rand(6),14,1,glow)
- }
- if(i===7){
-  rect(12,19,103,45,'70534c')
-  rect(18,34,91,30,'192937')
-  for(let x=20;x<108;x+=32){
-   for(let y=45;y<64;y+=10){
-    rect(x,y,25,2,'806354')
-    for(let j=0;j<4;j++)rect(x+rand(22),y-4,3,4,j%2?'c6874c':'487876')
-   }
-   rect(x-3,34,3,30,'b8a984')
-  }
-  rect(9,16,109,4,'3f3941')
-  for(let j=0;j<13;j++)rect(11+j*8,22,8,j===9?5:12,j%2?'b34e45':'ede1ba')
-  line(14,37,46,56,'ad7851',4)
-  line(14,54,46,39,'916344',4)
-  for(let x=89;x<114;x+=5)rect(x,17,3,rand(25),'405b39')
-  line(120,46,126,64,'c6ccbb',2)
-  for(let y=50;y<=62;y+=4)rect(123,y,21,1,'c6ccbb')
-  for(let x=127;x<=143;x+=4)rect(x,50,1,13,'c6ccbb')
- }
- if(i===8){
-  for(const x of [8,60,143]){
-   oval(x,60,30,20,'f477a5')
-   oval(x,56,30,20,'fff1d3')
-   for(let j=0;j<12;j++)rect(x-17+rand(34),42+rand(12),3,2,j%2?'ff5897':'49cbbb')
-  }
-  rect(0,60,160,18,sea)
-  oval(50,64,52,6,'dc6699')
-  oval(50,61,52,5,'fff1d3')
-  for(const [x,y,color] of [[24,33,'ff4280'],[53,20,'27c4bf'],[83,37,'ab55ed']]){
-   rect(x-1,y,3,61-y,'ffffff')
-   oval(x,y,13,13,color)
-   for(let t=0;t<14;t+=.08)rect(x+t*.8*Math.cos(t),y+t*.8*Math.sin(t),2,2,'fffbdc')
-  }
- }
- if(i===9){
-  for(let j=0;j<22;j++){
-   const dx=rand(114)-57,h=15+rand(35)
-   for(let k=0;k<24;k++)rect(76+dx*k/24,45-h*k/24+k*k/28,2,2,j%2?'dcffff':'009be9')
-   oval(76+dx,65-h,2,3,'ffffff')
-  }
-  rect(69,31,14,10,'e5ffff')
-  oval(76,43,14,8,'baffff')
-  rect(62,43,29,25,'baffff')
-  rect(65,43,23,23,'40c4f6')
-  rect(62,48,29,13,'1653ae')
-  oval(76,55,4,4,'ffffff')
-  rect(66,41,3,22,'ffffff')
-  rect(89,6,17,8,'173c96')
-  rect(89,6,17,2,'4976ef')
-  for(let j=0;j<36;j++)oval(37+rand(79),66+rand(6),rand(6)+2,2,j%2?'ffffff':'79eaff')
- }
-}
 let current,total=0,timer,bite=false
 const dialog=$('dialog'),cast=$('#cast'),statusText=$('#status')
-maps.forEach(([name,water,fish],i)=>{
+maps.forEach(([name,water,fish])=>{
+ const scene="maps/"+name.toLowerCase().replaceAll(" ","-")+".jpg"
  const card=document.createElement('button')
  card.className='card'
- card.innerHTML='<canvas width="160" height="92"></canvas><footer><div><strong>'+name+'</strong><span>'+water+'</span></div><b aria-hidden="true">→</b></footer>'
- draw(card.firstChild,i)
+ card.innerHTML='<img alt=""><footer><div><strong>'+name+'</strong><span>'+water+'</span></div><b aria-hidden="true">→</b></footer>'
+ card.firstChild.src=scene
  card.onclick=()=>{
   current=fish
-  draw($('dialog canvas'),i)
+  $('dialog img').src=scene
   $('#place').textContent=name
   $('#fish').textContent=fish.join(' • ')
   reset('Cast your line, then reel in when a fish bites.')
