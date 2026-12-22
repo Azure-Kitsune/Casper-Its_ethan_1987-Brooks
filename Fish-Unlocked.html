@@ -49,7 +49,7 @@
 <body style="background:#061725">
 <nav style="text-align:center;padding:18px;font:600 16px system-ui">
 <a style="color:#79e5dc" href="?group=all">All fish</a> ·
-<a style="color:#79e5dc" href="?group=new">67 new fish</a> ·
+<a style="color:#79e5dc" href="?group=new">68 new fish</a> ·
 <a style="color:#79e5dc" href="Fish-Unlocked.html">Fishing Atlas</a> ·
 <a style="color:#79e5dc" href="?islands">Ficsh islands</a>
 </nav>
@@ -64,7 +64,7 @@
  <div id="oddsNote"></div>
  <div class="fishGrid"></div>
 </main>
-<script src="Ficsh/fish.js?v=157"></script>
+<script src="Ficsh/fish.js?v=158"></script>
 <script src="collection.js?v=151"></script>
 <script>
 const params=new URLSearchParams(location.search)
@@ -112,10 +112,9 @@ const local=group==='here'||group==='local'
 const pupfish=makePupfish()
 const mythicEntry={...pupfish,image:pupfish.image.src,group:'islands',info:'All islands',
  regions:[...ports,...maps.map(map=>map[0])],chance:pupfishChance}
-const handfish=makeHandfish()
-const handfishEntry={...handfish,image:handfish.image.src,group:'islands',info:handfishRegion,
- regions:[handfishRegion],chance:handfishChance}
-const entries=[handfishEntry,mythicEntry,...islandEntries(),...atlasEntries()].filter(item=>{
+const regionalEntries=regionalMythics.map(item=>({...item,image:item.image.src,group:'islands',
+ info:item.region,regions:[item.region]}))
+const entries=[...regionalEntries,mythicEntry,...islandEntries(),...atlasEntries()].filter(item=>{
  if(local&&!item.regions.includes(locationName))return false
  if(group==='new'||group==='here')return item.recent
  return group==='all'||local||item===mythicEntry||item.group===group

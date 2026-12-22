@@ -109,7 +109,7 @@ body:not(.aboard) #helm,.casting #helm{display:none}
 </dialog>
 <link rel="stylesheet" href="../collection.css?v=154">
 <script src="../collection.js?v=151"></script>
-<script src="fish.js?v=157"></script>
+<script src="fish.js?v=158"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
 const catalog={
@@ -158,7 +158,8 @@ maps.forEach(([,,species],i)=>species.slice(3,4).forEach(name=>addAtlasFish(i,na
 addRegionalFish()
 maps.forEach(([,,species],i)=>species.slice(4).forEach(name=>addAtlasFish(i,name)))
 const pupfishId=fish.push(makePupfish())-1
-const handfishId=fish.push(makeHandfish())-1
+const mythicStart=fish.length
+fish.push(...regionalMythics)
 const islandBook=collection("islands",s.bag.filter(i=>fish[i]&&!fish[i].atlas))
 const atlasBook=catchLog("atlas",s.bag.filter(i=>fish[i]?.atlas))
 function recordCatch(i){
@@ -234,7 +235,12 @@ $("category").onchange=shop
 function catchFish(){
  const roll=Math.random()
  if(roll<pupfishChance/100)return pupfishId
- if(s.place===handfishPlace&&roll<(pupfishChance+handfishChance)/100)return handfishId
+ let threshold=pupfishChance
+ for(const [index,item] of regionalMythics.entries()){
+  if(item.place!==s.place)continue
+  threshold+=item.chance
+  if(roll<threshold/100)return mythicStart+index
+ }
  if(s.place>=homePorts){
   const region=s.place-homePorts
   return atlasIds[region].get(rollAtlas(maps[region][2],s))

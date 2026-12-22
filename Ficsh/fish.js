@@ -64,16 +64,18 @@ function addRegionalFish(){
 
 // Reserve the same share on every island before applying regional gear weights.
 const pupfishChance=1
-const handfishChance=.5
-const handfishRegion='Sunset Cay'
-const handfishPlace=ports.indexOf(handfishRegion)
-function regionalShare(place){
- return (100-pupfishChance-(place===handfishPlace?handfishChance:0))/100
-}
-function makeHandfish(){
+// Keep this order stable because saved buckets use numeric fish IDs.
+const regionalMythics=[
+ {name:'Red Handfish',region:'Sunset Cay',chance:.5},
+ {name:'Sakhalin Sturgeon',region:'Frost Isle',chance:.5}
+].map(item=>{
  const image=new Image()
- image.src=new URL('../fish/red-handfish.png',document.querySelector('script[src*="fish.js"]').src).href
- return {name:'Red Handfish',rarity:'Mythic',value:250,image,recent:true}
+ const file=item.name.toLowerCase().replaceAll(' ','-')
+ image.src=new URL('../fish/'+file+'.png',document.querySelector('script[src*="fish.js"]').src).href
+ return {...item,place:ports.indexOf(item.region),rarity:'Mythic',value:250,image,recent:true}
+})
+function regionalShare(place){
+ return (100-pupfishChance-regionalMythics.reduce((sum,item)=>sum+(item.place===place?item.chance:0),0))/100
 }
 function makePupfish(){
  const image=new Image()
