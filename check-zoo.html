@@ -1,0 +1,20 @@
+<iframe src="Ficsh/index.html"></iframe><iframe src="Fish-Unlocked.html?group=local&place=0"></iframe><pre></pre>
+<script>
+onload=()=>{
+try{
+const data=frames[0].eval(`(()=>{
+if(!fish[mythicStart+2].image.naturalWidth)throw Error("image")
+for(let i=0;i<13;i++)for(let j=0;j<3;j++){
+ s.place=i;s.boat=s.hook=j
+ Math.random=()=>.009999
+ if(catchFish()!==pupfishId)throw Error("low")
+ Math.random=()=>.01
+ if(catchFish()===pupfishId)throw Error("high")
+ for(const r of [.01,.014999,.015]){Math.random=()=>r;if((catchFish()===mythicStart+2)!==(i===0&&r<.015))throw Error("handfish odds")}
+}
+return fish.length
+})()`)
+document.querySelector('pre').textContent=[data,frames[1].eval("entries.length"),frames[1].document.querySelector('.Mythic').textContent]
+}catch(e){document.querySelector('pre').textContent=e.stack}
+}
+</script>

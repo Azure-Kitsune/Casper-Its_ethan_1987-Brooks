@@ -67,7 +67,8 @@ const pupfishChance=1
 // Keep this order stable because saved buckets use numeric fish IDs.
 const regionalMythics=[
  {name:'Red Handfish',region:'Sunset Cay',chance:.5},
- {name:'Sakhalin Sturgeon',region:'Frost Isle',chance:.5}
+ {name:'Sakhalin Sturgeon',region:'Frost Isle',chance:.5},
+ {name:'Zoogoneticus tequila',region:'Pine Island',chance:.5}
 ].map(item=>{
  const image=new Image()
  const file=item.name.toLowerCase().replaceAll(' ','-')
