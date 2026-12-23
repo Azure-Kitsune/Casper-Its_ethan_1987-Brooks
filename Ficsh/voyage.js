@@ -256,7 +256,7 @@ function drawSea(now,horizon,heading){
   ctx.fillRect(x+width*(Math.sin(i*37+now*.001)-.5),horizon+depth*depth*(h-horizon),width,1+depth)
  }
  ctx.restore()
- return {hours,daylight,twilight,shade:(1-daylight)*.29}
+ return {horizon,hours,daylight,twilight,shade:(1-daylight)*.29}
 }
 function finishLight(light,cockpit=false){
  ctx.fillStyle='rgba(2,10,38,'+light.shade+')'

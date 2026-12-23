@@ -4,20 +4,29 @@ const rivals=(()=>{
  const ships=names.map((name,i)=>{
   const port=islands[i-1]||{x:0,y:0}
   return {name,port,angle:i?Math.PI/2+.44:-1.95,radius:i?136:124,
-   speed:2.7+i%4,coins:300+50*(i%7),cooldown:0}
+   speed:2.7+i%4,coins:300+50*(i%7),sink:s.sunkShips?.includes(name)?1:0}
  })
  const range=45
  function update(dt){
   for(const ship of ships){
-   ship.cooldown=Math.max(0,ship.cooldown-dt)
+   if(ship.sink){
+    ship.sink=Math.min(1,ship.sink+dt/5)
+    continue
+   }
    ship.angle+=dt*ship.speed/ship.radius
    ship.x=ship.port.x+Math.cos(ship.angle)*ship.radius
    ship.y=ship.port.y+Math.sin(ship.angle)*ship.radius
   }
  }
  update(0)
+ function defeat(ship){
+  if(ship.sink)return
+  ship.sink=.001
+  ;(s.sunkShips??=[]).push(ship.name)
+  boat.a=Math.atan2(ship.y-boat.y,ship.x-boat.x)
+ }
  function visible(ship){
-  if(ship.cooldown)return false
+  if(ship.sink===1)return false
   const dx=ship.x-boat.x,dy=ship.y-boat.y
   const length=dx*dx+dy*dy
   if(length>430*430)return false
@@ -27,7 +36,7 @@ const rivals=(()=>{
   })
  }
  function nearest(){
-  return ships.filter(visible).sort((a,b)=>dist(a)-dist(b))[0]
+  return ships.filter(ship=>!ship.sink&&visible(ship)).sort((a,b)=>dist(a)-dist(b))[0]
  }
  function boardingTarget(){
   const target=nearest()
@@ -45,14 +54,14 @@ const rivals=(()=>{
   const caption=(close?"B · Board ":direction+" ")+target.name+" · "+Math.ceil(distance)+" m · "+target.coins+" coins"
   if(button.textContent!==caption)button.textContent=caption
   for(const ship of ships){
-   if(!visible(ship))continue
+   if(ship.sink||!visible(ship))continue
    const a=Math.atan2(ship.y-boat.y,ship.x-boat.x)-heading
    const r=15+Math.min(23,dist(ship)/9)
    const x=53+r*Math.sin(a),y=86-r*Math.cos(a)
    oval(x,y,5,5,"#351123");oval(x,y,3.6,3.6,"#ff4d43")
   }
  }
- return {ships,update,visible,helm,boardingTarget}
+ return {ships,update,defeat,visible,helm,boardingTarget}
 })()
 
 // Build one shared three-masted hull and reuse its geometry across the fleet.
@@ -120,6 +129,10 @@ function buildFleet(scene){
   })
   model.add(hull)
  }
+ // Clip the hull and sinking masts at the sea surface, leaving the player's deck alone.
+ const seaY=-1.65
+ const waterline=[new T.Plane(new T.Vector3(0,1,0),-seaY)]
+ model.traverse(part=>{if(part.isMesh)part.material.clippingPlanes=waterline})
  const boats=rivals.ships.map(()=>{const obj=model.clone();scene.add(obj);return obj})
  return (time,raid)=>{
   const c=Math.cos(boat.a),sn=Math.sin(boat.a)
@@ -129,8 +142,10 @@ function buildFleet(scene){
    if(!obj.visible)return
    const dx=ship.x-boat.x,dy=ship.y-boat.y
    const separation=Math.max(1,25/Math.max(.001,dist(ship)))
-   obj.position.set((dy*c-dx*sn)*separation,-1.65+.34*Math.sin(time+i),-(dx*c+dy*sn)*separation)
-   obj.rotation.set(.035*Math.sin(time+i),boat.a-ship.angle,.025*Math.cos(time*1.3+i),"YXZ")
+   const sink=ship.sink
+   const y=seaY-.52+.14*Math.sin(time+i)-26*sink*sink
+   obj.position.set((dy*c-dx*sn)*separation,y,-(dx*c+dy*sn)*separation)
+   obj.rotation.set(.035*Math.sin(time+i)+sink*1.1,boat.a-ship.angle,.025*Math.cos(time*1.3+i)-sink*.44,"YXZ")
   })
  }
 }

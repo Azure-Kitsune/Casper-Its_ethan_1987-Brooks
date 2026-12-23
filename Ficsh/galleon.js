@@ -4,6 +4,7 @@ function makeGalleon(){
  const scene=new T.Scene(),eye=new T.PerspectiveCamera(59,1,.05,500)
  const sun=new T.DirectionalLight(0xffe8bb,2.2),sky=new T.HemisphereLight(0xfff8ec,0xbfb0bb,1.5)
  sun.position.set(-4,9,6);scene.add(sun,sky)
+ gl.localClippingEnabled=true
  gl.shadowMap.enabled=true
  gl.shadowMap.type=T.PCFSoftShadowMap
  sun.castShadow=true
@@ -225,10 +226,12 @@ function pirate(i){
   }
   if(player){
    eye.position.set(player.x,1.68+player.bob+.024*Math.sin(t*1.65),player.z)
-   eye.rotation.set(player.pitch,player.yaw,.007*Math.sin(t*1.55),"YXZ")
+   eye.rotation.set(player.pitch,player.yaw,0,"YXZ")
   }else{
    eye.position.set(0,3.65+.055*Math.sin(t*1.6),8+(1-Math.min(1,eye.aspect))*5)
-   eye.rotation.set(-.215,0,.009*Math.sin(t*1.5)+boat.bank*.025,"YXZ")
+   // Match the projected horizon to the ocean canvas at every aspect ratio.
+   const focal=h/(2*Math.tan(eye.fov*Math.PI/360))
+   eye.rotation.set(Math.atan((light.horizon-h/2)/focal),0,0,"YXZ")
   }
   sun.intensity=1.35+light.daylight*1.45
   wheel.rotation.z=-boat.bank*.86;wheel.visible=!mode&&!lifting

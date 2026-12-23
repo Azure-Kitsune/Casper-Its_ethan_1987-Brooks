@@ -113,11 +113,11 @@
   reset()
   if(target){
    if(won){
-    target.cooldown=120
+    rivals.defeat(target)
     s.cash+=target.coins
     s.shipsRaided=(s.shipsRaided||0)+1
     draw()
-    say("You raided "+target.name+"! +"+target.coins+" coins in your chest.")
+    say("You sank "+target.name+"! +"+target.coins+" coins in your chest.")
    }else say("Retreated from "+target.name+". Your treasure is safe.")
   }else if(won){
    s.cash+=150;s.defenses=(s.defenses||0)+1;draw()
