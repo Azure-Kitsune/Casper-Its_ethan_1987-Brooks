@@ -78,6 +78,13 @@ if(parent!==window){
    parent.postMessage({type:"fish-guide",place,boat,hook,bait,level},"*")
    return
   }
+  if(event.data?.type==="fish-market"){
+   if($("market").open)return
+   keys.clear()
+   if(mode)change("","Fishing stopped to visit the fish market.")
+   $("sell").click()
+   return
+  }
   if(event.data?.type==="equipment"){
    if(shipDefense.active)return
    if(mode)change("","Fishing stopped to change equipment.")
@@ -141,6 +148,7 @@ function sail(now){
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  const b=boat
  if(lifting&&keys.size)lifting.reveal()
+ if($("market").open){trip=requestAnimationFrame(sail);return}
  shipDefense.tick(dt)
  if(mode==="dive"||$("store").open){trip=requestAnimationFrame(sail);return}
  if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}

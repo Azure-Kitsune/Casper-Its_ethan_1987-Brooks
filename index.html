@@ -26,13 +26,14 @@
   </style>
 </head>
 <body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html?v=172"></iframe>
+  <iframe title="Play Ficsh" src="Ficsh/index.html?v=173"></iframe>
   <nav aria-label="Fishing tools">
     <button id="openCollection" aria-haspopup="dialog">Fish collection · 156</button>
   </nav>
   <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <header><strong id="settingsTitle">Settings</strong><button id="resume" aria-label="Close settings">×</button></header>
+    <button id="fishMarket" aria-haspopup="dialog">Fish Market</button>
     <button id="equipment">Boats &amp; hooks</button>
     <button id="missingHere">Missing fish here</button>
     <button id="localFish">New fish here</button>
@@ -58,6 +59,10 @@
     const settings = document.querySelector('#settings')
     document.querySelector('#gear').onclick = () => settings.showModal()
     document.querySelector('#resume').onclick = () => settings.close()
+    document.querySelector('#fishMarket').onclick = () => {
+      settings.close()
+      game.contentWindow.postMessage({type:'fish-market'}, '*')
+    }
     document.querySelector('#equipment').onclick = () => {
       settings.close()
       game.contentWindow.postMessage({type:'equipment'}, '*')
