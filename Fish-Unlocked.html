@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fish collection</title>
-<link rel="stylesheet" href="collection.css?v=154">
+<link rel="stylesheet" href="collection.css?v=163">
 <style>
 .fishBook button,.fishBook select{
  font:700 14px system-ui;color:#b6fff0;background:#103c48;border:1px solid #42918f;
@@ -49,7 +49,7 @@
 <body style="background:#061725">
 <nav style="text-align:center;padding:18px;font:600 16px system-ui">
 <a style="color:#79e5dc" href="?group=all">All fish</a> ·
-<a style="color:#79e5dc" href="?group=new">69 new fish</a> ·
+<a style="color:#79e5dc" href="?group=new">72 new fish</a> ·
 <a style="color:#79e5dc" href="Fish-Unlocked.html">Fishing Atlas</a> ·
 <a style="color:#79e5dc" href="?islands">Ficsh islands</a>
 </nav>
@@ -64,17 +64,18 @@
  <div id="oddsNote"></div>
  <div class="fishGrid"></div>
 </main>
-<script src="Ficsh/fish.js?v=159"></script>
-<script src="collection.js?v=151"></script>
+<script src="Ficsh/fish.js?v=167"></script>
+<script src="collection.js?v=167"></script>
 <script>
 const params=new URLSearchParams(location.search)
 const group=params.has('islands')?'islands':params.get('group')||'atlas'
 const place=Number(params.get('place'))||0
 const locationName=[...ports,...maps.map(map=>map[0])][place]
+assignRegions([...ports,...maps.map(map=>map[0])])
 const gear=savedGear()
-for(const key of ['boat','hook','bait']){
+for(const key of ['boat','hook','bait','level']){
  const value=Number(params.get(key))
- if(params.has(key)&&Number.isInteger(value)&&value>=0&&value<=(key==='bait'?3:2))gear[key]=value
+ if(params.has(key)&&Number.isInteger(value)&&value>=0&&value<=(key==='bait'||key==='level'?5:2))gear[key]=value
 }
 function atlasEntries(){
  return maps.flatMap(([region,water,names],index)=>{
@@ -89,7 +90,7 @@ function atlasEntries(){
 function islandEntries(){
  addRegionalFish()
  const base=new URL('.',document.querySelector('script[src*="fish.js"]').src)
- const pools=ports.map((_,place)=>catchPool(place,gear.boat,gear.bait,gear.hook))
+ const pools=ports.map((_,place)=>catchPool(place,gear.boat,gear.bait,gear.hook,gear.level))
  return fish.map(({name,rarity,image,recent},i)=>{
   const odds=pools.map((pool,j)=>{
    const count=pool.filter(id=>id===i).length
@@ -112,7 +113,7 @@ const local=group==='here'||group==='local'
 const pupfish=makePupfish()
 const mythicEntry={...pupfish,image:pupfish.image.src,group:'islands',info:'All islands',
  regions:[...ports,...maps.map(map=>map[0])],chance:pupfishChance}
-const regionalEntries=regionalMythics.map(item=>({...item,image:item.image.src,group:'islands',
+const regionalEntries=regionalSpecials.map(item=>({...item,image:item.image.src,group:item.atlas?'atlas':'islands',
  info:item.region,regions:[item.region]}))
 const entries=[...regionalEntries,mythicEntry,...islandEntries(),...atlasEntries()].filter(item=>{
  if(local&&!item.regions.includes(locationName))return false
@@ -133,7 +134,7 @@ const isCaught=item=>owned[item.group].has(item.name)
 const book=document.getElementById('gallery')
 const filter=book.querySelector('.missing'),grid=book.querySelector('.fishGrid')
 const sort=document.getElementById('sort')
-const tiers=['Common','Uncommon','Rare','Legendary','Mythic']
+const tiers=['Common','Uncommon','Rare','Legendary','Mythic','God']
 const byName=(a,b)=>a.name.localeCompare(b.name)
 if(local)document.getElementById('heading').textContent=locationName
 if(params.get('missing')==='1'){

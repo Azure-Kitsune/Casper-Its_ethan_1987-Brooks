@@ -1,4 +1,4 @@
-﻿function oval(x,y,a,b,color){
+function oval(x,y,a,b,color){
  ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,Math.PI*2);ctx.fill()
 }
 function poly(c,...pts){
@@ -30,6 +30,7 @@ function onFoot(active){
  walker=active?{x:.5,y:.73,steps:0,angle:0,pitch:s.place===cursedShip ? .26:0}:null
  keys.clear()
  $("services").hidden=!active
+ $("troll").hidden=active
  $("port").textContent=active?"F · Board":"F · Exit"
  $("port").disabled=!active
  for(const b of document.querySelectorAll("[data-key]")){
@@ -58,6 +59,11 @@ function launch(from){
  previous=performance.now();trip=requestAnimationFrame(sail)
 }
 $("start").onclick=()=>launch(-1)
+$("troll").onclick=()=>{
+ if(mode||walker||ocean.hidden)return
+ trolling=true
+ $("action").click()
+}
 $("island").onclick=()=>{launch(s.place);onFoot(true);say(s.place===cursedShip?"F boards your boat at the bow.":"W/S walk · A/D turn · F boards at the pier.")}
 function leave(i){
  cancelAnimationFrame(trip);keys.clear();ocean.hidden=true
@@ -71,8 +77,8 @@ if(parent!==window){
  window.addEventListener("message",event=>{
   if(event.source!==parent)return
   if(event.data?.type==="fish-guide"){
-   const {place,boat,hook,bait}=s
-   parent.postMessage({type:"fish-guide",place,boat,hook,bait},"*")
+   const {place,boat,hook,bait,level}=s
+   parent.postMessage({type:"fish-guide",place,boat,hook,bait,level},"*")
    return
   }
   if(event.data?.type==="equipment"){
@@ -139,12 +145,16 @@ function sail(now){
  if(lifting&&keys.size)lifting.reveal()
  if($("store").open){trip=requestAnimationFrame(sail);return}
  if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}
- b.turn=mode?0:keys.has("d")-keys.has("a")
+ const stopped=mode&&!trolling
+ b.turn=stopped?0:keys.has("d")-keys.has("a")
  b.bank+=(b.turn-b.bank)*(1-Math.exp(-5*dt))
  b.a+=b.turn*dt*1.5
- const speed=mode?0:(keys.has("w")-.6*keys.has("s"))*(38+10*s.boat)
+ const throttle=keys.has("w")||keys.has("s")
+  ?keys.has("w")-.6*keys.has("s")
+  :trolling?0.35:0
+ const speed=stopped?0:throttle*(38+10*s.boat)
  b.v+=(speed-b.v)*(1-Math.exp(-dt*4))
- if(mode)b.v=0
+ if(stopped)b.v=0
  b.x+=Math.cos(b.a)*b.v*dt;b.y+=Math.sin(b.a)*b.v*dt
  const sorted=[...islands].sort((a,b)=>dist(a)-dist(b)),p=sorted[0]
  if(dist(p)<58){
@@ -152,8 +162,8 @@ function sail(now){
   b.x=p.x+58*Math.cos(angle);b.y=p.y+58*Math.sin(angle);b.v=0
  }
  near=dist(p)<95?p.i:null
- if(!mode)s.place=p.i
- $("port").disabled=near==null
+ if(!stopped)s.place=p.i
+ $("port").disabled=near==null||!!mode
  render(now,sorted)
  trip=requestAnimationFrame(sail)
 }

@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -31,7 +31,7 @@ small{display:block;color:#9be3eb;margin:18px 0 8px}
 #air,#surface,#music{position:fixed;z-index:31;left:12px}
 #air{top:62px;background:#002439cc;padding:8px;border-radius:10px;pointer-events:none}
 #surface{bottom:16px}
-#music{top:10px;padding:7px;font-size:14px}
+#music{top:10px;z-index:4;}body:has(#dive:not([hidden])) #music{z-index:31;}#music{padding:7px;font-size:14px}
 #dive canvas{animation:descend 1.4s ease-out}
 @keyframes descend{from{filter:brightness(3);transform:translateY(25%)}}
 [hidden]{display:none!important}
@@ -53,7 +53,7 @@ article small{margin:5px 0;font-weight:400}
 article button{font-size:14px;min-width:100px}
 button:disabled{opacity:.6;cursor:default}
 .aboard section{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:8px;width:min(96%,470px);padding:10px 14px}
-.aboard section>:not(#message,#track,#action,#shake,#stopFishing,#helm){display:none}
+.aboard section>:not(#message,#track,#action,#shake,#helm,#stopFishing,#troll){display:none}
 .aboard p{min-height:0;margin:0 0 6px;font-size:14px;text-align:center}
 .aboard button{padding:8px;font-size:14px;touch-action:none;user-select:none}
 .aboard.casting #action{width:55%}
@@ -61,7 +61,10 @@ button:disabled{opacity:.6;cursor:default}
 #stopFishing{width:100%;margin-top:12px;background:#512738;color:#ffd8d5;border-color:#b75c68}
 #helm{display:flex;gap:5px;margin-bottom:7px}
 #helm button{flex:1}
-body:not(.aboard) #helm,.casting #helm{display:none}
+body:not(.aboard) #helm,.casting:not(.trolling) #helm{display:none}
+body:not(.aboard) #troll,.casting #troll{display:none}
+#troll{width:100%;margin:7px 0 0;color:#83f4df}
+#picker{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:5}
 .hooked #message{color:#ffda70;font-weight:900}
 .hooked #track{box-shadow:0 0 14px #60ffbd88}
 #landing{position:fixed;z-index:4;pointer-events:none;top:36%;left:50%;transform:translate(-50%,-50%);width:min(84vw,450px,65vh);text-align:center;animation:land 4.2s both}
@@ -81,15 +84,17 @@ body:not(.aboard) #helm,.casting #helm{display:none}
 @media(prefers-reduced-motion:reduce){#landing,#specimen{animation:none}}
 </style>
 <div id="sky"></div>
+<iframe hidden id="picker" title="Choose a fishing map"></iframe>
 <figure id="landing" hidden style="margin:0">
  <div id="specimen"></div>
  <figcaption><strong id="caughtName"></strong><span id="caughtInfo"></span></figcaption>
 </figure>
-<button id="music">? Music on</button>
+<button id="music">&#9835; Music on</button>
 <div id="dive" hidden><div id="air"></div><button id="surface">Surface</button></div>
 <main>
 <h1>Ficsh</h1>
 <button id="start" class="gold">Start Ficshing Adventure</button>
+<a id="atlas" style="color:ivory;margin-top:24px" href="../atlas.html">Choose a map</a>
 <section hidden>
 <header><button id="menu" aria-label="Main menu">Ficsh</button><span id="coins"></span></header>
 <button id="island" style="width:100%"></button>
@@ -100,7 +105,8 @@ body:not(.aboard) #helm,.casting #helm{display:none}
 <div id="helm"><button data-key="a">A ↶</button><button data-key="w">W ▲</button><button data-key="s">S ▼</button><button data-key="d">D ↷</button><button id="submerge">Dive</button><button id="services" hidden>Shop</button><button id="port">F · Exit</button></div>
 <button id="shake" hidden>Q · Shake</button>
 <button id="action" class="gold">Cast line</button>
-<button id="stopFishing" hidden>Stop fishing</button>
+<button id="stopFishing" hidden>Put away fishing rod</button>
+<button id="troll" hidden>Start trolling</button>
 <small id="bag"></small>
 <button id="sell"></button>
 <button id="collectionButton">Fish collection</button>
@@ -115,9 +121,9 @@ body:not(.aboard) #helm,.casting #helm{display:none}
 <small id="chances"></small>
 <div id="items"></div>
 </dialog>
-<link rel="stylesheet" href="../collection.css?v=154">
-<script src="../collection.js?v=151"></script>
-<script src="fish.js?v=159"></script>
+<link rel="stylesheet" href="../collection.css?v=163">
+<script src="../collection.js?v=167"></script>
+<script src="fish.js?v=167"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
 const catalog={
@@ -126,13 +132,16 @@ const catalog={
   ["Carbon spinning rod",45,"7 ft • Fast action • 36% catch zone",36],
   ["Starlight jigging rod",120,"6 ft 6 in • Heavy power • 48% catch zone",48],
   ["OG split bamboo rod",80,"8 ft • Slow action • 32% zone with a slower reel",32],
-  ["Offshore trolling rod",240,"5 ft 6 in • Roller guides • 56% catch zone",56]
+  ["Offshore trolling rod",240,"5 ft 6 in • Roller guides • 56% catch zone",56],
+  ["Kitsune Rod",5000,"7 ft • 60% catch zone • +25% Rare and Legendary catch weight",60]
  ],
  bait:[
   ["Silver spoon",0,"Reusable metal lure • Standard catch odds",1],
-  ["Ragworms",8,"5 casts • Favors both cod species",2],
+  ["Ragworms",8,"5 casts • Favors cod",2],
   ["Squid strips",18,"5 casts • Attracts uncommon and rarer fish",2],
-  ["Cut mackerel",30,"5 casts • Strong attraction for rare and legendary fish",3]
+  ["Cut mackerel",30,"5 casts • Strong attraction for rare and legendary fish",3],
+  ["Glow shrimp",45,"5 casts • 5× Rare catch weight",5],
+  ["Moon jelly",75,"5 casts • 6× Legendary catch weight",6]
  ],
  boat:[
   ["Starter dinghy",0,"Lightweight starter boat"],
@@ -162,12 +171,15 @@ function addAtlasFish(region,name){
  atlasIds[region].set(name,id)
 }
 maps.forEach(([,,species],i)=>species.slice(0,3).forEach(name=>addAtlasFish(i,name)))
+const legacyPupfishId=fish.length
 maps.forEach(([,,species],i)=>species.slice(3,4).forEach(name=>addAtlasFish(i,name)))
 addRegionalFish()
 maps.forEach(([,,species],i)=>species.slice(4).forEach(name=>addAtlasFish(i,name)))
 const pupfishId=fish.push(makePupfish())-1
-const mythicStart=fish.length
-fish.push(...regionalMythics)
+if(!s.equipmentVersion)s.bag=s.bag.map(id=>id===legacyPupfishId?pupfishId:id)
+assignRegions(ports)
+const specialStart=fish.length
+fish.push(...regionalSpecials)
 const islandBook=collection("islands",s.bag.filter(i=>fish[i]&&!fish[i].atlas))
 const atlasBook=catchLog("atlas",s.bag.filter(i=>fish[i]?.atlas))
 function recordCatch(i){
@@ -187,14 +199,15 @@ if(!s.equipmentVersion){
 s.owned.hook??=[0]
 s.hook??=0
 s.bait ??= 0
-s.stock ??= [0,0,0,0]
+s.stock ??= []
+while(s.stock.length<catalog.bait.length)s.stock.push(0)
 function trophyChance(gear){
  if(gear.place>=homePorts){
   const names=maps[gear.place-homePorts][2]
   return atlasChances(names,gear).reduce((sum,chance,i)=>
    sum+(trophy(atlasOdds.get(names[i]).rarity)?chance*regionalShare(gear.place):0),0).toFixed(1)
  }
- const pool=catchPool(gear.place,gear.boat,gear.bait,gear.hook)
+ const pool=catchPool(gear.place,gear.boat,gear.bait,gear.hook,gear.level)
  return (100*regionalShare(gear.place)*pool.filter(i=>trophy(fish[i].rarity)).length/pool.length).toFixed(1)
 }
 function shop(){
@@ -243,17 +256,17 @@ $("category").onchange=shop
 function catchFish(){
  const roll=Math.random()
  if(roll<pupfishChance/100)return pupfishId
- let threshold=pupfishChance
- for(const [index,item] of regionalMythics.entries()){
+ let threshold=pupfishChance*10
+ for(const [index,item] of regionalSpecials.entries()){
   if(item.place!==s.place)continue
-  threshold+=item.chance
-  if(roll<threshold/100)return mythicStart+index
+  threshold+=item.chance*10
+  if(roll<threshold/1000)return specialStart+index
  }
  if(s.place>=homePorts){
   const region=s.place-homePorts
   return atlasIds[region].get(rollAtlas(maps[region][2],s))
  }
- const weighted=catchPool(s.place,s.boat,s.bait,s.hook)
+ const weighted=catchPool(s.place,s.boat,s.bait,s.hook,s.level)
  return weighted[Math.floor(Math.random()*weighted.length)]
 }
 function draw(){
@@ -271,6 +284,7 @@ function draw(){
  })
  $("sell").textContent="Sell all ficsh • "+total()+" coins"
 
+ $("submerge").textContent=s.gear?"Dive":"Scuba 60"
  $("scuba").textContent=s.gear?"Dive for fish":"Scuba gear • 60"
  try{localStorage.ficsh1=JSON.stringify(s);$("save").textContent="Saved on this device"}catch{$("save").textContent="Saving unavailable in this browser"}
 }
@@ -307,8 +321,11 @@ function showCatch(i,first=false){
  lifting={reveal,sheet,cols,rows,col:cell%cols,row:Math.floor(cell/cols),start:performance.now()}
  landingTimer=setTimeout(reveal,1400)
 }
+let trolling=false
 function change(m,t){
  if(mode==="dive")endDive()
+ if(!m)trolling=false
+ document.body.classList.toggle("trolling",trolling)
  lifting=null;clearTimeout(landingTimer)
  $("landing").hidden=true
  if(!m&&mode&&!ocean.hidden)ocean.focus({preventScroll:true})
@@ -321,9 +338,12 @@ function change(m,t){
 }
 function play(on){
  playMusic(on)
+ $("atlas").hidden=on
  if(parent!==window)parent.postMessage({type:"ficsh-play",active:on},"*")
  panel.hidden=!on;$("start").hidden=document.querySelector("h1").hidden=on
  change("","Z casts your line. Q shakes the bait. E reels in after a bite.")
+ $("sky").style.backgroundImage=on&&s.place>=homePorts
+  ?"url(../maps/"+mapSlug(maps[s.place-homePorts][0])+".jpg)":""
  if(!on)$("sky").style.filter="none"
 }
 $("menu").onclick=()=>play(false)
@@ -341,7 +361,7 @@ $("action").onclick=()=>{
  if(mode==="dive")return change("","Back on the dock.")
  if(mode==="cast"){
   const i=catchFish()
-  if(s.place<homePorts && s.bait && --s.stock[s.bait]===0)s.bait=0
+  if(s.bait && --s.stock[s.bait]===0)s.bait=0
   if(x<left||x>left+width)return change("","It got away! Try again when the bar is in green.")
 
   const first=recordCatch(i)
@@ -352,8 +372,8 @@ $("action").onclick=()=>{
   return
  }
  shakes=0
+ change("waiting",trolling?"Trolling • Cruising forward. A/D steer, W speeds up, S reverses.":"Line cast. Press Q to shake the bait or wait for a bite.")
  castTime=performance.now()
- change("waiting","Line cast. Press Q to shake the bait or wait for a bite.")
  timer=setTimeout(hookFish,2400+Math.random()*1400)
 }
 function hookFish(){
@@ -379,10 +399,31 @@ $("scuba").onclick=()=>{
 </script>
 <canvas hidden id="ocean" tabindex="0" aria-label="Boat helm. W and S for throttle, A and D to turn" style="position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none"></canvas>
 <script src="three.min.js"></script>
-<script src="tackle.js"></script>
+<script src="tackle.js?v=167"></script>
 <script src="island3d.js?v=152"></script>
-<script src="voyage.js?v=153"></script>
+<script src="voyage.js?v=167"></script>
 <script src="reef.js"></script>
+<script>
+const picker=$("picker")
+function chooseMap(){
+ picker.src="../atlas.html"
+ picker.hidden=false
+}
+$("atlas").onclick=e=>{e.preventDefault();chooseMap()}
+function openMap(region){
+ picker.hidden=true
+ if(region<0)return
+ leave(homePorts+region)
+}
+const mapSlug=name=>name.toLowerCase().replaceAll(" ","-")
+window.addEventListener("message",event=>{
+ if(event.source!==picker.contentWindow||event.data?.type!=="atlas-open")return
+ openMap(maps.findIndex(([name])=>name===event.data.name))
+})
+const requestedMap=new URLSearchParams(location.search).get("map")
+if(requestedMap)openMap(maps.findIndex(([name])=>mapSlug(name)===requestedMap))
+else if(parent!==window)chooseMap()
+</script>
 </html>
 
 

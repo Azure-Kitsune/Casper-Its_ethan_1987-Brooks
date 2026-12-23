@@ -23,19 +23,30 @@ for(const [,,names] of maps){
  }))
 }
 function trophy(rarity){return rarity==="Rare"||rarity==="Legendary"}
-function gearWeight(rarity,boat,hook){
- return trophy(rarity)?(2+boat)*(2+hook):4
+function gearWeight(rarity,boat,hook,level=0){
+ // Integer weights keep the island pool and Atlas probabilities equivalent.
+ return trophy(rarity)?(level===5?5:4)*(2+boat)*(2+hook):16
+}
+function baitWeight(bait,name,rarity){
+ switch(bait){
+  case 1:return /\bCod$/i.test(name)?2:1
+  case 2:return rarity!=="Common"?2:1
+  case 3:return trophy(rarity)?3:1
+  case 4:return rarity==="Rare"?5:1
+  case 5:return rarity==="Legendary"?6:1
+  default:return 1
+ }
 }
 function savedGear(){
  let state={}
  try{state=JSON.parse(localStorage.ficsh1||'{}')}catch{}
  const boat=state.boat||0
- return {boat:state.equipmentVersion?boat:[0,1,1,2][boat],hook:state.hook||0,bait:state.bait||0}
+ return {boat:state.equipmentVersion?boat:[0,1,1,2][boat],hook:state.hook||0,bait:state.bait||0,level:state.level||0}
 }
-function atlasChances(names,{boat,hook}=savedGear()){
+function atlasChances(names,{boat,hook,level,bait}=savedGear()){
  const weights=names.map(name=>{
   const {rarity,chance}=atlasOdds.get(name)
-  return chance*gearWeight(rarity,boat,hook)
+  return chance*gearWeight(rarity,boat,hook,level)*baitWeight(bait,name,rarity)
  })
  const total=weights.reduce((a,b)=>a+b,0)
  return weights.map(weight=>100*weight/total)
