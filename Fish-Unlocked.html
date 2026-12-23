@@ -60,8 +60,9 @@
  <div id="oddsNote"></div>
  <div class="fishGrid"></div>
 </main>
-<script src="Ficsh/fish.js?v=178"></script>
-<script src="collection.js?v=167"></script>
+<script src="Ficsh/special-art.js?v=184"></script>
+<script src="Ficsh/fish.js?v=184"></script>
+<script src="collection.js?v=181"></script>
 <script>
 const params=new URLSearchParams(location.search)
 const group=params.has('islands')?'islands':params.get('group')||'atlas'
@@ -69,9 +70,9 @@ const place=Number(params.get('place'))||0
 const locationName=[...ports,...maps.map(map=>map[0])][place]
 assignRegions([...ports,...maps.map(map=>map[0])])
 const gear=savedGear()
-for(const key of ['boat','hook','bait','level']){
+for(const [key,max] of Object.entries({boat:6,hook:localDeveloper?6:5,bait:localDeveloper?11:10,level:localDeveloper?6:5})){
  const value=Number(params.get(key))
- if(params.has(key)&&Number.isInteger(value)&&value>=0&&value<=(key==='bait'||key==='level'?5:2))gear[key]=value
+ if(params.has(key)&&Number.isInteger(value)&&value>=0&&value<=max)gear[key]=value
 }
 function atlasEntries(){
  return maps.flatMap(([region,water,names],index)=>{
@@ -112,7 +113,12 @@ const mythicEntry={...pupfish,image:pupfish.image.src,group:'islands',info:'All 
 const regionalEntries=regionalSpecials.map(item=>({...item,image:item.image.src,group:item.atlas?'atlas':'islands',
  info:item.region,regions:[item.region]}))
 const tiers=['Divine','God','Mythic','Legendary','Rare','Uncommon','Common']
-const entries=[...regionalEntries,mythicEntry,...islandEntries(),...atlasEntries()].filter(item=>{
+const adminEntries=localDeveloper&&savedAdminCatch()?[{name:"Solar Dragon Carp",rarity:"Divine",group:"islands",
+ image:specialArt("solar").image.src,info:"Admin exclusive",regions:[],recent:true}]:[]
+function savedAdminCatch(){
+ try{return JSON.parse(localStorage.getItem("ficsh.collection.islands")||"[]").includes("Solar Dragon Carp")}catch{return false}
+}
+const entries=[...adminEntries,...regionalEntries,mythicEntry,...islandEntries(),...atlasEntries()].filter(item=>{
  if(local&&!item.regions.includes(locationName))return false
  if(group==='new'||group==='here')return item.recent
  return group==='all'||local||item===mythicEntry||item.group===group

@@ -1,3 +1,4 @@
+const localDeveloper=location.protocol==="file:"||["localhost","127.0.0.1","[::1]"].includes(location.hostname)
 const maps = [
  ['Pirate Village','Saltwater harbor',['Mackerel','Red snapper','Goldfin tuna','Treasure Grouper','Harbor Sprat','Bandit Bream','Jolly Roger Triggerfish','Cutlass Pike','Crown Marlin']],
  ['Deserted Island','Tropical shallows',['Clownfish','Parrotfish','Reef shark','Lagoon Wrasse','Palm Blenny','Reef Damselfish','Coconut Puffer','Opal Snapper','Lagoon Manta']],
@@ -25,7 +26,7 @@ for(const [,,names] of maps){
 function trophy(rarity){return rarity==="Rare"||rarity==="Legendary"}
 function gearWeight(rarity,boat,hook,level=0){
  // Integer weights keep the island pool and Atlas probabilities equivalent.
- return trophy(rarity)?(level===5?5:4)*(2+boat)*(2+hook):16
+ return trophy(rarity)?(level===6&&localDeveloper?8:level===5?5:4)*(2+boat)*(2+hook):16
 }
 function baitWeight(bait,name,rarity){
  switch(bait){
@@ -34,6 +35,12 @@ function baitWeight(bait,name,rarity){
   case 3:return trophy(rarity)?3:1
   case 4:return rarity==="Rare"?5:1
   case 5:return rarity==="Legendary"?6:1
+  case 6:return rarity==="Uncommon"?5:1
+  case 7:return /\b(shark|porbeagle)\b/i.test(name)?8:1
+  case 8:return rarity==="Rare"?8:1
+  case 9:return rarity==="Legendary"?10:1
+  case 10:return trophy(rarity)?7:1
+  case 11:return localDeveloper&&trophy(rarity)?12:1
   default:return 1
  }
 }

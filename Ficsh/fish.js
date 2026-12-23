@@ -75,9 +75,13 @@ const regionalSpecials=[
  {name:'Baiji',region:'Moonlit Marsh',chance:.01,rarity:'Divine'},
  {name:"Steller's sea cow",region:'Glacier Bay',chance:.1,rarity:'God'},
  {name:'Golden Skiffa',region:'Pine Island',chance:.01,rarity:'Divine'},
- {name:'Axolotl',region:'Moonlit Marsh',chance:.5,rarity:'Mythic'}
+ {name:'Axolotl',region:'Moonlit Marsh',chance:.5,rarity:'Mythic'},
+ {name:'Kitsune Koi',region:'Sunset Cay',chance:.01,rarity:'Divine',art:'koi'},
+ {name:'Aurora Crownfin',region:'Frost Isle',chance:.01,rarity:'Divine',art:'aurora'},
+ {name:'Eclipse Angler',region:'Cursed Ship',chance:.01,rarity:'Divine',art:'eclipse'}
 ].map(item=>{
  const value=item.rarity==='Divine'?1000:item.rarity==='God'?500:250
+ if(item.art)return {...item,...specialArt(item.art),value,recent:true}
  const image=new Image()
  const file=item.name.toLowerCase().replaceAll("'","").replaceAll(' ','-')
  image.src=new URL('../fish/'+file+'.png',document.querySelector('script[src*="fish.js"]').src).href

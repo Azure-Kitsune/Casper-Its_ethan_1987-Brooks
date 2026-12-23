@@ -1,11 +1,19 @@
 ﻿// Reconstruct thickness from the distance to the outline on both flanks.
 // Narrow fins stay thin and transparent areas between fin rays stay open.
 function swimmingBody(id){
- const raw=atob(fishProfiles[id]),w=160,h=raw.charCodeAt(0)
- const rgba=new Uint8Array(w*h*4)
+ const pixels=fish[id].pixels
+ const raw=pixels?null:atob(fishProfiles[id]),w=160,h=pixels?pixels.length/(4*w):raw.charCodeAt(0)
+ const rgba=pixels?new Uint8Array(pixels):new Uint8Array(w*h*4)
  const depth=new Float32Array(w*h)
+ if(pixels){
+  for(let i=0;i<w*h;i++){
+   if(rgba[4*i+3]<108)continue
+   const x=i%w,y=Math.floor(i/w)
+   depth[i]=Math.min(x+1,w-x,y+1,h-y)
+  }
+ }
  let cursor=1
- for(let x=0;x<w;x++){
+ for(let x=0;raw&&x<w;x++){
   for(let y=0;y<h;){
    const a=raw.charCodeAt(cursor++),b=raw.charCodeAt(cursor++)
    if(!a){y+=b;continue}
