@@ -506,5 +506,5 @@ const world3D=(()=>{
   ctx.drawImage(renderer.domElement,0,0,w,h)
   return true
  }
- return {paint,tip:tackle.tip,hasBackdrop:id=>!!horizonArt.get(id)}
+ return {palettes,paint,tip:tackle.tip,hasBackdrop:id=>!!horizonArt.get(id)}
 })()
