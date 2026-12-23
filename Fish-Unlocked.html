@@ -64,6 +64,13 @@
 <script src="Ficsh/fish.js?v=188"></script>
 <script src="collection.js?v=181"></script>
 <script>
+if(localDeveloper&&parent===window){
+ const link=document.createElement("a")
+ link.href="Ficsh/index.html#admin"
+ link.textContent="Admin"
+ link.style.color="#ffda78"
+ document.querySelector("nav").append(" · ",link)
+}
 const params=new URLSearchParams(location.search)
 const group=params.has('islands')?'islands':params.get('group')||'atlas'
 const place=Number(params.get('place'))||0

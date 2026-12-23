@@ -44,7 +44,7 @@ const rivals=(()=>{
  }
  function helm(heading){
   const target=nearest(),button=$("boardRival")
-  button.hidden=!target
+  button.hidden=!target||shipDefense.piratesPaused
   if(!target)return
   const bearing=Math.atan2(target.y-boat.y,target.x-boat.x)-heading
   const angle=Math.atan2(Math.sin(bearing),Math.cos(bearing))

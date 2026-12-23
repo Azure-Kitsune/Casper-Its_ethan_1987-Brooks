@@ -18,6 +18,8 @@ button:active{transform:translateY(2px)}
 #adminCode{min-width:0;flex:1;background:#041933;color:ivory;border:1px solid #427287;border-radius:12px;padding:12px;font:inherit}
 #lockError{color:#ffbca3}
 #adminOpen{position:fixed;top:6px;left:116px;height:32px;z-index:32;font-size:14px;padding:7px 10px;color:#ffda78}
+dialog button.adminShortcut{font:600 14px system-ui;color:#ffda78;background:#154367;padding:6px 10px;border-radius:14px;width:auto;height:auto}
+.collectionWindow .adminShortcut{position:absolute;left:12px;top:2px}
 #adminPanel .row{margin:12px 0}
 #adminPanel select{min-width:0;flex:1}
 #adminPanel button{flex-shrink:0}
@@ -629,10 +631,10 @@ $("scuba").onclick=()=>{
 <script src="habitat.js?v=175"></script>
 <script src="reef2d.js?v=1"></script>
 <script src="reef.js?v=177"></script>
-<script src="fleet.js?v=180"></script>
+<script src="fleet.js?v=190"></script>
 <script src="galleon.js?v=180"></script>
 <script src="deck.js"></script>
-<script src="boarding.js?v=180"></script>
+<script src="boarding.js?v=190"></script>
 <script>
 function openMap(region){
  if(region<0)return
@@ -643,7 +645,7 @@ const requestedMap=new URLSearchParams(location.search).get("map")
 if(requestedMap)openMap(maps.findIndex(([name])=>mapSlug(name)===requestedMap))
 if(localDeveloper){
  const script=document.createElement("script")
- script.src="admin.js?v=187"
+ script.src="admin.js?v=190"
  document.body.append(script)
 }
 </script>
