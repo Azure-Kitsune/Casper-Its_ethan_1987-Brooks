@@ -44,6 +44,25 @@ small{display:block;color:#9be3eb;margin:18px 0 8px}
 @media(max-width:700px){#sky{background-position:68% center}main{align-items:center;padding:16px}main:has(#start:not([hidden])){justify-content:space-between;padding:7vh 0}section{padding:16px}}
 dialog{width:min(480px,94vw);background:#071f39;color:ivory;border:1px solid #427287;border-radius:24px;padding:20px}
 dialog::backdrop{background:#001126cc}
+#bag{max-height:5em;overflow:auto}
+#market .bulk{display:flex;gap:8px;margin-bottom:10px}
+#market .bulk button{padding:9px 12px;font-size:14px}
+#selectAllFish{background:#186856}
+#marketList{max-height:42dvh;overflow:auto}
+#marketList article{gap:8px;flex-wrap:wrap}
+#marketList article:has(:checked){background:#12425766}
+#marketList input[type=checkbox]{width:24px;height:24px;accent-color:#83f4df;cursor:pointer}
+#marketList .quantity{flex:0 0 100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#marketList button[aria-pressed=true]{background:#98efdb;color:#082535}
+#marketList input[type=number]{width:76px;padding:9px;border-radius:10px;border:1px solid #83f4df;font:inherit}
+#marketList input:invalid{outline:2px solid #ff9090}
+#marketList .error{color:#ffb6ad;flex-basis:100%}
+#marketList article div{flex:1;overflow-wrap:anywhere}
+#marketList i{width:20%;flex:none}
+#marketList button{padding:10px;font-size:14px}
+#marketList small{margin:4px 0 0}
+#marketStatus{min-height:1.5em;margin:10px 0;color:#95ffe0}
+#market .row{margin:14px 0 6px}
 dialog select{width:100%}
 #items img{width:68px;height:52px;object-fit:contain}
 #items article div{flex:1}
@@ -134,16 +153,24 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <small id="save"></small>
 </section>
 </main>
+<dialog id="market" aria-label="Fish market">
+<header><strong>Fish market</strong><span id="marketCoins"></span><button id="closeMarket" aria-label="Close market">×</button></header>
+<div id="marketStatus" role="status"></div>
+<div class="bulk"><button id="selectAllFish">Select all</button><button id="claimFish">Claim all 160 fish</button></div>
+<div id="marketList"></div>
+<div class="row"><button id="discard">Discard garbage</button><button id="sellSelected" class="gold" disabled>Sell selected</button></div>
+</dialog>
 <dialog id="store" aria-label="Island outfitter">
 <header><span id="balance"></span><button id="close" aria-label="Close shop">×</button></header>
 <select id="category" aria-label="Shop category"><option value="level">Fishing rods</option><option value="bait">Bait &amp; lures</option><option value="boat">Boats</option><option value="hook">Fish hooks</option></select>
 <small id="chances"></small>
 <div id="items"></div>
 </dialog>
-<link rel="stylesheet" href="../collection.css?v=165">
+<link rel="stylesheet" href="../collection.css?v=175">
 <script src="../collection.js?v=167"></script>
 <script src="submarine.js"></script>
-<script src="fish.js?v=169"></script>
+<script src="special-art.js"></script>
+<script src="fish.js?v=175"></script>
 <script src="salvage.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
@@ -287,13 +314,13 @@ $("category").onchange=shop
 function catchFish(){
  const roll=Math.random()
  if(roll<pupfishChance/100)return pupfishId
- let threshold=pupfishChance*10
+ let threshold=pupfishChance*100
  for(const [index,item] of regionalSpecials.entries()){
   if(item.place!==s.place)continue
-  threshold+=item.chance*10
-  if(roll<threshold/1000)return specialStart+index
+  threshold+=Math.round(item.chance*100)
+  if(roll<threshold/10000)return specialStart+index
  }
- if(roll<threshold/1000+salvageChance(s.place)/100)return rollSalvage()
+ if(roll<threshold/10000+salvageChance(s.place)/100)return rollSalvage()
  if(s.place>=homePorts){
   const region=s.place-homePorts
   return atlasIds[region].get(rollAtlas(maps[region][2],s))
@@ -326,15 +353,14 @@ function draw(){
   name.textContent=bagItem(id).name
   bag.append(index?", ":"",name)
  })
- const hasTrash=s.bag.some(id=>salvage.has(id))
- $("sell").textContent=hasTrash&&!total()?"Throw away garbage":
-  (hasTrash?"Sell fish and discard garbage":"Sell fish")+" - "+total()+" coins"
+ $("sell").textContent="Fish market · Sell fish"
 
+ const odds=regionalSpecials.filter(item=>item.place===s.place).map(item=>item.name+" "+item.chance+"%")
+ $("scuba").title=$("submerge").title="Same odds per spawn as fishing in "+ports[s.place]+". "+odds.join(" · ")
  $("submerge").textContent=(s.boat===submarineId||s.gear)?"Dive":"Scuba 60"
  $("scuba").textContent=s.boat===submarineId?"Dive in submarine":s.gear?"Dive for fish":"Scuba gear • 60"
  try{localStorage.ficsh1=JSON.stringify(s);$("save").textContent="Saved on this device"}catch{$("save").textContent="Saving unavailable in this browser"}
 }
-function total(){return s.bag.reduce((a,i)=>a+bagItem(i).value,0)}
 function say(t){$("message").textContent=t}
 // The first four sheets contain eight fish each. The last has a 3 by 3 grid.
 const catchSheets=Array.from({length:5},(_,i)=>{
@@ -343,10 +369,23 @@ const catchSheets=Array.from({length:5},(_,i)=>{
  return sheet
 })
 let landingTimer, lifting=null
-function showCatch(i,first=false){
+function catchArt(i){
  const item=bagItem(i),last=i>=32,cols=item.image?1:last?3:2,rows=item.image?1:last?3:4
  const cell=item.image?0:last?i-32:i%8
  const sheet=item.image||catchSheets[last?4:Math.floor(i/8)]
+ return {item,last,cols,rows,cell,sheet}
+}
+function paintCatch(element,{item,last,cols,rows,cell,sheet}){
+ const style=element.style
+ style.backgroundImage='url("'+sheet.src+'")'
+ style.backgroundSize=item.image?"contain":cols*100+"% "+rows*100+"%"
+ style.backgroundRepeat="no-repeat"
+ style.backgroundPosition=item.image?"center":(cell%cols)*100/(cols-1)+"% "+Math.floor(cell/cols)*100/(rows-1)+"%"
+ style.aspectRatio=item.image?"2/1":last?"1":"3/2"
+}
+function showCatch(i,first=false){
+ const art=catchArt(i)
+ const {item,cols,rows,cell,sheet}=art
  const reveal=()=>{
   clearTimeout(landingTimer)
   lifting=null
@@ -355,12 +394,7 @@ function showCatch(i,first=false){
   $("landing").hidden=false
   landingTimer=setTimeout(()=>$("landing").hidden=true,4200)
  }
- const style=$("specimen").style
- style.backgroundImage='url("'+sheet.src+'")'
- style.backgroundSize=item.image?"contain":cols*100+"% "+rows*100+"%"
- style.backgroundRepeat="no-repeat"
- style.backgroundPosition=item.image?"center":(cell%cols)*100/(cols-1)+"% "+Math.floor(cell/cols)*100/(rows-1)+"%"
- style.aspectRatio=item.image?"2/1":last?"1":"3/2"
+ paintCatch($("specimen"),art)
  $("caughtName").textContent=item.name
  $("caughtInfo").textContent=salvage.has(i)?"Garbage":item.rarity+" · "+item.value+" coins"
  if(ocean.hidden||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return reveal()
@@ -391,7 +425,7 @@ function play(on){
   ?"url(../maps/"+mapSlug(maps[s.place-homePorts][0])+".jpg)":""
  if(!on)$("sky").style.filter="none"
 }
-$("menu").onclick=()=>play(false)
+$("menu").onclick=()=>requestExit()
 
 $("stopFishing").onclick=()=>{
  if(mode!=="waiting"&&mode!=="cast")return
@@ -432,11 +466,120 @@ function hookFish(){
  function tick(){x=100-Math.abs(100-(performance.now()-start)/(s.level===3?20:13)%200);$("pin").style.left=x+"%";frame=requestAnimationFrame(tick)}
  tick()
 }
+function showMarket(message){
+ const counts=new Map()
+ for(const id of s.bag){
+  if(!salvage.has(id))counts.set(id,(counts.get(id)||0)+1)
+ }
+ $("marketCoins").textContent=s.cash+" coins"
+ $("marketStatus").textContent=message
+ const list=$("marketList")
+ list.replaceChildren()
+ if(!counts.size)list.textContent="No fish to sell. Bring your next catch here!"
+ $("claimFish").hidden=!!s.claimedFish160
+ const bulk=$("selectAllFish")
+ bulk.hidden=!counts.size
+ const choices=[]
+ const confirm=$("sellSelected")
+ function update(){
+  const selected=new Map()
+  let coins=0,quantity=0,valid=true
+  for(const {id,check,input,count,value,error} of choices){
+   const n=input.hidden?count:input.valueAsNumber
+   const invalid=check.checked&&(!Number.isInteger(n)||n<1||n>count)
+   error.hidden=!invalid
+   if(invalid)valid=false
+   else if(check.checked){
+    selected.set(id,n)
+    coins+=n*value
+    quantity+=n
+   }
+  }
+  const full=choices.every(({check,input})=>check.checked&&input.hidden)
+  bulk.textContent=full?"Clear selection":"Select all"
+  confirm.disabled=!valid||!quantity
+  confirm.textContent=!valid?"Check amounts":quantity?"Sell "+quantity+" fish · "+coins+" coins":"Sell selected"
+  return {selected,coins,quantity}
+ }
+ for(const [id,count] of counts){
+  const art=catchArt(id),{name,rarity,value}=art.item
+  const row=document.createElement("article")
+  row.innerHTML=`<input type="checkbox"><i></i><div><strong></strong><small></small></div>
+   <div class="quantity"><button>Sell all</button><button>Enter amount</button>
+   <input type="number" min="1" step="1" required value="1" inputmode="numeric" hidden>
+   <small class="error" hidden></small></div>`
+  paintCatch(row.querySelector("i"),art)
+  row.querySelector("strong").textContent=name+" × "+count
+  row.querySelector("small").textContent=rarity+" · "+value+" coins each"
+  const [check,input]=row.querySelectorAll("input")
+  const [all,custom]=row.querySelectorAll("button")
+  const error=row.querySelector(".error")
+  check.setAttribute("aria-label","Select "+name)
+  row.setAttribute("aria-label",name)
+  input.max=count
+  input.setAttribute("aria-label","Number of "+name+" to sell, 1 to "+count)
+  error.textContent="Enter a whole number from 1 to "+count+"."
+  choices.push({id,check,input,count,value,error,setChoice})
+  function setChoice(selected,partial=false){
+   check.checked=selected
+   input.hidden=!partial
+   all.setAttribute("aria-pressed",selected&&!partial)
+   custom.setAttribute("aria-pressed",partial)
+  }
+  check.onchange=()=>{setChoice(check.checked);update()}
+  all.onclick=()=>{setChoice(true);update()}
+  custom.onclick=()=>{
+   setChoice(true,true)
+   update()
+   input.focus();input.select()
+  }
+  input.oninput=update
+  list.append(row)
+ }
+ update()
+ bulk.onclick=()=>{
+  const select=choices.some(({check,input})=>!check.checked||!input.hidden)
+  for(const choice of choices)choice.setChoice(select)
+  update()
+ }
+ confirm.onclick=()=>{
+  const {selected,coins,quantity}=update()
+  if(confirm.disabled)return
+  const remaining=s.bag.filter(id=>{
+   const n=selected.get(id)
+   if(!n)return true
+   selected.set(id,n-1)
+   return false
+  })
+  if(s.bag.length-remaining.length!==quantity)return showMarket("Your bucket changed. Choose again.")
+  s.bag=remaining
+  finishSale(coins,"Sold "+quantity+" fish for "+coins+" coins.")
+ }
+ $("discard").hidden=!s.bag.some(id=>salvage.has(id))
+}
+function finishSale(amount,message){
+ s.cash+=amount
+ draw()
+ say(message)
+ showMarket(message)
+}
 $("sell").onclick=()=>{
- if(!s.bag.length)return say("Your bucket is empty.")
- const n=total(),trash=s.bag.some(id=>salvage.has(id))
- s.cash+=n;s.bag=[];draw()
- say((n?"Sold fish for "+n+" coins! ":"")+(trash?"Garbage discarded.":""))
+ showMarket("Check fish to sell all of that kind, or enter an amount.")
+ $("market").showModal()
+}
+$("claimFish").onclick=()=>{
+ if(s.claimedFish160)return
+ for(let id=0;id<160;id++){
+  s.bag.push(id)
+  recordCatch(id)
+ }
+ s.claimedFish160=true
+ finishSale(0,"Added one of each of the 160 fish to your bucket and collection.")
+}
+$("closeMarket").onclick=()=>$("market").close()
+$("discard").onclick=()=>{
+ s.bag=s.bag.filter(id=>!salvage.has(id))
+ finishSale(0,"Garbage discarded.")
 }
 $("scuba").onclick=()=>{
  if(!s.gear&&s.boat!==submarineId){
@@ -457,14 +600,14 @@ $("scuba").onclick=()=>{
 <script src="three.min.js"></script>
 <script src="tackle.js?v=167"></script>
 <script src="island3d.js?v=153"></script>
-<script src="voyage.js?v=175"></script>
+<script src="voyage.js?v=177"></script>
 <script src="profiles.js?v=2"></script>
-<script src="swimmers.js"></script>
+<script src="swimmers.js?v=175"></script>
 <script src="treasure.js?v=2"></script>
 <script src="wrecks.js?v=3"></script>
-<script src="habitat.js?v=5"></script>
+<script src="habitat.js?v=175"></script>
 <script src="reef2d.js?v=1"></script>
-<script src="reef.js?v=15"></script>
+<script src="reef.js?v=177"></script>
 <script src="galleon.js?v=3"></script>
 <script src="deck.js"></script>
 <script src="boarding.js?v=3"></script>

@@ -71,12 +71,18 @@ const regionalSpecials=[
  {name:'Zoogoneticus tequila',region:'Pine Island',chance:.5},
  {name:'Cotton-Candy Lobster',region:'Candy Land',chance:.1,rarity:'God'},
  {name:'Coelacanth',region:'Cursed Ship',chance:.1,rarity:'God'},
- {name:'Vaquita',region:'Sunset Cay',chance:.1,rarity:'God'}
+ {name:'Vaquita',region:'Sunset Cay',chance:.1,rarity:'God'},
+ {name:'Baiji',region:'Moonlit Marsh',chance:.01,rarity:'Divine',art:'baiji'},
+ {name:"Steller's sea cow",region:'Glacier Bay',chance:.1,rarity:'God',art:'cow'},
+ {name:'Golden Skiffa',region:'Pine Island',chance:.01,rarity:'Divine',art:'gold'},
+ {name:'Axolotl',region:'Moonlit Marsh',chance:.5,rarity:'Mythic',art:'axolotl'}
 ].map(item=>{
+ const value=item.rarity==='Divine'?1000:item.rarity==='God'?500:250
+ if(item.art)return {...item,...specialArt(item.art),value,recent:true}
  const image=new Image()
  const file=item.name.toLowerCase().replaceAll(' ','-')
  image.src=new URL('../fish/'+file+'.png',document.querySelector('script[src*="fish.js"]').src).href
- return {rarity:'Mythic',...item,value:item.rarity==='God'?500:250,image,recent:true}
+ return {rarity:'Mythic',...item,value,image,recent:true}
 })
 const wreckPorts=new Set()
 function salvageChance(place){return wreckPorts.has(place)?20:10}
