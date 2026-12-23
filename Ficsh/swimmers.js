@@ -1,7 +1,8 @@
 ﻿// Reconstruct thickness from the distance to the outline on both flanks.
 // Narrow fins stay thin and transparent areas between fin rays stay open.
 function swimmingBody(id){
- const raw=atob(fishProfiles[id]),w=160,h=raw.charCodeAt(0),rgba=new Uint8Array(w*h*4)
+ const raw=atob(fishProfiles[id]),w=160,h=raw.charCodeAt(0)
+ const rgba=new Uint8Array(w*h*4)
  const depth=new Float32Array(w*h)
  let cursor=1
  for(let x=0;x<w;x++){
@@ -27,7 +28,7 @@ function swimmingBody(id){
  map.minFilter=THREE.LinearMipmapLinearFilter
  map.generateMipmaps=true;map.needsUpdate=true
  const skin=new THREE.MeshStandardMaterial({map,alphaTest:.42,roughness:.37,metalness:.09,side:THREE.DoubleSide})
- if(!/squid|shrimp|lobster|vaquita|shark|ray|eel/i.test(fish[id].name)){
+ if(!/squid|shrimp|lobster|baiji|sea cow|axolotl|vaquita|shark|ray|eel/i.test(fish[id].name)){
   skin.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace("#include <roughnessmap_fragment>",`
     #include <roughnessmap_fragment>

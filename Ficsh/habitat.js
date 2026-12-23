@@ -1,8 +1,8 @@
-﻿function reefSpecies(place){
- const ids=new Set(place<homePorts?[...grounds[place],...waters[place]]:atlasIds[place-homePorts].values())
- ids.add(pupfishId)
- regionalSpecials.forEach((f,i)=>{if(f.place===place)ids.add(specialStart+i)})
- return [...ids]
+﻿// Each lane rolls once at fishing odds. Salvage rolls leave the lane empty.
+function reefSpecies(place){
+ const local=place<homePorts?new Set([...grounds[place],...waters[place]]).size:atlasIds[place-homePorts].size
+ const lanes=local+1+regionalSpecials.filter(item=>item.place===place).length
+ return Array.from({length:lanes},()=>catchFish()).filter(id=>!salvage.has(id))
 }
 
 const seaLevel=5,waterDepth=50,seaFloor=seaLevel-waterDepth

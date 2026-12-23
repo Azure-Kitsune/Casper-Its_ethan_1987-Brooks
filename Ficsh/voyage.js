@@ -58,9 +58,14 @@ $("start").onclick=()=>launch(-1)
 $("troll").onclick=()=>{
  if(mode||walker||ocean.hidden)return
  trolling=true
+ boat.trollDistance=0
  $("action").click()
 }
 $("island").onclick=()=>{launch(s.place);onFoot(true);say(s.place===cursedShip?"F boards your boat at the bow.":"W/S walk · A/D turn · F boards at the pier.")}
+function requestExit(){
+ keys.clear()
+ if(window.confirm("Leave the game and return to the start screen?"))leave()
+}
 function leave(i){
  shipDefense.reset()
  cancelAnimationFrame(trip);keys.clear();ocean.hidden=true
@@ -76,6 +81,13 @@ if(parent!==window){
   if(event.data?.type==="fish-guide"){
    const {place,boat,hook,bait,level}=s
    parent.postMessage({type:"fish-guide",place,boat,hook,bait,level},"*")
+   return
+  }
+  if(event.data?.type==="fish-market"){
+   if($("market").open)return
+   keys.clear()
+   if(mode)change("","Fishing stopped to visit the fish market.")
+   $("sell").click()
    return
   }
   if(event.data?.type==="equipment"){
@@ -128,7 +140,7 @@ window.addEventListener("keydown",e=>{
  if((k==="e"&&mode==="cast")||((k==="z"||k===" ")&&!mode))$("action").click()
  if(!ocean.hidden&&k==="b"&&walker)$("services").click()
  if(!ocean.hidden&&k==="f")$("port").click()
- if(!ocean.hidden&&k==="escape")leave()
+ if(!ocean.hidden&&k==="escape")requestExit()
 })
 window.addEventListener("keyup",e=>keys.delete(keyName(e)))
 window.addEventListener("blur",()=>keys.clear())
@@ -141,11 +153,21 @@ function sail(now){
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  const b=boat
  if(lifting&&keys.size)lifting.reveal()
+ if($("market").open){trip=requestAnimationFrame(sail);return}
  shipDefense.tick(dt)
  if(mode==="dive"||$("store").open){trip=requestAnimationFrame(sail);return}
  if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}
  const stopped=shipDefense.player||$("shipChest").open||mode&&!trolling
  b.turn=stopped?0:keys.has("d")-keys.has("a")
+ // Steer along the shoreline before the collision boundary stops the boat.
+ if(trolling&&!stopped&&!b.turn&&!keys.has("s")){
+  const shore=islands.find(p=>dist(p)<92)
+  if(shore){
+   const heading=Math.atan2(shore.y-b.y,shore.x-b.x)-b.a
+   const bearing=Math.atan2(Math.sin(heading),Math.cos(heading))
+   if(Math.abs(bearing)<Math.PI/2)b.turn=bearing>0?-1:1
+  }
+ }
  b.bank+=(b.turn-b.bank)*(1-Math.exp(-5*dt))
  b.a+=b.turn*dt*1.5
  const throttle=keys.has("w")||keys.has("s")
@@ -154,6 +176,7 @@ function sail(now){
  const speed=stopped?0:throttle*(38+10*s.boat)
  b.v+=(speed-b.v)*(1-Math.exp(-dt*4))
  if(stopped)b.v=0
+ const oldX=b.x,oldY=b.y
  b.x+=Math.cos(b.a)*b.v*dt;b.y+=Math.sin(b.a)*b.v*dt
  const sorted=[...islands].sort((a,b)=>dist(a)-dist(b)),p=sorted[0]
  if(dist(p)<58){
@@ -161,6 +184,7 @@ function sail(now){
   b.x=p.x+58*Math.cos(angle);b.y=p.y+58*Math.sin(angle);b.v=0
  }
  near=dist(p)<95?p.i:null
+ if(trolling)b.trollDistance+=Math.hypot(b.x-oldX,b.y-oldY)
  if(!stopped)s.place=p.i
  $("port").disabled=near==null||!!mode
  render(now,sorted)
@@ -234,9 +258,10 @@ function drawSea(now,horizon,heading){
  ctx.restore()
  return {hours,daylight,twilight,shade:(1-daylight)*.29}
 }
-function finishLight(light){
+function finishLight(light,cockpit=false){
  ctx.fillStyle='rgba(2,10,38,'+light.shade+')'
  ctx.fillRect(0,0,w,h)
+ if(cockpit)subCockpit(ctx,w,h,0,Math.abs(boat.v)*3.6)
  const minutes=Math.floor(light.hours*60)
  label(String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'),w-100,82,14)
 }
@@ -286,15 +311,32 @@ function render(now,sorted){
    if(p.i!==cursedShip&&d<420)drawPier(f,y,3,(u,v)=>[(d-v)*Math.sin(angle)+u*Math.cos(angle),(d-v)*Math.cos(angle)-u*Math.sin(angle)],d>180)
   }
  }
- finishLight(light)
+ const cockpit=s.boat===submarineId&&!player
+ finishLight(light,cockpit)
  if(s.boat!==submarineId)shipDefense.paint(t,light)
  if(player)return
+ if(trolling)label("Trolling · "+Math.floor(b.trollDistance)+" m",c,55,14)
  const target=sorted[0]
  const arrived=near===target.i
  const bearing=Math.atan2(target.y-b.y,target.x-b.x)-heading
  const angle=Math.atan2(Math.sin(bearing),Math.cos(bearing))
  const turn=Math.abs(angle)<.1?"↑":angle<0?"←":"→"
- label(turn+" "+ports[target.i]+" · "+Math.round(dist(target))+" m"+(arrived?" · F Exit":""),c,28,w<540?13:16)
+ const destination=turn+" "+ports[target.i]+" · "+Math.round(dist(target))+" m"+(arrived?" · F Exit":"")
+ if(cockpit){
+  ctx.save()
+  ctx.font="bold "+(w<540?13:16)+"px system-ui"
+  ctx.textAlign="center";ctx.textBaseline="middle"
+  // Keep the instrument panel clear of the music and settings buttons.
+  const left=120,right=w-12
+  const width=Math.min(right-left,ctx.measureText(destination).width+28)
+  const x=Math.max(c,left+width/2)
+  ctx.beginPath()
+  ctx.roundRect(x-width/2,3,width,29,12)
+  ctx.fillStyle="#081e29";ctx.fill()
+  ctx.strokeStyle="#78bcb9";ctx.lineWidth=1.5;ctx.stroke()
+  ctx.fillStyle="#dcfff6";ctx.fillText(destination,x,18,width-18)
+  ctx.restore()
+ }else label(destination,c,28,w<540?13:16)
  oval(53,86,42,42,"#041932cc")
  for(const p of islands){
   const a=Math.atan2(p.y-b.y,p.x-b.x)-heading
@@ -308,7 +350,6 @@ function render(now,sorted){
  ctx.save();ctx.textBaseline="middle"
  label(Math.round(Math.abs(b.v)*3.6)+" km/h",w-100,54,14)
  ctx.restore()
- if(s.boat===submarineId)subCockpit(ctx,w,h,0,Math.abs(b.v)*3.6)
 
  if((mode==="cast"||mode==="waiting"||lifting)&&world3D?.paint(now,null,y,f)){
   if(lifting)liftFish(now,world3D.tip.x,world3D.tip.y)
@@ -497,7 +538,7 @@ function liftFish(now,tipX,tipY){
  ctx.translate(mouthX,mouthY)
  ctx.rotate(tilt)
  if(landingHook.naturalWidth){
-  ctx.filter=["none","sepia(1) hue-rotate(155deg) saturate(4)","sepia(1) saturate(4)"][s.hook]
+  ctx.filter=catalog.hook[s.hook][3]?.filter||"none"
   ctx.drawImage(landingHook,-42*scale,-115*scale,80*scale,130*scale)
  }
  ctx.restore()

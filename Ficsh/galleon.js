@@ -234,7 +234,7 @@ function pirate(i){
   wheel.rotation.z=-boat.bank*.86;wheel.visible=!mode&&!lifting
   fleet(t,raid)
   const rival=raid?.target
-  sail.material.color.setHex(rival?0xd34844:0xffffff)
+  sail.material.color.setHex(rival?0xd34844:(catalog.boat[s.boat][3]?.sail??0xffffff))
   surface.color.setHex(rival?0x99544b:0xffffff)
   strongbox.lid.rotation.x=rival?0:open?-1.9:-.69
   strongbox.hoard.visible=!rival&&!!(s.cash||s.seaGems||Object.keys(s.jewels||{}).length)

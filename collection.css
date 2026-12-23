@@ -40,14 +40,16 @@ dialog.collectionWindow{width:min(960px,96vw);height:90dvh;padding:0;background:
  to{transform:translate(-50%,-50%) rotate(var(--angle)) translateY(clamp(-155px,-24vw,-80px)) scale(1.25);opacity:0}
 }
 
-.God{--tone:white}
-:is(.Common,.Uncommon,.Rare,.Legendary,.Mythic,.God){
+.Divine{--tone:#ffe184;--marble:linear-gradient(115deg,#fff6d5,#ffc048,#92fff6,#fff6d5)}
+.God{
+ --tone:white;
+ --marble:url("god-marble.svg?v=163");
  --vein-position:50% 50%;
 }
 .fishTile:nth-child(3n+1){--vein-position:12% 25%}
 .fishTile:nth-child(3n+2){--vein-position:83% 70%}
 .fishTile .rarity,.catchText,#landing #caughtName,#landing #caughtInfo,.fishTile .speciesName{
- background:var(--tone) url("god-marble.svg?v=163") var(--vein-position) / 320px 80px;
+ background:var(--tone) var(--marble,none) var(--vein-position,center) / 320px 80px;
  font-weight:900;
 }
 .catchText,#landing #caughtName,#landing #caughtInfo,.fishTile .speciesName{

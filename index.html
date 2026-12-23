@@ -26,24 +26,25 @@
   </style>
 </head>
 <body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html?v=170"></iframe>
+  <iframe title="Play Ficsh" src="Ficsh/index.html?v=179"></iframe>
   <nav aria-label="Fishing tools">
-    <button id="openCollection" aria-haspopup="dialog">Fish collection · 156</button>
+    <button id="openCollection" aria-haspopup="dialog">Fish collection · 160</button>
   </nav>
   <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <header><strong id="settingsTitle">Settings</strong><button id="resume" aria-label="Close settings">×</button></header>
+    <button id="fishMarket" aria-haspopup="dialog">Fish Market</button>
     <button id="equipment">Boats &amp; hooks</button>
     <button id="missingHere">Missing fish here</button>
     <button id="localFish">New fish here</button>
-    <button id="showFish">Fish collection · 156</button>
+    <button id="showFish">Fish collection · 160</button>
     <button id="leave">Leave game</button>
   </dialog>
   <dialog id="collection" aria-label="Fish collection">
     <form method="dialog">
       <select aria-label="Collection">
-        <option value="all">All 156 fish</option>
-        <option value="new">72 new fish</option>
+        <option value="all">All 160 fish</option>
+        <option value="new">76 new fish</option>
         <option value="here">New fish here</option>
         <option value="local">Local fish</option>
         <option value="islands">Ficsh islands</option>
@@ -58,11 +59,16 @@
     const settings = document.querySelector('#settings')
     document.querySelector('#gear').onclick = () => settings.showModal()
     document.querySelector('#resume').onclick = () => settings.close()
+    document.querySelector('#fishMarket').onclick = () => {
+      settings.close()
+      game.contentWindow.postMessage({type:'fish-market'}, '*')
+    }
     document.querySelector('#equipment').onclick = () => {
       settings.close()
       game.contentWindow.postMessage({type:'equipment'}, '*')
     }
     document.querySelector('#leave').onclick = () => {
+      if (!window.confirm('Leave the game and return to the start screen?')) return
       settings.close()
       game.contentWindow.postMessage({type:'ficsh-leave'}, '*')
     }
@@ -81,7 +87,7 @@
     window.addEventListener('message',event=>{
       if(event.source!==game.contentWindow || event.data?.type!=='fish-guide' || !collection.open)return
       const {place,boat,hook,bait,level}=event.data
-      const params=new URLSearchParams({group:region.value,place,boat,hook,bait,level,missing:Number(missingOnly),v:164})
+      const params=new URLSearchParams({group:region.value,place,boat,hook,bait,level,missing:Number(missingOnly),v:178})
       gallery.src='Fish-Unlocked.html?'+params
     })
     document.querySelector('#missingHere').onclick = () => openCollection('local',true)
