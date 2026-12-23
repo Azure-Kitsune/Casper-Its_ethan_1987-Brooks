@@ -163,10 +163,11 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <small id="chances"></small>
 <div id="items"></div>
 </dialog>
-<link rel="stylesheet" href="../collection.css?v=165">
+<link rel="stylesheet" href="../collection.css?v=175">
 <script src="../collection.js?v=167"></script>
 <script src="submarine.js"></script>
-<script src="fish.js?v=169"></script>
+<script src="special-art.js"></script>
+<script src="fish.js?v=175"></script>
 <script src="salvage.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
@@ -301,13 +302,13 @@ $("category").onchange=shop
 function catchFish(){
  const roll=Math.random()
  if(roll<pupfishChance/100)return pupfishId
- let threshold=pupfishChance*10
+ let threshold=pupfishChance*100
  for(const [index,item] of regionalSpecials.entries()){
   if(item.place!==s.place)continue
-  threshold+=item.chance*10
-  if(roll<threshold/1000)return specialStart+index
+  threshold+=Math.round(item.chance*100)
+  if(roll<threshold/10000)return specialStart+index
  }
- if(roll<threshold/1000+salvageChance(s.place)/100)return rollSalvage()
+ if(roll<threshold/10000+salvageChance(s.place)/100)return rollSalvage()
  if(s.place>=homePorts){
   const region=s.place-homePorts
   return atlasIds[region].get(rollAtlas(maps[region][2],s))
@@ -342,6 +343,8 @@ function draw(){
  })
  $("sell").textContent="Fish market · Sell fish"
 
+ const odds=regionalSpecials.filter(item=>item.place===s.place).map(item=>item.name+" "+item.chance+"%")
+ $("scuba").title=$("submerge").title="Same odds per spawn as fishing in "+ports[s.place]+". "+odds.join(" · ")
  $("submerge").textContent=(s.boat===submarineId||s.gear)?"Dive":"Scuba 60"
  $("scuba").textContent=s.boat===submarineId?"Dive in submarine":s.gear?"Dive for fish":"Scuba gear • 60"
  try{localStorage.ficsh1=JSON.stringify(s);$("save").textContent="Saved on this device"}catch{$("save").textContent="Saving unavailable in this browser"}
@@ -410,7 +413,7 @@ function play(on){
   ?"url(../maps/"+mapSlug(maps[s.place-homePorts][0])+".jpg)":""
  if(!on)$("sky").style.filter="none"
 }
-$("menu").onclick=()=>play(false)
+$("menu").onclick=()=>requestExit()
 
 $("stopFishing").onclick=()=>{
  if(mode!=="waiting"&&mode!=="cast")return
@@ -570,13 +573,13 @@ $("scuba").onclick=()=>{
 <script src="three.min.js"></script>
 <script src="tackle.js?v=167"></script>
 <script src="island3d.js?v=153"></script>
-<script src="voyage.js?v=174"></script>
+<script src="voyage.js?v=175"></script>
 <script src="profiles.js?v=2"></script>
-<script src="swimmers.js"></script>
+<script src="swimmers.js?v=175"></script>
 <script src="treasure.js?v=2"></script>
 <script src="wrecks.js?v=3"></script>
-<script src="habitat.js?v=5"></script>
-<script src="reef.js?v=14"></script>
+<script src="habitat.js?v=175"></script>
+<script src="reef.js?v=175"></script>
 <script src="galleon.js?v=2"></script>
 <script src="deck.js"></script>
 <script src="boarding.js?v=2"></script>

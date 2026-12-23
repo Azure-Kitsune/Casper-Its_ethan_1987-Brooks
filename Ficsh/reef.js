@@ -71,7 +71,7 @@ function startDive(){
   else{
    const model=swimmingBody(id)
    bodies.push(model.geometry)
-   model.scale.setScalar(/shark|marlin|squid|sturgeon|vaquita|manta/i.test(fish[id].name)?3.2:/minnow|pupfish|shrimp|sprat/i.test(fish[id].name)?.84:1.65)
+   model.scale.setScalar(/shark|marlin|squid|sturgeon|baiji|sea cow|vaquita|manta/i.test(fish[id].name)?3.2:/minnow|pupfish|shrimp|sprat/i.test(fish[id].name)?.84:1.65)
    obj.add(model)
   }
  }
@@ -242,7 +242,7 @@ function startDive(){
    }
    const phase=i*2.4+t*(.22+i%5*.024),radius=4+i%4
    obj.position.set(Math.sin(phase)*radius+(i%3-1)*3,
-    seaLevel-4-(i-3)*(waterDepth-7)/(species.length-1)+.65*Math.sin(t*.62+i),-3-i*7%10+Math.cos(phase)*1.9)
+    seaLevel-4-(i-3)*(waterDepth-7)/Math.max(1,species.length-1)+.65*Math.sin(t*.62+i),-3-i*7%10+Math.cos(phase)*1.9)
    obj.rotation.y=Math.atan2(-1.9*Math.sin(phase),-radius*Math.cos(phase))
    obj.rotation.z=-.085*Math.cos(t+i)
    const geo=obj.children[0].geometry,points=geo.attributes.position

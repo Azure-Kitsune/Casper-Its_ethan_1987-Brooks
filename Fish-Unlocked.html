@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fish collection</title>
-<link rel="stylesheet" href="collection.css?v=165">
+<link rel="stylesheet" href="collection.css?v=175">
 <style>
 .fishBook button,.fishBook select{
  font:700 14px system-ui;color:#b6fff0;background:#103c48;border:1px solid #42918f;
@@ -49,7 +49,7 @@
 <body style="background:#061725">
 <nav style="text-align:center;padding:18px;font:600 16px system-ui">
 <a style="color:#79e5dc" href="?group=all">All fish</a> ·
-<a style="color:#79e5dc" href="?group=new">72 new fish</a> ·
+<a style="color:#79e5dc" href="?group=new">76 new fish</a> ·
 <a style="color:#79e5dc" href="Fish-Unlocked.html">Fishing Atlas</a> ·
 <a style="color:#79e5dc" href="?islands">Ficsh islands</a>
 </nav>
@@ -64,7 +64,8 @@
  <div id="oddsNote"></div>
  <div class="fishGrid"></div>
 </main>
-<script src="Ficsh/fish.js?v=169"></script>
+<script src="Ficsh/special-art.js"></script>
+<script src="Ficsh/fish.js?v=175"></script>
 <script src="collection.js?v=167"></script>
 <script>
 const params=new URLSearchParams(location.search)
@@ -120,7 +121,7 @@ const entries=[...regionalEntries,mythicEntry,...islandEntries(),...atlasEntries
  if(group==='new'||group==='here')return item.recent
  return group==='all'||local||item===mythicEntry||item.group===group
 }).sort((a,b)=>Number(!!b.recent)-Number(!!a.recent))
-document.getElementById('oddsNote').textContent=(local?locationName+' · ':'')+'Chance per successful catch with equipped gear'
+document.getElementById('oddsNote').textContent=(local?locationName+' · ':'')+'Chance per catch or dive spawn with equipped gear'
 const owned={islands:new Set(),atlas:new Set()}
 if(window.parent!==window)document.querySelector('nav').hidden=true
 try{
@@ -134,7 +135,7 @@ const isCaught=item=>owned[item.group].has(item.name)
 const book=document.getElementById('gallery')
 const filter=book.querySelector('.missing'),grid=book.querySelector('.fishGrid')
 const sort=document.getElementById('sort')
-const tiers=['Common','Uncommon','Rare','Legendary','Mythic','God']
+const tiers=['Common','Uncommon','Rare','Legendary','Mythic','God','Divine']
 const byName=(a,b)=>a.name.localeCompare(b.name)
 if(local)document.getElementById('heading').textContent=locationName
 if(params.get('missing')==='1'){

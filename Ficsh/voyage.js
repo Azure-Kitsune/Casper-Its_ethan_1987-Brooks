@@ -61,6 +61,10 @@ $("troll").onclick=()=>{
  $("action").click()
 }
 $("island").onclick=()=>{launch(s.place);onFoot(true);say(s.place===cursedShip?"F boards your boat at the bow.":"W/S walk · A/D turn · F boards at the pier.")}
+function requestExit(){
+ keys.clear()
+ if(window.confirm("Leave the game and return to the start screen?"))leave()
+}
 function leave(i){
  shipDefense.reset()
  cancelAnimationFrame(trip);keys.clear();ocean.hidden=true
@@ -135,7 +139,7 @@ window.addEventListener("keydown",e=>{
  if((k==="e"&&mode==="cast")||((k==="z"||k===" ")&&!mode))$("action").click()
  if(!ocean.hidden&&k==="b"&&walker)$("services").click()
  if(!ocean.hidden&&k==="f")$("port").click()
- if(!ocean.hidden&&k==="escape")leave()
+ if(!ocean.hidden&&k==="escape")requestExit()
 })
 window.addEventListener("keyup",e=>keys.delete(keyName(e)))
 window.addEventListener("blur",()=>keys.clear())
