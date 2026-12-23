@@ -28,7 +28,8 @@
  })
  let raid=null,nextRaid=45,selected=0,reload=0,flash=0,feedback="",paintShip,boxPos
  const aim={x:0,y:0}
- function aboard(){return !ocean.hidden&&!walker&&s.boat!==submarineId}
+ let canRender=!!world3D
+ function aboard(){return canRender&&!ocean.hidden&&!walker&&s.boat!==submarineId}
  function ready(){return !paused&&aboard()&&!mode&&!lifting&&!document.querySelector("dialog[open]")}
  function select(i){
   selected=i
@@ -212,7 +213,9 @@
   line(color,2,x-21,y,x+21,y);line(color,2,x,y-21,x,y+21)
  }
  function paint(t,light){
-  paintShip??=makeGalleon()
+  if(!canRender)return
+  try{paintShip??=makeGalleon()}
+  catch{canRender=false;reset();return}
   boxPos=paintShip(t,light,raid,vault.open,player)
   if(raid)overlay()
  }

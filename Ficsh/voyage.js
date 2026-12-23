@@ -509,7 +509,7 @@ function liftFish(now,tipX,tipY){
  ctx.translate(mouthX,mouthY)
  ctx.rotate(tilt)
  if(landingHook.naturalWidth){
-  ctx.filter=["none","sepia(1) hue-rotate(155deg) saturate(4)","sepia(1) saturate(4)"][s.hook]
+  ctx.filter=catalog.hook[s.hook][3]?.filter||"none"
   ctx.drawImage(landingHook,-42*scale,-115*scale,80*scale,130*scale)
  }
  ctx.restore()
