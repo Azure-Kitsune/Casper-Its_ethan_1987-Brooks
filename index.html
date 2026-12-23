@@ -26,7 +26,7 @@
   </style>
 </head>
 <body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html?v=168"></iframe>
+  <iframe title="Play Ficsh" src="Ficsh/index.html?v=169"></iframe>
   <nav aria-label="Fishing tools">
     <button id="openCollection" aria-haspopup="dialog">Fish collection · 156</button>
   </nav>
@@ -98,7 +98,9 @@
     game.addEventListener("load",()=>{if(collection.open)loadCollection()})
     region.onchange = () => { missingOnly=false; loadCollection() }
     collection.onclose = () => { if (!collection.open) gallery.removeAttribute('src') }
+    const menus=new MutationObserver(()=>game.contentWindow.postMessage({type:"menu-state",open:settings.open||collection.open},"*"))
     for (const dialog of [settings, collection]) {
+      menus.observe(dialog,{attributes:true,attributeFilter:["open"]})
       dialog.addEventListener('close', () => {
         if (!document.querySelector('dialog[open]')) game.contentWindow.focus()
       })

@@ -34,7 +34,7 @@ const waters=[[0,1,0,1,2,3],[2,3,3,0,1,4],[1,1,0,4,4,5]]
 const ports=["Pine Island","Sunset Cay","Frost Isle"]
 
 function catchPool(place,boat=0,bait=0,hook=0,level=0){
- const pool=grounds[place].concat(...Array(5).fill(waters[place]),...Array(9).fill(offshore[boat]))
+ const pool=grounds[place].concat(...Array(5).fill(waters[place]),...Array(9).fill(offshore[Math.min(boat,2)]))
  return pool.flatMap(i=>{
   const {name,rarity}=fish[i]
   return Array(gearWeight(rarity,boat,hook,level)*baitWeight(bait,name,rarity)).fill(i)
@@ -78,14 +78,18 @@ const regionalSpecials=[
  image.src=new URL('../fish/'+file+'.png',document.querySelector('script[src*="fish.js"]').src).href
  return {rarity:'Mythic',...item,value:item.rarity==='God'?500:250,image,recent:true}
 })
+const wreckPorts=new Set()
+function salvageChance(place){return wreckPorts.has(place)?20:10}
 function assignRegions(regions){
+ wreckPorts.clear()
+ regions.forEach((name,i)=>{if(name==="Cursed Ship"||name==="Pirate Village")wreckPorts.add(i)})
  for(const item of regionalSpecials){
   item.place=regions.indexOf(item.region)
   item.atlas=item.place>=3
  }
 }
 function regionalShare(place){
- return (100-pupfishChance-regionalSpecials.reduce((sum,item)=>sum+(item.place===place?item.chance:0),0))/100
+ return (100-pupfishChance-salvageChance(place)-regionalSpecials.reduce((sum,item)=>sum+(item.place===place?item.chance:0),0))/100
 }
 function makePupfish(){
  const image=new Image()
