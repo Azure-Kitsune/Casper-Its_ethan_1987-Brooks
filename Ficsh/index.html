@@ -70,7 +70,6 @@ button:disabled{opacity:.6;cursor:default}
 body:not(.aboard) #helm,.casting:not(.trolling) #helm{display:none}
 body:not(.aboard) #troll,.casting #troll{display:none}
 #troll{width:100%;margin:7px 0 0;color:#83f4df}
-#picker{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:5}
 .hooked #message{color:#ffda70;font-weight:900}
 .hooked #track{box-shadow:0 0 14px #60ffbd88}
 #landing{position:fixed;z-index:4;pointer-events:none;top:36%;left:50%;transform:translate(-50%,-50%);width:min(84vw,450px,65vh);text-align:center;animation:land 4.2s both}
@@ -107,7 +106,6 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 @media(max-width:600px){#raidStatus,#weapons button,#shipBar button{font-size:12px;padding:7px}#shipBar,#raidStatus{top:112px}#vaultGems{font-size:13px}}
 </style>
 <div id="sky"></div>
-<iframe hidden id="picker" title="Choose a fishing map"></iframe>
 <figure id="landing" hidden style="margin:0">
  <div id="specimen"></div>
  <figcaption><strong id="caughtName"></strong><span id="caughtInfo"></span></figcaption>
@@ -117,7 +115,6 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <main>
 <h1>Ficsh</h1>
 <button id="start" class="gold">Start Ficshing Adventure</button>
-<a id="atlas" style="color:ivory;margin-top:24px" href="../atlas.html">Choose a map</a>
 <section hidden>
 <header><button id="menu" aria-label="Main menu">Ficsh</button><span id="coins"></span></header>
 <button id="island" style="width:100%"></button>
@@ -380,7 +377,6 @@ function change(m,t){
 }
 function play(on){
  playMusic(on)
- $("atlas").hidden=on
  if(parent!==window)parent.postMessage({type:"ficsh-play",active:on},"*")
  panel.hidden=!on;$("start").hidden=document.querySelector("h1").hidden=on
  change("","Z casts your line. Q shakes the bait. E reels in after a bite.")
@@ -465,25 +461,13 @@ $("scuba").onclick=()=>{
 <script src="deck.js"></script>
 <script src="boarding.js?v=2"></script>
 <script>
-const picker=$("picker")
-function chooseMap(){
- picker.src="../atlas.html"
- picker.hidden=false
-}
-$("atlas").onclick=e=>{e.preventDefault();chooseMap()}
 function openMap(region){
- picker.hidden=true
  if(region<0)return
  leave(homePorts+region)
 }
 const mapSlug=name=>name.toLowerCase().replaceAll(" ","-")
-window.addEventListener("message",event=>{
- if(event.source!==picker.contentWindow||event.data?.type!=="atlas-open")return
- openMap(maps.findIndex(([name])=>name===event.data.name))
-})
 const requestedMap=new URLSearchParams(location.search).get("map")
 if(requestedMap)openMap(maps.findIndex(([name])=>mapSlug(name)===requestedMap))
-else if(parent!==window)chooseMap()
 </script>
 </html>
 
