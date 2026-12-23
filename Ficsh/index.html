@@ -158,7 +158,7 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <dialog id="market" aria-label="Fish market">
 <header><strong>Fish market</strong><span id="marketCoins"></span><button id="closeMarket" aria-label="Close market">×</button></header>
 <div id="marketStatus" role="status"></div>
-<div class="bulk"><button id="selectAllFish">Select all</button><button id="claimFish">Claim all 160 fish</button></div>
+<div class="bulk"><button id="selectAllFish">Select all</button></div>
 <div id="marketList"></div>
 <div class="row"><button id="discard">Discard garbage</button><button id="sellSelected" class="gold" disabled>Sell selected</button></div>
 </dialog>
@@ -171,8 +171,7 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <link rel="stylesheet" href="../collection.css?v=175">
 <script src="../collection.js?v=167"></script>
 <script src="submarine.js"></script>
-<script src="special-art.js"></script>
-<script src="fish.js?v=175"></script>
+<script src="fish.js?v=178"></script>
 <script src="salvage.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
@@ -469,7 +468,6 @@ function showMarket(message){
  const list=$("marketList")
  list.replaceChildren()
  if(!counts.size)list.textContent="No fish to sell. Bring your next catch here!"
- $("claimFish").hidden=!!s.claimedFish160
  const bulk=$("selectAllFish")
  bulk.hidden=!counts.size
  const choices=[]
@@ -560,15 +558,6 @@ $("sell").onclick=()=>{
  showMarket("Check fish to sell all of that kind, or enter an amount.")
  $("market").showModal()
 }
-$("claimFish").onclick=()=>{
- if(s.claimedFish160)return
- for(let id=0;id<160;id++){
-  s.bag.push(id)
-  recordCatch(id)
- }
- s.claimedFish160=true
- finishSale(0,"Added one of each of the 160 fish to your bucket and collection.")
-}
 $("closeMarket").onclick=()=>$("market").close()
 $("discard").onclick=()=>{
  s.bag=s.bag.filter(id=>!salvage.has(id))
@@ -594,8 +583,8 @@ $("scuba").onclick=()=>{
 <script src="tackle.js?v=167"></script>
 <script src="island3d.js?v=153"></script>
 <script src="voyage.js?v=175"></script>
-<script src="profiles.js?v=2"></script>
-<script src="swimmers.js?v=175"></script>
+<script src="profiles.js?v=178"></script>
+<script src="swimmers.js?v=178"></script>
 <script src="treasure.js?v=2"></script>
 <script src="wrecks.js?v=3"></script>
 <script src="habitat.js?v=175"></script>
