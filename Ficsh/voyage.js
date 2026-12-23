@@ -322,19 +322,24 @@ function render(now,sorted){
  const angle=Math.atan2(Math.sin(bearing),Math.cos(bearing))
  const turn=Math.abs(angle)<.1?"↑":angle<0?"←":"→"
  const destination=turn+" "+ports[target.i]+" · "+Math.round(dist(target))+" m"+(arrived?" · F Exit":"")
- if(cockpit){
+ if(cockpit||localDeveloper){
   ctx.save()
   ctx.font="bold "+(w<540?13:16)+"px system-ui"
   ctx.textAlign="center";ctx.textBaseline="middle"
   // Keep the instrument panel clear of the music and settings buttons.
-  const left=120,right=w-12
+  const left=localDeveloper?(w<=680?132:224):120,right=w-12
   const width=Math.min(right-left,ctx.measureText(destination).width+28)
   const x=Math.max(c,left+width/2)
-  ctx.beginPath()
-  ctx.roundRect(x-width/2,3,width,29,12)
-  ctx.fillStyle="#081e29";ctx.fill()
-  ctx.strokeStyle="#78bcb9";ctx.lineWidth=1.5;ctx.stroke()
-  ctx.fillStyle="#dcfff6";ctx.fillText(destination,x,18,width-18)
+  if(cockpit){
+   ctx.beginPath()
+   ctx.roundRect(x-width/2,3,width,29,12)
+   ctx.fillStyle="#081e29";ctx.fill()
+   ctx.strokeStyle="#78bcb9";ctx.lineWidth=1.5;ctx.stroke()
+  }else{
+   ctx.strokeStyle="#042444";ctx.lineWidth=4;ctx.lineJoin="round"
+   ctx.strokeText(destination,x,22,width-18)
+  }
+  ctx.fillStyle=cockpit?"#dcfff6":"#fff7dc";ctx.fillText(destination,x,cockpit?18:22,width-18)
   ctx.restore()
  }else label(destination,c,28,w<540?13:16)
  oval(53,86,42,42,"#041932cc")
