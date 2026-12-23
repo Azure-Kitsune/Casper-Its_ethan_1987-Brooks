@@ -121,7 +121,12 @@
    return
   }
   lock.close()
-  refresh("Choose a fish, port, or equipment upgrade.")
+  if(!s.adminTitles){
+   s.adminTitles=true
+   draw()
+   if(panel.hidden)$("sky").style.filter="none"
+  }
+  refresh("All titles unlocked. "+$("save").textContent)
   dialog.showModal()
  }
  $("adminClose").onclick=()=>dialog.close()

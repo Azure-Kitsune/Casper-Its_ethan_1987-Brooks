@@ -153,7 +153,7 @@ function sail(now){
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  const b=boat
  if(lifting&&keys.size)lifting.reveal()
- if($("market").open||$("adminLock")?.open||$("adminPanel")?.open){trip=requestAnimationFrame(sail);return}
+ if($("market").open||$("titles").open||$("adminLock")?.open||$("adminPanel")?.open){trip=requestAnimationFrame(sail);return}
  shipDefense.tick(dt)
  if(mode==="dive"||$("store").open){trip=requestAnimationFrame(sail);return}
  if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}

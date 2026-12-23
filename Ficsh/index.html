@@ -15,6 +15,14 @@ button:hover,select:hover{filter:brightness(1.2)}
 button:active{transform:translateY(2px)}
 .gold{background:#ffd36b;color:#172338;box-shadow:0 5px #c07634;font-weight:850}
 #start{padding:18px 28px;border-radius:40px}
+.titleBadge{display:block;margin:0 auto 6px;padding:5px 13px;font-size:14px;background:#061c32;color:#ffda78;border:1px solid #ba9555}
+#startTitle{margin:20px 0 0}
+#start[hidden]+#startTitle,.casting #playTitle{display:none}
+#titleList button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;margin-top:7px;padding:10px 14px}
+#titleList button:disabled{opacity:1;cursor:default;color:#bbccda;background:#10283e}
+#titleList button[aria-pressed=true]{color:#ffdf8e;border-color:#f2be58;background:#393128}
+#titleList small{display:block;color:#b6d6e3;margin:3px 0 0}
+#titleList b{font-size:13px}
 #adminCode{min-width:0;flex:1;background:#041933;color:ivory;border:1px solid #427287;border-radius:12px;padding:12px;font:inherit}
 #lockError{color:#ffbca3}
 #adminOpen{position:fixed;top:6px;left:116px;height:32px;z-index:32;font-size:14px;padding:7px 10px;color:#ffda78}
@@ -85,7 +93,7 @@ article small{margin:5px 0;font-weight:400}
 article button{font-size:14px;min-width:100px}
 button:disabled{opacity:.6;cursor:default}
 .aboard section{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:8px;width:min(96%,470px);padding:10px 14px}
-.aboard section>:not(#message,#track,#action,#shake,#helm,#stopFishing,#troll){display:none}
+.aboard section>:not(#playTitle,#message,#track,#action,#shake,#helm,#stopFishing,#troll){display:none}
 .aboard p{min-height:0;margin:0 0 6px;font-size:14px;text-align:center}
 .aboard button{padding:8px;font-size:14px;touch-action:none;user-select:none}
 .aboard.casting #action{width:55%}
@@ -151,8 +159,10 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <main>
 <h1>Ficsh</h1>
 <button id="start" class="gold">Start Ficshing Adventure</button>
+<button id="startTitle" class="titleBadge" aria-haspopup="dialog">Titles</button>
 <section hidden>
 <header><button id="menu" aria-label="Main menu">Ficsh</button><span id="coins"></span></header>
+<button id="playTitle" class="titleBadge" aria-haspopup="dialog">Titles</button>
 <button id="island" style="width:100%"></button>
 <small id="gear"></small>
 <p id="message" role="status">Z casts your line. Q shakes the bait. E reels in after a bite.</p>
@@ -172,6 +182,11 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <small id="save"></small>
 </section>
 </main>
+<dialog id="titles" aria-label="Player titles">
+<header><strong id="titleCount">Titles</strong><button id="closeTitles" aria-label="Close titles">×</button></header>
+<div id="titleList"></div>
+<small id="titleStatus" role="status"></small>
+</dialog>
 <dialog id="market" aria-label="Fish market">
 <header><strong>Fish market</strong><span id="marketCoins"></span><button id="closeMarket" aria-label="Close market">×</button></header>
 <div id="marketStatus" role="status"></div>
@@ -186,7 +201,7 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <div id="items"></div>
 </dialog>
 <link rel="stylesheet" href="../collection.css?v=175">
-<script src="../collection.js?v=181"></script>
+<script src="../collection.js?v=193"></script>
 <script src="submarine.js"></script>
 <script src="fish.js?v=188"></script>
 <script src="salvage.js?v=3"></script>
@@ -623,7 +638,8 @@ $("scuba").onclick=()=>{
 <script src="three.min.js"></script>
 <script src="tackle.js?v=181"></script>
 <script src="island3d.js?v=153"></script>
-<script src="voyage.js?v=188"></script>
+<script src="voyage.js?v=193"></script>
+<script src="titles.js?v=195"></script>
 <script src="profiles.js?v=192"></script>
 <script src="swimmers.js?v=184"></script>
 <script src="treasure.js?v=2"></script>
@@ -645,7 +661,7 @@ const requestedMap=new URLSearchParams(location.search).get("map")
 if(requestedMap)openMap(maps.findIndex(([name])=>mapSlug(name)===requestedMap))
 if(localDeveloper){
  const script=document.createElement("script")
- script.src="admin.js?v=190"
+ script.src="admin.js?v=194"
  document.body.append(script)
 }
 </script>

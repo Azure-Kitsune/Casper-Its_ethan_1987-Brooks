@@ -106,7 +106,7 @@ function collection(group,bag=[]){
   dialog.querySelector('iframe').src=page.href
   dialog.showModal()
  }
- return {unlock}
+ return {owned,refresh,unlock}
 }
 
 function catchMessage(target,name,rarity,first,suffix=''){
