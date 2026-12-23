@@ -167,7 +167,7 @@ function startDive(){
  }
  function animate(now){
   const t=(now-start)/1000,w=innerWidth,h=innerHeight
-  const air=Math.ceil(600-t)
+  const air=Math.ceil(600+(titlePower.air||0)-t)
   if(air<=0)return surface()
   if(hud.width!==w||hud.height!==h||!t){
    hud.width=w;hud.height=h;reefRenderer.setSize(w,h)
@@ -343,7 +343,7 @@ function diveRewards(nearbyChest){
    s.bag.push(id);haul.push(id)
    const item=fish[id]
    message="Fish added to your bag"
-   notice.textContent=(first?"New catch! ":"")+"You got "+item.name+" | "+item.rarity+" | Worth "+item.value+" coins"
+   notice.textContent=(first?"New catch! ":"")+"You got "+item.name+" | "+item.rarity+" | Worth "+fishPrice(item)+" coins"
   }
   draw()
   return message

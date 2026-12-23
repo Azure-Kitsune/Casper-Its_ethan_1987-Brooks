@@ -77,7 +77,7 @@ function startFlatDive(){
  const start=performance.now()
  let previous=start
  function animate(now){
-  const t=(now-start)/1000,dt=Math.min(.08,(now-previous)/1000),air=Math.ceil(600-t)
+  const t=(now-start)/1000,dt=Math.min(.08,(now-previous)/1000),air=Math.ceil(600+(titlePower.air||0)-t)
   previous=now
   if(air<=0)return surface()
   const w=innerWidth,h=innerHeight,k=scale()

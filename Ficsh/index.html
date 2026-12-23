@@ -444,7 +444,7 @@ function showCatch(i,first=false){
  }
  paintCatch($("specimen"),art)
  $("caughtName").textContent=item.name
- $("caughtInfo").textContent=salvage.has(i)?"Garbage":item.rarity+" · "+item.value+" coins"
+ $("caughtInfo").textContent=salvage.has(i)?"Garbage":item.rarity+" · "+fishPrice(item)+" coins"
  if(ocean.hidden||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return reveal()
  lifting={reveal,sheet,cols,rows,col:cell%cols,row:Math.floor(cell/cols),start:performance.now()}
  landingTimer=setTimeout(reveal,1400)
@@ -488,30 +488,32 @@ $("action").onclick=()=>{
  if(mode==="dive")return change("","Back on the dock.")
  if(mode==="cast"){
   const i=catchFish()
-  if(s.bait && --s.stock[s.bait]===0)s.bait=0
+  if(s.bait&&(!titlePower.conserve||Math.random()>=titlePower.conserve)&&--s.stock[s.bait]===0)s.bait=0
   if(x<left||x>left+width)return change("","It got away! Try again when the bar is in green.")
 
   const first=!salvage.has(i)&&recordCatch(i)
   s.bag.push(i)
   change("","")
   if(salvage.has(i))say("You caught garbage! "+bagItem(i).name)
-  else catchMessage($("message"),bagItem(i).name,bagItem(i).rarity,first," · "+bagItem(i).value+" coins")
+  else catchMessage($("message"),bagItem(i).name,bagItem(i).rarity,first," · "+fishPrice(bagItem(i))+" coins")
   showCatch(i,first)
   return
  }
  shakes=0
  change("waiting",trolling?"Trolling • Cruising forward. A/D steer, W speeds up, S reverses.":"Line cast. Press Q to shake the bait or wait for a bite.")
  castTime=performance.now()
- timer=setTimeout(hookFish,2400+Math.random()*1400)
+ timer=setTimeout(hookFish,(2400+Math.random()*1400)*(titlePower.wait||1))
 }
 function hookFish(){
  if(mode!=="waiting")return
  clearTimeout(timer)
  change("cast","Something hooked! Press E when the white bar hits green.")
- width=catalog.level[s.level][3];left=15+Math.random()*(80-width)
+ width=Math.min(100,catalog.level[s.level][3]+(titlePower.zone||0))
+ const margin=Math.min(15,(100-width)/2)
+ left=margin+Math.random()*Math.max(0,100-width-2*margin)
  $("zone").style.cssText="left:"+left+"%;width:"+width+"%"
  const start=performance.now()
- function tick(){x=100-Math.abs(100-(performance.now()-start)/(s.level===3?20:13)%200);$("pin").style.left=x+"%";frame=requestAnimationFrame(tick)}
+ function tick(){x=100-Math.abs(100-(performance.now()-start)*(titlePower.reel||1)/(s.level===3?20:13)%200);$("pin").style.left=x+"%";frame=requestAnimationFrame(tick)}
  tick()
 }
 function showMarket(message){
@@ -549,7 +551,7 @@ function showMarket(message){
   return {selected,coins,quantity}
  }
  for(const [id,count] of counts){
-  const art=catchArt(id),{name,rarity,value}=art.item
+  const art=catchArt(id),{name,rarity}=art.item,value=fishPrice(art.item)
   const row=document.createElement("article")
   row.innerHTML=`<input type="checkbox"><i></i><div><strong></strong><small></small></div>
    <div class="quantity"><button>Sell all</button><button>Enter amount</button>
@@ -638,19 +640,19 @@ $("scuba").onclick=()=>{
 <script src="three.min.js"></script>
 <script src="tackle.js?v=181"></script>
 <script src="island3d.js?v=153"></script>
-<script src="voyage.js?v=193"></script>
-<script src="titles.js?v=195"></script>
+<script src="voyage.js?v=196"></script>
+<script src="titles.js?v=196"></script>
 <script src="profiles.js?v=192"></script>
 <script src="swimmers.js?v=184"></script>
 <script src="treasure.js?v=2"></script>
 <script src="wrecks.js?v=3"></script>
 <script src="habitat.js?v=175"></script>
-<script src="reef2d.js?v=1"></script>
-<script src="reef.js?v=177"></script>
+<script src="reef2d.js?v=196"></script>
+<script src="reef.js?v=196"></script>
 <script src="fleet.js?v=190"></script>
 <script src="galleon.js?v=180"></script>
-<script src="deck.js"></script>
-<script src="boarding.js?v=190"></script>
+<script src="deck.js?v=196"></script>
+<script src="boarding.js?v=196"></script>
 <script>
 function openMap(region){
  if(region<0)return

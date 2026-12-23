@@ -177,7 +177,7 @@
   }):alive.filter(p=>p.height>0&&Math.abs(aim.x-p.screenX)<Math.max(18,p.height*.26)&&aim.y>=p.screenY-6&&aim.y<=p.screenY+p.height+5)
    .sort((a,b)=>deckDistance(player,a)-deckDistance(player,b)).slice(0,1)
   feedback=hit.length?"Hit!":selected>=2?"Out of reach":"Miss"
-  for(const p of hit){p.hp=Math.max(0,p.hp-weapon.damage);p.flash=.16}
+  for(const p of hit){p.hp=Math.max(0,p.hp-weapon.damage*(titlePower.damage||1));p.flash=.16}
   if(!raid.enemies.some(p=>p.hp))finish(true)
  }
  ocean.addEventListener("pointermove",e=>{

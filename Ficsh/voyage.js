@@ -173,7 +173,7 @@ function sail(now){
  const throttle=keys.has("w")||keys.has("s")
   ?keys.has("w")-.6*keys.has("s")
   :trolling?0.35:0
- const speed=stopped?0:throttle*(38+10*s.boat)
+ const speed=stopped?0:throttle*(38+10*s.boat)*(titlePower.speed||1)
  b.v+=(speed-b.v)*(1-Math.exp(-dt*4))
  if(stopped)b.v=0
  const oldX=b.x,oldY=b.y

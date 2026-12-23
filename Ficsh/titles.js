@@ -1,3 +1,22 @@
+const titlePowers={
+ deckhand:{zone:2,description:"+2 points to catch zone"},
+ angler:{wait:.75,description:"25% shorter bite wait"},
+ reef:{air:300,description:"+5 minutes of dive air"},
+ legend:{legendary:2,description:"2× Legendary fish sale price"},
+ atlas:{speed:1.25,description:"25% faster sailing"},
+ keeper:{lockDamage:6,description:"Half damage to your chest lock"},
+ corsair:{damage:2,description:"2× weapon damage against pirates"},
+ myth:{conserve:.5,description:"50% chance to keep your bait after reeling"},
+ god:{reel:.65,description:"35% slower fishing marker"},
+ divine:{sale:2,description:"2× sale price for every fish"},
+ master:{zone:10,speed:1.4,wait:.5,description:"+10 catch zone points · 40% faster sailing · Half bite wait"},
+ kitsune:{zone:20,conserve:1,sale:3,description:"+20 catch zone points · Unlimited equipped bait · 3× fish sales"}
+}
+let titlePower=titlePowers.deckhand
+function fishPrice(item){
+ const bonus=item.rarity==="Legendary"?titlePower.legendary:1
+ return item.value*(titlePower.sale||bonus||1)
+}
 ;(()=>{
  const menu=$("titles"),list=$("titleList")
  const badges=[$("startTitle"),$("playTitle")]
@@ -28,7 +47,11 @@
   const entries=milestones()
   const unlocked=localDeveloper&&s.adminTitles?entries:entries.filter(([, , ,progress,goal])=>progress>=goal)
   const active=unlocked.find(([id])=>id===s.title)||entries[0]
-  for(const badge of badges)badge.textContent="✦ "+active[1]+" · Titles"
+  titlePower=titlePowers[active[0]]
+  for(const badge of badges){
+   badge.textContent="✦ "+active[1]+" · Titles"
+   badge.title=titlePower.description
+  }
   $("titleCount").textContent="Titles · "+unlocked.length+" / "+entries.length
   list.replaceChildren()
   for(const entry of entries){
@@ -37,7 +60,10 @@
    const label=document.createElement("span"),hint=document.createElement("small"),state=document.createElement("b")
    label.textContent=name
    hint.textContent=requirement
-   label.append(hint)
+   const power=document.createElement("small")
+   power.textContent=titlePowers[id].description
+   power.style.color="#86efcd"
+   label.append(power,hint)
    const locked=!unlocked.includes(entry)
    button.disabled=locked||active===entry
    button.setAttribute("aria-pressed",String(active===entry))
