@@ -1,4 +1,4 @@
-﻿let sound, song, beat=0, musicOn=true, endDive=()=>{}
+let sound, song, beat=0, musicOn=true, endDive=()=>{}
 function playMusic(active){
  clearInterval(song)
  if(!active||!musicOn||!window.AudioContext)return
@@ -36,8 +36,11 @@ $("submerge").onclick=()=>{if(!mode)$("scuba").click()}
 
 let reefRenderer
 function startDive(){
- try{reefRenderer??=new THREE.WebGLRenderer({antialias:true})}
- catch{return say("Enable WebGL to dive.")}
+ if(!world3D||!window.THREE)return startFlatDive()
+ try{
+  reefRenderer??=new THREE.WebGLRenderer({antialias:true})
+  if(reefRenderer.getContext().isContextLost())return startFlatDive()
+ }catch{return startFlatDive()}
  change("dive","")
  keys.clear()
  const box=$("dive"),hud=document.createElement("canvas"),pen=hud.getContext("2d")
@@ -77,7 +80,7 @@ function startDive(){
  }
  const held=new Set(),diver=new THREE.Vector3(),velocity=new THREE.Vector3(),wish=new THREE.Vector3()
  let previousTime=0,heading=0
- let yaw=0,pitch=0,touch=null,shot=-Infinity,gems=0,message="",caught=0
+ let yaw=0,pitch=0,touch=null,shot=-Infinity,message=""
  const ray=new THREE.Raycaster(),start=performance.now(),events=new AbortController()
  function aim(e){
   const sweep=Math.atan(camera.aspect*.95)
@@ -105,40 +108,10 @@ function startDive(){
   ray.far=hit.distance
   if(!ray.intersectObjects(obstacles,false).length)return hit.object.parent
  }
- const haul=[],notice=$("diveCatch")
- notice.textContent=""
- let reward=0,opened=0,stolen=0
- const openButton=$("openChest")
  function nearbyChest(){
   return chests.find(item=>!item.opened&&camera.position.distanceToSquared(item.chest.position)<2.6**2)
  }
- function openChest(){
-  const item=nearbyChest()
-  if(!item)return
-  item.opened=true
-  opened++
-  const coins=100+Math.floor(Math.random()*151)
-  reward+=coins;s.cash+=coins
-  s.jewels??={}
-  const finds=Object.entries(item.loot)
-  for(const [name,count] of finds){
-   s.jewels[name]=(s.jewels[name]||0)+count
-   stolen+=count
-  }
-  notice.textContent="Pirate treasure! +"+coins+" coins | "+finds.map(([name,n])=>name+" x "+n).join(", ")
-  openButton.hidden=true
-  draw()
- }
- openButton.onclick=openChest
- function surface(){
-  const items=haul.map(id=>fish[id].name)
-  if(gems)items.push(gems+(gems===1?" gem":" gems"))
-  if(opened)items.push(opened+(opened===1?" chest":" chests"))
-  if(stolen)items.push(stolen+" stolen gems")
-  if(reward)items.push(reward+" bonus coins")
-  change("",items.length?"You got "+items.join(", ")+".":"Back at the surface.")
- }
- $("surface").onclick=surface
+ const {openChest,openButton,surface,collect,counts}=diveRewards(nearbyChest)
  function fire(){
   if(performance.now()-shot<360)return
   shot=performance.now()
@@ -146,24 +119,14 @@ function startDive(){
   message="Miss"
   if(!obj)return
   world.remove(obj);targets.splice(targets.indexOf(obj),1)
-  const id=obj.userData.id
-  if(id===null){
-   s.seaGems=(s.seaGems||0)+1
-   message="Sea gem added to your chest"
-   if(++gems===3){
-    const bonus=25+s.place*5
-    reward+=bonus;s.cash+=bonus;message="Treasure +"+bonus+" coins"
-   }
-  }else{
-   const first=recordCatch(id)
-   s.bag.push(id);haul.push(id);caught++
-   const item=fish[id]
-   message="Fish added to your bag"
-   notice.textContent=(first?"New catch! ":"")+"You got "+item.name+" | "+item.rarity+" | Worth "+item.value+" coins"
-  }
-  draw()
+  message=collect(obj.userData.id)
  }
  const opts={signal:events.signal}
+ reefRenderer.domElement.addEventListener("webglcontextlost",e=>{
+  e.preventDefault()
+  surface()
+  say("Graphics interrupted. Your loot is saved. Dive again to continue in 2D.")
+ },opts)
  hud.addEventListener("pointermove",aim,opts)
  hud.addEventListener("pointerdown",e=>{
   if(e.pointerType==="mouse")return fire()
@@ -327,8 +290,64 @@ function startDive(){
   pen.beginPath();pen.arc(x,y,16,0,Math.PI*2);pen.strokeStyle=tint;pen.lineWidth=2;pen.stroke()
   line(x-24,y,x+24,y,tint,2);line(x,y-24,x,y+24,tint,2)
   const info=focus?(focus.userData.id===null?"Gem":fish[focus.userData.id].name)+" | X to fire":(t<9?"WASD swim | E up | Shift down | Arrows turn | X fire | Space surface":"X fire | Space surface")
-  $("air").textContent=ports[s.place]+" | "+depth.toFixed(1)+" m | Air "+Math.floor(air/60)+":"+String(air%60).padStart(2,"0")+" | "+caught+" fish | "+gems+"/3 gems | "+(age<1150?message:info)
+  $("air").textContent=ports[s.place]+" | "+depth.toFixed(1)+" m | Air "+Math.floor(air/60)+":"+String(air%60).padStart(2,"0")+" | "+counts()+" | "+(age<1150?message:info)
   frame=requestAnimationFrame(animate)
  }
  animate(start)
+}
+
+function diveRewards(nearbyChest){
+ const haul=[],notice=$("diveCatch")
+ let gems=0
+ notice.textContent=""
+ let reward=0,opened=0,stolen=0
+ const openButton=$("openChest")
+ function openChest(){
+  const item=nearbyChest()
+  if(!item)return
+  item.opened=true
+  opened++
+  const coins=100+Math.floor(Math.random()*151)
+  reward+=coins;s.cash+=coins
+  s.jewels??={}
+  const finds=Object.entries(item.loot)
+  for(const [name,count] of finds){
+   s.jewels[name]=(s.jewels[name]||0)+count
+   stolen+=count
+  }
+  notice.textContent="Pirate treasure! +"+coins+" coins | "+finds.map(([name,n])=>name+" x "+n).join(", ")
+  openButton.hidden=true
+  draw()
+ }
+ openButton.onclick=openChest
+ function surface(){
+  const items=haul.map(id=>fish[id].name)
+  if(gems)items.push(gems+(gems===1?" gem":" gems"))
+  if(opened)items.push(opened+(opened===1?" chest":" chests"))
+  if(stolen)items.push(stolen+" stolen gems")
+  if(reward)items.push(reward+" bonus coins")
+  change("",items.length?"You got "+items.join(", ")+".":"Back at the surface.")
+ }
+ $("surface").onclick=surface
+ function collect(id){
+  let message
+  if(id===null){
+   s.seaGems=(s.seaGems||0)+1
+   message="Sea gem added to your chest"
+   if(++gems===3){
+    const bonus=25+s.place*5
+    reward+=bonus;s.cash+=bonus;message="Treasure +"+bonus+" coins"
+   }
+  }else{
+   const first=recordCatch(id)
+   s.bag.push(id);haul.push(id)
+   const item=fish[id]
+   message="Fish added to your bag"
+   notice.textContent=(first?"New catch! ":"")+"You got "+item.name+" | "+item.rarity+" | Worth "+item.value+" coins"
+  }
+  draw()
+  return message
+ }
+ const counts=()=>haul.length+" fish | "+gems+"/3 gems"
+ return {openChest,openButton,surface,collect,counts}
 }

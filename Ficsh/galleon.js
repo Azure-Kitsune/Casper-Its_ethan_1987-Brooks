@@ -133,6 +133,7 @@ function makeGalleon(){
  }
  let lastW,lastH
  return function paint(t,light,raid,open){
+  sail.material.color.setHex(catalog.boat[s.boat][3]?.sail??0xffffff)
   if(lastW!==w||lastH!==h){
    lastW=w;lastH=h;gl.setSize(w,h,false)
    eye.aspect=w/h;eye.fov=Math.max(59,Math.min(99,75/eye.aspect));eye.updateProjectionMatrix()

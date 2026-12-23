@@ -69,8 +69,6 @@ dialog select{width:100%}
 #items .odds{color:#ffda78;font-weight:700}
 #items article.equipped{border-bottom:2px solid #7ef6ce}
 #items article.equipped button{opacity:1;color:#86f6cb}
-#items .tier1{filter:sepia(1) hue-rotate(150deg) saturate(3)}
-#items .tier2{filter:sepia(1) saturate(4)}
 @media(max-width:460px){#items article{gap:6px;font-size:14px}#items img{width:36px}#items button{min-width:74px;padding:9px}}
 
 article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #ffffff24}
@@ -175,6 +173,9 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <script src="salvage.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
+const frost={sail:0x72eaff,filter:"sepia(1) saturate(5) hue-rotate(145deg) drop-shadow(0 0 3px #52eaff)"}
+const phoenix={sail:0xff713a,filter:"sepia(1) saturate(7) hue-rotate(325deg) drop-shadow(0 0 3px #ff7024)"}
+const kitsune={sail:0xe48aff,filter:"sepia(1) saturate(5) hue-rotate(240deg) drop-shadow(0 0 4px #ef80ff)"}
 const catalog={
  level:[
   ["Fiberglass spinning rod",0,"6 ft • Medium power • 24% catch zone",24],
@@ -196,12 +197,18 @@ const catalog={
   ["Pirate galleon",0,"Broadside cannons and a treasure chest"],
   ["Swift galleon",155,"Faster sailing and improved trophy odds"],
   ["Royal galleon",350,"Full sails and improved trophy odds"],
-  ["Submarine",5000,"Dive without scuba gear. Faster underwater travel and a brighter searchlight."]
+  ["Submarine",5000,"Dive without scuba gear. Faster underwater travel and a brighter searchlight."],
+  ["Frost Boat",6000,"Ice-blue sails • 3× Rare and Legendary weight",frost],
+  ["Phoenix Boat",8500,"Flame-orange sails • 3.5× Rare and Legendary weight",phoenix],
+  ["Kitsune Boat",12000,"Violet sails • Fastest boat • 4× Rare and Legendary weight",kitsune]
  ],
  hook:[
   ["Steel hook",0,"Standard fishing hook"],
-  ["Cobalt hook",60,"Improved rare and legendary catches"],
-  ["Gold hook",180,"Best odds for rare and legendary catches"]
+  ["Cobalt hook",60,"Improved rare and legendary catches",{filter:"sepia(1) hue-rotate(150deg) saturate(3)"}],
+  ["Gold hook",180,"2× Rare and Legendary weight",{filter:"sepia(1) saturate(4)"}],
+  ["Frost Hook",600,"2.5× Rare and Legendary weight",frost],
+  ["Phoenix Hook",1500,"3× Rare and Legendary weight",phoenix],
+  ["Kitsune Hook",3500,"3.5× Rare and Legendary weight",kitsune]
  ]
 }
 let s={cash:0,level:0,gear:false,bag:[],place:0},mode="",frame,timer,x,left,width
@@ -275,7 +282,7 @@ function shop(){
    const img=new Image()
    img.alt=""
    img.src=key==="hook"?"../fish/hook.svg":i===submarineId?"submarine.svg":"galleon.svg"
-   if(key==="hook")img.className="tier"+i
+   img.style.filter=catalog[key][i][3]?.filter||"none"
    card.prepend(img)
    const info=document.createElement("small")
    info.className="odds"
@@ -583,15 +590,16 @@ $("scuba").onclick=()=>{
 <script src="tackle.js?v=167"></script>
 <script src="island3d.js?v=153"></script>
 <script src="voyage.js?v=175"></script>
-<script src="profiles.js?v=178"></script>
-<script src="swimmers.js?v=178"></script>
+<script src="profiles.js?v=2"></script>
+<script src="swimmers.js?v=175"></script>
 <script src="treasure.js?v=2"></script>
 <script src="wrecks.js?v=3"></script>
 <script src="habitat.js?v=175"></script>
-<script src="reef.js?v=175"></script>
-<script src="galleon.js?v=2"></script>
+<script src="reef2d.js?v=1"></script>
+<script src="reef.js?v=177"></script>
+<script src="galleon.js?v=3"></script>
 <script src="deck.js"></script>
-<script src="boarding.js?v=2"></script>
+<script src="boarding.js?v=3"></script>
 <script>
 function openMap(region){
  if(region<0)return

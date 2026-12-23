@@ -58,6 +58,7 @@ $("start").onclick=()=>launch(-1)
 $("troll").onclick=()=>{
  if(mode||walker||ocean.hidden)return
  trolling=true
+ boat.trollDistance=0
  $("action").click()
 }
 $("island").onclick=()=>{launch(s.place);onFoot(true);say(s.place===cursedShip?"F boards your boat at the bow.":"W/S walk · A/D turn · F boards at the pier.")}
@@ -158,6 +159,15 @@ function sail(now){
  if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}
  const stopped=shipDefense.player||$("shipChest").open||mode&&!trolling
  b.turn=stopped?0:keys.has("d")-keys.has("a")
+ // Steer along the shoreline before the collision boundary stops the boat.
+ if(trolling&&!stopped&&!b.turn&&!keys.has("s")){
+  const shore=islands.find(p=>dist(p)<92)
+  if(shore){
+   const heading=Math.atan2(shore.y-b.y,shore.x-b.x)-b.a
+   const bearing=Math.atan2(Math.sin(heading),Math.cos(heading))
+   if(Math.abs(bearing)<Math.PI/2)b.turn=bearing>0?-1:1
+  }
+ }
  b.bank+=(b.turn-b.bank)*(1-Math.exp(-5*dt))
  b.a+=b.turn*dt*1.5
  const throttle=keys.has("w")||keys.has("s")
@@ -166,6 +176,7 @@ function sail(now){
  const speed=stopped?0:throttle*(38+10*s.boat)
  b.v+=(speed-b.v)*(1-Math.exp(-dt*4))
  if(stopped)b.v=0
+ const oldX=b.x,oldY=b.y
  b.x+=Math.cos(b.a)*b.v*dt;b.y+=Math.sin(b.a)*b.v*dt
  const sorted=[...islands].sort((a,b)=>dist(a)-dist(b)),p=sorted[0]
  if(dist(p)<58){
@@ -173,6 +184,7 @@ function sail(now){
   b.x=p.x+58*Math.cos(angle);b.y=p.y+58*Math.sin(angle);b.v=0
  }
  near=dist(p)<95?p.i:null
+ if(trolling)b.trollDistance+=Math.hypot(b.x-oldX,b.y-oldY)
  if(!stopped)s.place=p.i
  $("port").disabled=near==null||!!mode
  render(now,sorted)
@@ -303,6 +315,7 @@ function render(now,sorted){
  finishLight(light,cockpit)
  if(s.boat!==submarineId)shipDefense.paint(t,light)
  if(player)return
+ if(trolling)label("Trolling · "+Math.floor(b.trollDistance)+" m",c,55,14)
  const target=sorted[0]
  const arrived=near===target.i
  const bearing=Math.atan2(target.y-b.y,target.x-b.x)-heading
@@ -524,7 +537,7 @@ function liftFish(now,tipX,tipY){
  ctx.translate(mouthX,mouthY)
  ctx.rotate(tilt)
  if(landingHook.naturalWidth){
-  ctx.filter=["none","sepia(1) hue-rotate(155deg) saturate(4)","sepia(1) saturate(4)"][s.hook]
+  ctx.filter=catalog.hook[s.hook][3]?.filter||"none"
   ctx.drawImage(landingHook,-42*scale,-115*scale,80*scale,130*scale)
  }
  ctx.restore()
