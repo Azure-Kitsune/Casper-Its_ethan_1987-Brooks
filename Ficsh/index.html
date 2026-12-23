@@ -15,6 +15,12 @@ button:hover,select:hover{filter:brightness(1.2)}
 button:active{transform:translateY(2px)}
 .gold{background:#ffd36b;color:#172338;box-shadow:0 5px #c07634;font-weight:850}
 #start{padding:18px 28px;border-radius:40px}
+#adminCode{min-width:0;flex:1;background:#041933;color:ivory;border:1px solid #427287;border-radius:12px;padding:12px;font:inherit}
+#lockError{color:#ffbca3}
+#adminPanel .row{margin:12px 0}
+#adminPanel select{min-width:0;flex:1}
+#adminPanel button{flex-shrink:0}
+#adminPanel output{display:block;color:#8ff4dd;min-height:3em;margin-top:16px}
 section{width:min(420px,100%);background:#041933ea;padding:24px;border:1px solid #70ccd466;border-radius:26px;box-shadow:0 20px 60px #00132c66}
 header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{color:#ffda78;margin-bottom:18px}
@@ -156,7 +162,7 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <dialog id="market" aria-label="Fish market">
 <header><strong>Fish market</strong><span id="marketCoins"></span><button id="closeMarket" aria-label="Close market">×</button></header>
 <div id="marketStatus" role="status"></div>
-<div class="bulk"><button id="selectAllFish">Select all</button><button id="claimFish">Claim all 160 fish</button></div>
+<div class="bulk"><button id="selectAllFish">Select all</button><button id="claimFish">Claim all 163 fish</button></div>
 <div id="marketList"></div>
 <div class="row"><button id="discard">Discard garbage</button><button id="sellSelected" class="gold" disabled>Sell selected</button></div>
 </dialog>
@@ -167,10 +173,10 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <div id="items"></div>
 </dialog>
 <link rel="stylesheet" href="../collection.css?v=175">
-<script src="../collection.js?v=167"></script>
+<script src="../collection.js?v=181"></script>
 <script src="submarine.js"></script>
-<script src="special-art.js"></script>
-<script src="fish.js?v=175"></script>
+<script src="special-art.js?v=181"></script>
+<script src="fish.js?v=180"></script>
 <script src="salvage.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
@@ -192,7 +198,12 @@ const catalog={
   ["Squid strips",18,"5 casts • Attracts uncommon and rarer fish",2],
   ["Cut mackerel",30,"5 casts • Strong attraction for rare and legendary fish",3],
   ["Glow shrimp",45,"5 casts • 5× Rare catch weight",5],
-  ["Moon jelly",75,"5 casts • 6× Legendary catch weight",6]
+  ["Moon jelly",75,"5 casts • 6× Legendary catch weight",6],
+  ["Reef Spinner",22,"5 casts • 5× Uncommon catch weight",5],
+  ["Shark Rattle",55,"5 casts • 8× catch weight for sharks",8],
+  ["Frost Jig",85,"5 casts • 8× Rare catch weight",8],
+  ["Phoenix Popper",120,"5 casts • 10× Legendary catch weight",10],
+  ["Kitsune Lure",160,"5 casts • 7× Rare and Legendary catch weight",7]
  ],
  boat:[
   ["Pirate galleon",0,"Broadside cannons and a treasure chest"],
@@ -211,6 +222,14 @@ const catalog={
   ["Phoenix Hook",1500,"3× Rare and Legendary weight",phoenix],
   ["Kitsune Hook",3500,"3.5× Rare and Legendary weight",kitsune]
  ]
+}
+const publicCount=Object.fromEntries(Object.entries(catalog).map(([key,items])=>[key,items.length]))
+if(localDeveloper){
+ catalog.level.push(["Solar Crown Rod",0,"80% catch zone • 2× Rare and Legendary weight",80])
+ catalog.hook.push(["Solar Crown Hook",0,"4× Rare and Legendary weight",{filter:"sepia(1) saturate(6) drop-shadow(0 0 5px gold)"}])
+ catalog.bait.push(["Starfire Lure",0,"12× Rare and Legendary weight",12])
+ // A named key keeps the admin fish outside the normal numeric IDs and Claim All.
+ fish.solarCarp={name:"Solar Dragon Carp",rarity:"Divine",value:5000,...specialArt("solar")}
 }
 let s={cash:0,level:0,gear:false,bag:[],place:0},mode="",frame,timer,x,left,width
 try{Object.assign(s,JSON.parse(localStorage.ficsh1||"{}"))}catch{}
@@ -275,6 +294,7 @@ function shop(){
  $("chances").textContent=gear?ports[s.place]+" · Rare or legendary per catch: "+trophyChance(s)+"%":""
  $("items").replaceChildren()
  catalog[key].forEach(([name,cost,desc],i)=>{
+  if(i>=publicCount[key])return
   const bait=key==="bait",owned=bait?(!i||s.stock[i]>0):s.owned[key].includes(i)
   const card=document.createElement("article"),button=document.createElement("button")
   card.innerHTML="<div>"+name+"<small>"+desc+(bait&&i?" • "+s.stock[i]+" left":"")+"</small></div>"
@@ -569,12 +589,12 @@ $("sell").onclick=()=>{
 }
 $("claimFish").onclick=()=>{
  if(s.claimedFish160)return
- for(let id=0;id<160;id++){
+ for(let id=0;id<fish.length;id++){
   s.bag.push(id)
   recordCatch(id)
  }
  s.claimedFish160=true
- finishSale(0,"Added one of each of the 160 fish to your bucket and collection.")
+ finishSale(0,"Added one of each of the 163 fish to your bucket and collection.")
 }
 $("closeMarket").onclick=()=>$("market").close()
 $("discard").onclick=()=>{
@@ -598,7 +618,7 @@ $("scuba").onclick=()=>{
 <p id="vaultCoins"></p><div id="vaultGems"></div><small id="victories"></small>
 </dialog>
 <script src="three.min.js"></script>
-<script src="tackle.js?v=167"></script>
+<script src="tackle.js?v=181"></script>
 <script src="island3d.js?v=153"></script>
 <script src="voyage.js?v=177"></script>
 <script src="profiles.js?v=2"></script>
@@ -619,6 +639,11 @@ function openMap(region){
 const mapSlug=name=>name.toLowerCase().replaceAll(" ","-")
 const requestedMap=new URLSearchParams(location.search).get("map")
 if(requestedMap)openMap(maps.findIndex(([name])=>mapSlug(name)===requestedMap))
+if(localDeveloper){
+ const script=document.createElement("script")
+ script.src="admin.js?v=183"
+ document.body.append(script)
+}
 </script>
 </html>
 
