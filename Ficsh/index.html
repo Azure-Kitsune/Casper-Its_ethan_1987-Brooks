@@ -17,6 +17,7 @@ button:active{transform:translateY(2px)}
 #start{padding:18px 28px;border-radius:40px}
 #adminCode{min-width:0;flex:1;background:#041933;color:ivory;border:1px solid #427287;border-radius:12px;padding:12px;font:inherit}
 #lockError{color:#ffbca3}
+#adminOpen{position:fixed;top:51px;left:12px;z-index:32;font-size:14px;padding:7px 10px;color:#ffda78}
 #adminPanel .row{margin:12px 0}
 #adminPanel select{min-width:0;flex:1}
 #adminPanel button{flex-shrink:0}
@@ -637,7 +638,7 @@ const requestedMap=new URLSearchParams(location.search).get("map")
 if(requestedMap)openMap(maps.findIndex(([name])=>mapSlug(name)===requestedMap))
 if(localDeveloper){
  const script=document.createElement("script")
- script.src="admin.js?v=185"
+ script.src="admin.js?v=187"
  document.body.append(script)
 }
 </script>

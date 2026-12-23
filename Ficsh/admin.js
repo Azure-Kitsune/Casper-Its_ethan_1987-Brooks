@@ -2,6 +2,7 @@
 ;(()=>{
  if(!localDeveloper)return
  document.body.insertAdjacentHTML("beforeend",`
+  <button id="adminOpen" aria-haspopup="dialog" aria-keyshortcuts="F8">Admin · F8</button>
   <dialog id="adminLock" aria-labelledby="lockTitle">
    <form id="adminForm">
     <header><strong id="lockTitle">Developer access</strong><button type="button" id="lockClose" aria-label="Cancel">×</button></header>
@@ -49,7 +50,8 @@
  }
  const lock=$("adminLock"),code=$("adminCode")
  function requestAccess(){
-  if(document.querySelector("dialog[open]"))return
+  if(lock.open||dialog.open)return
+  for(const open of document.querySelectorAll("dialog[open]"))open.close()
   keys.clear()
   if(mode||lifting)change("","Fishing stopped for developer access.")
   if(document.pointerLockElement)document.exitPointerLock()
@@ -58,13 +60,15 @@
   lock.showModal()
   code.focus()
  }
+ $("adminOpen").onclick=requestAccess
  window.addEventListener("keydown",event=>{
   if((event.key!=="F8"&&event.code!=="F8")||event.repeat)return
   event.preventDefault()
   requestAccess()
- })
+ },true)
  window.addEventListener("message",event=>{
-  if(parent!==window&&event.source===parent&&event.origin===location.origin&&event.data?.type==="ficsh-admin")requestAccess()
+  const sameOrigin=location.protocol==="file:"?event.origin==="null"||event.origin==="file://":event.origin===location.origin
+  if(parent!==window&&event.source===parent&&sameOrigin&&event.data?.type==="ficsh-admin")requestAccess()
  })
  $("lockClose").onclick=()=>lock.close()
  $("adminForm").onsubmit=event=>{
