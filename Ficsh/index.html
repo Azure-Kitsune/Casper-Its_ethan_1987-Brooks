@@ -112,7 +112,12 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 @media(prefers-reduced-motion:reduce){#landing,#specimen{animation:none}}
 
 #shipBar,#weapons,#raidStatus{position:fixed;z-index:3;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap}
-#shipBar{top:49px}
+#shipBar{top:49px;width:max-content;max-width:96vw;flex-wrap:wrap}
+#shipBar #boardRival{border-color:#ef7864;background:#81251e;color:#fff4d6}
+#shipBar #boardRival:disabled{opacity:1;background:#331922ee;color:#ffb9a4}
+#shipBar #boardRival:not(:disabled){box-shadow:0 0 14px #ff914ca6}
+@media(max-width:860px){#shipBar{max-width:calc(100vw - 210px)}}
+@media(max-width:600px){#shipBar{max-width:98vw}}
 .onDeck main{display:none}
 #deckTips{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#061929dc;padding:9px 16px;border-radius:16px;font-size:14px;text-align:center;pointer-events:none;z-index:3}
 @media(max-width:500px){#shipBar{flex-wrap:wrap;width:96%}#deckTips{width:95%}#raidStatus{max-width:94%;white-space:normal;text-align:center}}
@@ -162,7 +167,7 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <dialog id="market" aria-label="Fish market">
 <header><strong>Fish market</strong><span id="marketCoins"></span><button id="closeMarket" aria-label="Close market">×</button></header>
 <div id="marketStatus" role="status"></div>
-<div class="bulk"><button id="selectAllFish">Select all</button><button id="claimFish">Claim all 163 fish</button></div>
+<div class="bulk"><button id="selectAllFish">Select all</button></div>
 <div id="marketList"></div>
 <div class="row"><button id="discard">Discard garbage</button><button id="sellSelected" class="gold" disabled>Sell selected</button></div>
 </dialog>
@@ -175,8 +180,8 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <link rel="stylesheet" href="../collection.css?v=175">
 <script src="../collection.js?v=181"></script>
 <script src="submarine.js"></script>
-<script src="special-art.js?v=181"></script>
-<script src="fish.js?v=180"></script>
+<script src="special-art.js?v=184"></script>
+<script src="fish.js?v=184"></script>
 <script src="salvage.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
@@ -496,7 +501,6 @@ function showMarket(message){
  const list=$("marketList")
  list.replaceChildren()
  if(!counts.size)list.textContent="No fish to sell. Bring your next catch here!"
- $("claimFish").hidden=!!s.claimedFish160
  const bulk=$("selectAllFish")
  bulk.hidden=!counts.size
  const choices=[]
@@ -587,15 +591,6 @@ $("sell").onclick=()=>{
  showMarket("Check fish to sell all of that kind, or enter an amount.")
  $("market").showModal()
 }
-$("claimFish").onclick=()=>{
- if(s.claimedFish160)return
- for(let id=0;id<fish.length;id++){
-  s.bag.push(id)
-  recordCatch(id)
- }
- s.claimedFish160=true
- finishSale(0,"Added one of each of the 163 fish to your bucket and collection.")
-}
 $("closeMarket").onclick=()=>$("market").close()
 $("discard").onclick=()=>{
  s.bag=s.bag.filter(id=>!salvage.has(id))
@@ -611,7 +606,7 @@ $("scuba").onclick=()=>{
 </script>
 <canvas hidden id="ocean" tabindex="0" aria-label="Boat helm. W and S for throttle, A and D to turn" style="position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none"></canvas>
 <div id="deckTips" hidden>WASD move &middot; Shift run &middot; Drag or arrows to look &middot; G return to helm</div>
-<div id="shipBar" hidden><button id="deckMode">G &middot; Walk deck</button><button id="chestButton">C &middot; Treasure chest</button><button id="raidButton">R &middot; Start raid</button></div>
+<div id="shipBar" hidden><button id="deckMode">G &middot; Walk deck</button><button id="chestButton">C &middot; Treasure chest</button><button id="raidButton">R &middot; Defend</button><button id="boardRival" hidden title="Sail within 45 metres to board"></button></div>
 <div id="raidStatus" hidden></div><div id="weapons" hidden></div>
 <dialog id="shipChest">
 <header><strong>Captain's treasure chest</strong><button id="shutChest" aria-label="Close chest">&times;</button></header>
@@ -620,17 +615,18 @@ $("scuba").onclick=()=>{
 <script src="three.min.js"></script>
 <script src="tackle.js?v=181"></script>
 <script src="island3d.js?v=153"></script>
-<script src="voyage.js?v=177"></script>
-<script src="profiles.js?v=2"></script>
-<script src="swimmers.js?v=175"></script>
+<script src="voyage.js?v=179"></script>
+<script src="profiles.js?v=178"></script>
+<script src="swimmers.js?v=184"></script>
 <script src="treasure.js?v=2"></script>
 <script src="wrecks.js?v=3"></script>
 <script src="habitat.js?v=175"></script>
 <script src="reef2d.js?v=1"></script>
 <script src="reef.js?v=177"></script>
-<script src="galleon.js?v=3"></script>
+<script src="fleet.js"></script>
+<script src="galleon.js?v=179"></script>
 <script src="deck.js"></script>
-<script src="boarding.js?v=3"></script>
+<script src="boarding.js?v=179"></script>
 <script>
 function openMap(region){
  if(region<0)return

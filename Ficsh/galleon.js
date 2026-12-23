@@ -1,9 +1,16 @@
 ﻿// The deck is composited over the existing ocean and island navigation view.
 function makeGalleon(){
  const T=THREE,gl=new T.WebGLRenderer({alpha:true,antialias:true})
- const scene=new T.Scene(),eye=new T.PerspectiveCamera(59,1,.05,90)
+ const scene=new T.Scene(),eye=new T.PerspectiveCamera(59,1,.05,500)
  const sun=new T.DirectionalLight(0xffe8bb,2.2),sky=new T.HemisphereLight(0xfff8ec,0xbfb0bb,1.5)
  sun.position.set(-4,9,6);scene.add(sun,sky)
+ gl.shadowMap.enabled=true
+ gl.shadowMap.type=T.PCFSoftShadowMap
+ sun.castShadow=true
+ sun.shadow.mapSize.set(1024,1024)
+ Object.assign(sun.shadow.camera,{left:-14,right:14,top:15,bottom:-15,near:.1,far:42})
+ sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.normalBias=.035
  const oak=0x713917,pine=0xbf7b3e,iron=0x172232,gold=0xe5a642,rope=0x473128
  const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,14,10),tube=new T.CylinderGeometry(1,1,1,16)
  const materials=new Map()
@@ -20,11 +27,41 @@ function makeGalleon(){
   part.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),u.sub(v).normalize())
   return part
  }
+ // Staggered plank seams, grain and countersunk nails.
+ const wood=document.createElement("canvas");wood.width=1024;wood.height=1024
+ const g=wood.getContext("2d")
+ let seed=137
+ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+ for(let row=0;row<32;row++){
+  const y=row*32
+  g.fillStyle="hsl(27,42%,"+(32+rand()*12)+"%)";g.fillRect(0,y,1024,31)
+  for(let j=0;j<58;j++){
+   const x=rand()*1024,v=y+rand()*31
+   g.strokeStyle=j%2?"#381a103b":"#ffca7a2a";g.lineWidth=.55+rand()
+   g.beginPath();g.moveTo(x,v);g.quadraticCurveTo(x+rand()*155,v+rand()*6-3,x+rand()*270,v);g.stroke()
+  }
+  for(let x=rand()*170;x<1024;x+=167+rand()*140){
+   g.fillStyle="#2b170e";g.fillRect(x,y,2,32)
+   for(const d of [6,24])g.fillRect(x+5,y+d,3,3)
+  }
+ }
+ const woodMap=new T.CanvasTexture(wood);woodMap.colorSpace=T.SRGBColorSpace
+ woodMap.anisotropy=4;woodMap.wrapS=woodMap.wrapT=T.RepeatWrapping
+ woodMap.repeat.set(2.6,1)
+ const surface=new T.MeshStandardMaterial({map:woodMap,bumpMap:woodMap,bumpScale:.023,roughness:.88})
  // Curved gunwales, broadside cannons, rigging and lanterns.
  const width=z=>5.1-.014*Math.min(z+2,0)**2
- for(let i=0;i<52;i++){
-  const z=7.75-i*.5
-  box([0xad6c3c,0x905127,0xa05c30,0xbe7943,0x9c5827][i%5],0,-.14,z,width(z)*2,.28,.49)
+ const floor=new T.PlaneGeometry(26,10.2,52,1)
+ const floorPos=floor.attributes.position
+ for(let i=0;i<floorPos.count;i++){
+  const z=floorPos.getX(i)-5
+  floorPos.setXYZ(i,Math.sign(floorPos.getY(i))*width(z),0,z)
+ }
+ floor.computeVertexNormals()
+ const planks=new T.Mesh(floor,surface);planks.receiveShadow=true;scene.add(planks)
+ for(const z of [-18,8]){
+  for(const y of [.23,.56,1.07])beam(oak,[-width(z),y,z],[width(z),y,z],.12)
+  for(let j=-2;j<=2;j++)box(oak,width(z)*j/2,.57,z,.22,1.18,.22)
  }
  for(const side of [-1,1]){
   for(let j=0;j<13;j++){
@@ -84,8 +121,9 @@ function makeGalleon(){
   if(!objects.length)continue
   const batch=new T.InstancedMesh(geometry,new T.MeshStandardMaterial({roughness:.72}),objects.length)
   objects.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);batch.setColorAt(i,o.material.color);scene.remove(o)})
-  scene.add(batch)
+  batch.castShadow=true;batch.receiveShadow=true;scene.add(batch)
  }
+ const fleet=buildFleet(scene)
  const strongbox=pirateChest(mesh,new T.Vector3(-2.87,.04,1.92),.28,true)
  strongbox.chest.scale.setScalar(1.28);scene.add(strongbox.chest)
  const wheel=new T.Group()
@@ -97,54 +135,109 @@ function makeGalleon(){
   orb(gold,x*.86,y*.86,.06,.055,.055,.055,wheel)
  }
  orb(gold,0,0,0,.22,.22,.12,wheel)
- function pirate(i){
-  const root=new T.Group(),coat=[0x9a1824,0x1e4c61,0x632645][i%3],skin=[0xaf623b,0xe2a273,0x784027][i%3]
-  const legs=[],arms=[]
+function pirate(i){
+  const root=new T.Group(),coat=[0x8e1b1d,0x184656,0x5b293f,0x215442,0x392533][i]
+  const skin=[0xb96f48,0xe0a074,0x874830][i%3],hair=[0x36221a,0x71351b,0x251817][i%3]
+  const legs=[],arms=[],gun=i===1||i===3
   scene.add(root)
-  pole(coat,0,1.01,0,.32,.76,.24,root)
-  pole(iron,0,.86,0,.35,.13,.265,root)
-  box(gold,0,.86,.27,.13,.1,.05,root)
-  orb(skin,0,1.66,0,.275,.32,.26,root)
-  orb(0x382421,0,1.47,.07,.27,.21,.23,root)
+  const taper=(parent,color,x,y,z,top,bottom,h,depth=1)=>mesh(new T.CylinderGeometry(top,bottom,h,12),color,x,y,z,1,1,depth,parent)
+  taper(root,coat,0,1.14,0,.293,.193,.48,.68)
+  taper(root,coat,0,.82,0,.2,.305,.23,.74)
+  pole(0x492916,0,.94,0,.253,.115,.18,root)
+  box(gold,0,.94,.183,.112,.081,.025,root)
+  box(hair,0,.94,.2,.076,.051,.013,root)
+  orb(0xe6d5ae,0,1.25,.145,.105,.155,.055,root)
+  beam(0x66361f,[-.18,1.39,.16],[.17,.99,.158],.042,root)
   for(const side of [-1,1]){
+   beam(gold,[side*.18,1.37,.166],[side*.065,1.01,.177],.011,root)
+   for(let n=0;n<4;n++)orb(gold,side*(.115+n*.02),1.03+n*.07,.17,.015,.016,.012,root)
+  }
+  pole(skin,0,1.425,0,.094,.17,.093,root)
+  orb(skin,0,1.59,0,.165,.207,.174,root)
+  orb(hair,0,1.47,.034,.171,.138,.153,root)
+  orb(skin,0,1.56,.175,.036,.049,.047,root)
+  orb(0x1f1011,0,1.495,.18,.056,.012,.013,root)
+  beam(iron,[-.153,1.67,.095],[.149,1.57,.101],.012,root)
+  for(const side of [-1,1]){
+   orb(skin,side*.168,1.575,0,.032,.055,.031,root)
+   orb(hair,side*.122,1.56,-.083,.076,.179,.087,root)
+   orb(hair,side*.045,1.525,.176,.066,.02,.027,root).rotation.z=-side*.25
+   if(side<0)orb(iron,-.067,1.61,.163,.054,.041,.017,root)
+   else{
+    orb(0xffefd2,.067,1.61,.158,.031,.016,.017,root)
+    orb(0x1e1110,.065,1.61,.173,.013,.015,.008,root)
+    beam(hair,[.023,1.634,.17],[.105,1.655,.146],.014,root)
+   }
    const leg=new T.Group(),arm=new T.Group()
-   leg.position.set(side*.16,.73,0);arm.position.set(side*.35,1.29,0)
+   leg.position.set(side*.115,.81,0);arm.position.set(side*.27,1.328,0)
    legs.push(leg);arms.push(arm);root.add(leg,arm)
-   pole(0x262338,0,-.34,0,.125,.63,.13,leg)
-   box(0x321d14,0,-.62,.065,.25,.22,.38,leg)
-   pole(coat,0,-.25,0,.11,.53,.11,arm)
-   orb(skin,0,-.55,0,.115,.125,.115,arm)
-   orb(iron,side*.105,1.69,.246,side<0?.088:.034,side<0?.078:.04,.03,root)
+   taper(leg,0x31313d,0,-.215,0,.118,.084,.44)
+   taper(leg,0x3e2319,0,-.566,0,.103,.073,.38)
+   pole(0x61351d,0,-.395,0,.113,.07,.113,leg)
+   orb(0x2b201b,0,-.74,.052,.102,.076,.174,leg)
+   orb(coat,0,0,0,.106,.106,.124,arm)
+   taper(arm,coat,0,-.163,0,.098,.079,.32)
+   beam(coat,[0,-.292,0],[0,-.525,.116],.071,arm)
+   beam(gold,[0,-.46,.086],[0,-.497,.104],.085,arm)
+   orb(skin,0,-.56,.134,.073,.085,.085,arm)
   }
-  pole(0xb71a25,0,1.86,0,.297,.14,.275,root)
-  pole(iron,0,1.99,0,.31,.22,.29,root)
+  pole(0x9c201f,0,1.719,0,.188,.085,.185,root)
+  taper(root,iron,0,1.83,0,.183,.23,.156)
   for(const sign of [-1,1]){
-   box(iron,sign*.2,1.94,.12,.5,.19,.53,root).rotation.z=sign*.32
-   box(gold,sign*.2,2.04,.12,.49,.028,.54,root).rotation.z=sign*.32
+   box(iron,sign*.131,1.793,.078,.297,.132,.32,root).rotation.z=sign*.31
+   box(gold,sign*.131,1.862,.078,.299,.018,.33,root).rotation.z=sign*.31
   }
-  beam(gold,[-.16,-.55,.1],[.16,-.55,.1],.035,arms[1])
-  beam(0xd5e9ec,[0,-.55,.1],[.19,-.58,.94],.048,arms[1])
-  return {root,legs,arms}
+  orb(0xfae3be,0,1.798,.246,.039,.044,.016,root)
+  const hand=new T.Group()
+  arms[1].add(hand);hand.position.set(0,-.56,.14)
+  let flame
+  if(gun){
+   beam(oak,[0,-.15,-.07],[0,.07,.045],.051,hand)
+   box(oak,0,.071,.198,.083,.078,.47,hand)
+   beam(iron,[0,.135,-.053],[0,.135,.56],.052,hand)
+   for(const z of [.07,.41,.544])beam(gold,[0,.135,z],[0,.135,z+.025],.058,hand)
+   beam(gold,[-.04,.065,0],[-.073,.213,-.056],.022,hand)
+   flame=orb(0xffac28,0,.135,.674,.15,.15,.27,hand)
+   flame.material.emissive.setHex(0xff7211)
+  }else{
+   beam(oak,[0,-.17,0],[0,.16,0],.033,hand)
+   beam(gold,[-.14,.12,0],[.14,.12,0],.027,hand)
+   mesh(new T.TorusGeometry(.149,.015,6,15,Math.PI),gold,0,0,0,1,1,1,hand).rotation.z=-Math.PI/2
+   const blade=new T.Shape()
+   blade.moveTo(-.042,.14);blade.quadraticCurveTo(-.035,.75,.133,1.12)
+   blade.quadraticCurveTo(.127,.65,.054,.14);blade.closePath()
+   mesh(new T.ExtrudeGeometry(blade,{depth:.013,bevelThickness:.005,bevelSize:.008,bevelSegments:1}),0xdcedf5,0,0,0,1,1,1,hand)
+   hand.rotation.z=-.49
+  }
+  root.traverse(o=>{if(o.isMesh)o.castShadow=true})
+  return {root,legs,arms,hand,flame}
  }
  const crew=Array.from({length:5},(_,i)=>pirate(i))
  function project(obj,level){
   const p=new T.Vector3(0,level,0).applyMatrix4(obj.matrixWorld).project(eye)
-  return {x:(1+p.x)*w/2,y:(1-p.y)*h/2}
+  return {x:(1+p.x)*w/2,y:(1-p.y)*h/2,visible:p.z>=-1&&p.z<=1}
  }
  let lastW,lastH
- return function paint(t,light,raid,open){
-  sail.material.color.setHex(catalog.boat[s.boat][3]?.sail??0xffffff)
+ return function paint(t,light,raid,open,player){
   if(lastW!==w||lastH!==h){
    lastW=w;lastH=h;gl.setSize(w,h,false)
-   eye.aspect=w/h;eye.fov=Math.max(59,Math.min(99,75/eye.aspect));eye.updateProjectionMatrix()
+   eye.aspect=w/h;eye.fov=deckFov(eye.aspect);eye.updateProjectionMatrix()
   }
-  const narrow=Math.min(1,eye.aspect)
-  eye.position.set(0,3.65+.055*Math.sin(t*1.6),8+(1-narrow)*5)
-  eye.rotation.set(raid?-.34:-.215,0,.009*Math.sin(t*1.5)+boat.bank*.025)
+  if(player){
+   eye.position.set(player.x,1.68+player.bob+.024*Math.sin(t*1.65),player.z)
+   eye.rotation.set(player.pitch,player.yaw,.007*Math.sin(t*1.55),"YXZ")
+  }else{
+   eye.position.set(0,3.65+.055*Math.sin(t*1.6),8+(1-Math.min(1,eye.aspect))*5)
+   eye.rotation.set(-.215,0,.009*Math.sin(t*1.5)+boat.bank*.025,"YXZ")
+  }
   sun.intensity=1.35+light.daylight*1.45
-  wheel.rotation.z=-boat.bank*.86;wheel.visible=!raid&&!mode&&!lifting
-  strongbox.lid.rotation.x=open?-1.9:-.69
-  strongbox.hoard.visible=!!(s.cash||s.seaGems||Object.keys(s.jewels||{}).length)
+  wheel.rotation.z=-boat.bank*.86;wheel.visible=!mode&&!lifting
+  fleet(t,raid)
+  const rival=raid?.target
+  sail.material.color.setHex(rival?0xd34844:(catalog.boat[s.boat][3]?.sail??0xffffff))
+  surface.color.setHex(rival?0x99544b:0xffffff)
+  strongbox.lid.rotation.x=rival?0:open?-1.9:-.69
+  strongbox.hoard.visible=!rival&&!!(s.cash||s.seaGems||Object.keys(s.jewels||{}).length)
   strongbox.hoard.scale.y=.87
   strongbox.syncLoot()
   for(let i=0;i<points.count;i++){
@@ -152,25 +245,35 @@ function makeGalleon(){
    points.setZ(i,(1.84-y)*(.21+.08*Math.sin(t*2+x*1.3))+.47*Math.cos(x*.62))
   }
   points.needsUpdate=true
-  crew.forEach(({root,legs,arms},i)=>{
+  crew.forEach(({root,legs,arms,hand,flame},i)=>{
    const p=raid?.enemies[i]
-   root.visible=!!p&&p.hp>0&&p.progress>=0
+   root.visible=!!p&&p.hp>0&&p.delay<=0
    if(!root.visible)return
-   const u=Math.min(1,p.progress),side=i%2?1:-1
-   const step=Math.sin(9*t+i)*.47*(1-Math.floor(u))
-   root.position.set(side*(3.3-u*2.6)*narrow-.68*u,Math.abs(step)*.14,-7+u*8.1)
-   root.rotation.y=-side*.25-.85*Math.max(0,u-.78)*4
+   const step=Math.sin(p.stride)*.44,wind=p.wind>0,fire=p.burst/.24
+   root.position.set(p.x,Math.abs(step)*.07,p.z)
+   root.rotation.y=p.angle
    root.rotation.z=p.flash>0?.18:0
    legs[0].rotation.x=step;legs[1].rotation.x=-step
-   arms[0].rotation.x=-step;arms[1].rotation.x=u===1?Math.sin(t*6)*.75:step-.48
+   arms[0].rotation.x=-step*.73
+   if(p.gun){
+    arms[1].rotation.x=wind?-1.31:fire?-1.31-.35*fire:-.55+step*.35
+    hand.rotation.x=-arms[1].rotation.x+(wind?-.05:fire?-.3*fire:.14)
+    hand.rotation.y=wind?-.051:0
+    flame.visible=fire>.45
+   }else{
+    arms[1].rotation.x=wind?-2.14:fire?-.65-fire*1.4:-.66+step*.6
+    hand.rotation.x=-arms[1].rotation.x+(wind?-.36:fire?1.54-fire*1.65:.3)
+    hand.rotation.z=wind?-.7:fire?.64-fire*1.3:-.5
+   }
   })
   gl.render(scene,eye)
   ctx.drawImage(gl.domElement,0,0,w,h)
   if(raid)crew.forEach(({root},i)=>{
    if(!root.visible)return
    const top=project(root,2.16),feet=project(root,0)
-   Object.assign(raid.enemies[i],{x:top.x,y:top.y,height:feet.y-top.y})
+   Object.assign(raid.enemies[i],{screenX:top.x,screenY:top.y,height:top.visible&&feet.visible?feet.y-top.y:0})
   })
-  return project(strongbox.chest,.53)
+  const chestPoint=project(strongbox.chest,.53)
+  return chestPoint.visible?chestPoint:null
  }
 }
