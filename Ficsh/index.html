@@ -90,7 +90,12 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 @media(prefers-reduced-motion:reduce){#landing,#specimen{animation:none}}
 
 #shipBar,#weapons,#raidStatus{position:fixed;z-index:3;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap}
-#shipBar{top:49px}
+#shipBar{top:49px;width:max-content;max-width:96vw;flex-wrap:wrap}
+#shipBar #boardRival{border-color:#ef7864;background:#81251e;color:#fff4d6}
+#shipBar #boardRival:disabled{opacity:1;background:#331922ee;color:#ffb9a4}
+#shipBar #boardRival:not(:disabled){box-shadow:0 0 14px #ff914ca6}
+@media(max-width:860px){#shipBar{max-width:calc(100vw - 210px)}}
+@media(max-width:600px){#shipBar{max-width:98vw}}
 .onDeck main{display:none}
 #deckTips{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#061929dc;padding:9px 16px;border-radius:16px;font-size:14px;text-align:center;pointer-events:none;z-index:3}
 @media(max-width:500px){#shipBar{flex-wrap:wrap;width:96%}#deckTips{width:95%}#raidStatus{max-width:94%;white-space:normal;text-align:center}}
@@ -445,7 +450,7 @@ $("scuba").onclick=()=>{
 </script>
 <canvas hidden id="ocean" tabindex="0" aria-label="Boat helm. W and S for throttle, A and D to turn" style="position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none"></canvas>
 <div id="deckTips" hidden>WASD move &middot; Shift run &middot; Drag or arrows to look &middot; G return to helm</div>
-<div id="shipBar" hidden><button id="deckMode">G &middot; Walk deck</button><button id="chestButton">C &middot; Treasure chest</button><button id="raidButton">R &middot; Start raid</button></div>
+<div id="shipBar" hidden><button id="deckMode">G &middot; Walk deck</button><button id="chestButton">C &middot; Treasure chest</button><button id="raidButton">R &middot; Defend</button><button id="boardRival" hidden title="Sail within 45 metres to board"></button></div>
 <div id="raidStatus" hidden></div><div id="weapons" hidden></div>
 <dialog id="shipChest">
 <header><strong>Captain's treasure chest</strong><button id="shutChest" aria-label="Close chest">&times;</button></header>
@@ -454,16 +459,17 @@ $("scuba").onclick=()=>{
 <script src="three.min.js"></script>
 <script src="tackle.js?v=167"></script>
 <script src="island3d.js?v=153"></script>
-<script src="voyage.js?v=172"></script>
+<script src="voyage.js?v=173"></script>
 <script src="profiles.js?v=2"></script>
 <script src="swimmers.js"></script>
 <script src="treasure.js?v=2"></script>
 <script src="wrecks.js?v=3"></script>
 <script src="habitat.js?v=5"></script>
 <script src="reef.js?v=14"></script>
-<script src="galleon.js?v=2"></script>
+<script src="fleet.js"></script>
+<script src="galleon.js?v=3"></script>
 <script src="deck.js"></script>
-<script src="boarding.js?v=2"></script>
+<script src="boarding.js?v=3"></script>
 <script>
 const picker=$("picker")
 function chooseMap(){
