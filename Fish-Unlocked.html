@@ -60,7 +60,6 @@
  <div id="oddsNote"></div>
  <div class="fishGrid"></div>
 </main>
-<script src="Ficsh/special-art.js?v=188"></script>
 <script src="Ficsh/fish.js?v=188"></script>
 <script src="collection.js?v=181"></script>
 <script>
@@ -121,7 +120,7 @@ const regionalEntries=regionalSpecials.map(item=>({...item,image:item.image.src,
  info:item.region,regions:[item.region]}))
 const tiers=['Divine','God','Mythic','Legendary','Rare','Uncommon','Common']
 const adminEntries=localDeveloper&&savedAdminCatch()?[{name:"Solar Dragon Carp",rarity:"Divine",group:"islands",
- image:specialArt("solar").image.src,info:"Admin exclusive",regions:[],recent:true}]:[]
+ image:"fish/solar-dragon-carp.png",info:"Admin exclusive",regions:[],recent:true}]:[]
 function savedAdminCatch(){
  try{return JSON.parse(localStorage.getItem("ficsh.collection.islands")||"[]").includes("Solar Dragon Carp")}catch{return false}
 }

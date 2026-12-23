@@ -188,7 +188,6 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <link rel="stylesheet" href="../collection.css?v=175">
 <script src="../collection.js?v=181"></script>
 <script src="submarine.js"></script>
-<script src="special-art.js?v=188"></script>
 <script src="fish.js?v=188"></script>
 <script src="salvage.js?v=3"></script>
 <script>
@@ -242,7 +241,8 @@ if(localDeveloper){
  catalog.hook.push(["Solar Crown Hook",0,"4× Rare and Legendary weight",{filter:"sepia(1) saturate(6) drop-shadow(0 0 5px gold)"}])
  catalog.bait.push(["Starfire Lure",0,"12× Rare and Legendary weight",12])
  // A named key keeps the admin fish outside the normal numeric IDs and Claim All.
- fish.solarCarp={name:"Solar Dragon Carp",rarity:"Divine",value:5000,...specialArt("solar")}
+ fish.solarCarp={name:"Solar Dragon Carp",rarity:"Divine",value:5000,image:new Image()}
+ fish.solarCarp.image.src="../fish/solar-dragon-carp.png"
 }
 let s={cash:0,level:0,gear:false,bag:[],place:0},mode="",frame,timer,x,left,width
 try{Object.assign(s,JSON.parse(localStorage.ficsh1||"{}"))}catch{}
@@ -624,7 +624,7 @@ $("scuba").onclick=()=>{
 <script src="tackle.js?v=181"></script>
 <script src="island3d.js?v=153"></script>
 <script src="voyage.js?v=188"></script>
-<script src="profiles.js?v=188"></script>
+<script src="profiles.js?v=192"></script>
 <script src="swimmers.js?v=184"></script>
 <script src="treasure.js?v=2"></script>
 <script src="wrecks.js?v=3"></script>
