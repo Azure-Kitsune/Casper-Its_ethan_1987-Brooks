@@ -17,7 +17,7 @@ button:active{transform:translateY(2px)}
 #start{padding:18px 28px;border-radius:40px}
 #adminCode{min-width:0;flex:1;background:#041933;color:ivory;border:1px solid #427287;border-radius:12px;padding:12px;font:inherit}
 #lockError{color:#ffbca3}
-#adminOpen{position:fixed;top:51px;left:12px;z-index:32;font-size:14px;padding:7px 10px;color:#ffda78}
+#adminOpen{position:fixed;top:6px;left:116px;height:32px;z-index:32;font-size:14px;padding:7px 10px;color:#ffda78}
 dialog button.adminShortcut{font:600 14px system-ui;color:#ffda78;background:#154367;padding:6px 10px;border-radius:14px;width:auto;height:auto}
 .collectionWindow .adminShortcut{position:absolute;left:12px;top:2px}
 #adminPanel .row{margin:12px 0}
@@ -46,7 +46,7 @@ small{display:block;color:#9be3eb;margin:18px 0 8px}
 #jewels span::before{content:"";display:inline-block;background:var(--gem);width:9px;height:9px;transform:rotate(45deg);margin:0 8px 0 3px;box-shadow:inset 2px 2px 2px #fff9}
 #openChest{position:absolute;z-index:2;bottom:29%;left:50%;transform:translateX(-50%);white-space:nowrap}
 #surface{bottom:16px}
-#music{top:10px;z-index:4;}body:has(#dive:not([hidden])) #music{z-index:31;}#music{padding:7px;font-size:14px}
+#music{top:6px;height:32px;z-index:4;}body:has(#dive:not([hidden])) #music{z-index:31;}#music{padding:7px;font-size:14px}
 #dive canvas{animation:descend 1.4s ease-out}
 @keyframes descend{from{filter:brightness(3)}}
 [hidden]{display:none!important}
@@ -135,6 +135,11 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 #vaultGems span:before{content:"";display:inline-block;width:11px;height:11px;margin:0 10px 0 3px;transform:rotate(45deg);background:var(--gem);box-shadow:inset 3px 2px 3px #fff9}
 #vaultCoins{font:700 26px Georgia;color:#ffcf54}
 @media(max-width:600px){#raidStatus,#weapons button,#shipBar button{font-size:12px;padding:7px}#shipBar,#raidStatus{top:112px}#vaultGems{font-size:13px}}
+@media(max-width:680px){
+ body:has(#adminOpen) #music{font-size:0;width:34px;left:6px}
+ body:has(#adminOpen) #music::before{content:"♫";font-size:16px}
+ #adminOpen{left:44px;font-size:12px;padding:4px 7px}
+}
 </style>
 <div id="sky"></div>
 <figure id="landing" hidden style="margin:0">
@@ -183,8 +188,8 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <link rel="stylesheet" href="../collection.css?v=175">
 <script src="../collection.js?v=181"></script>
 <script src="submarine.js"></script>
-<script src="special-art.js?v=184"></script>
-<script src="fish.js?v=184"></script>
+<script src="special-art.js?v=188"></script>
+<script src="fish.js?v=188"></script>
 <script src="salvage.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
@@ -618,8 +623,8 @@ $("scuba").onclick=()=>{
 <script src="three.min.js"></script>
 <script src="tackle.js?v=181"></script>
 <script src="island3d.js?v=153"></script>
-<script src="voyage.js?v=186"></script>
-<script src="profiles.js?v=178"></script>
+<script src="voyage.js?v=188"></script>
+<script src="profiles.js?v=188"></script>
 <script src="swimmers.js?v=184"></script>
 <script src="treasure.js?v=2"></script>
 <script src="wrecks.js?v=3"></script>
