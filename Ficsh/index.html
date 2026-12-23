@@ -45,7 +45,14 @@ small{display:block;color:#9be3eb;margin:18px 0 8px}
 dialog{width:min(480px,94vw);background:#071f39;color:ivory;border:1px solid #427287;border-radius:24px;padding:20px}
 dialog::backdrop{background:#001126cc}
 #marketList{max-height:48dvh;overflow:auto}
-#marketList article{gap:8px}
+#marketList article{gap:8px;flex-wrap:wrap}
+#marketList article:has(:checked){background:#12425766}
+#marketList input[type=checkbox]{width:24px;height:24px;accent-color:#83f4df;cursor:pointer}
+#marketList .quantity{flex:0 0 100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#marketList button[aria-pressed=true]{background:#98efdb;color:#082535}
+#marketList input[type=number]{width:76px;padding:9px;border-radius:10px;border:1px solid #83f4df;font:inherit}
+#marketList input:invalid{outline:2px solid #ff9090}
+#marketList .error{color:#ffb6ad;flex-basis:100%}
 #marketList article div{flex:1;overflow-wrap:anywhere}
 #marketList i{width:20%;flex:none}
 #marketList button{padding:10px;font-size:14px}
@@ -148,7 +155,7 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <header><strong>Fish market</strong><span id="marketCoins"></span><button id="closeMarket" aria-label="Close market">×</button></header>
 <div id="marketStatus" role="status"></div>
 <div id="marketList"></div>
-<div class="row"><button id="discard">Discard garbage</button><button id="sellAll"></button></div>
+<div class="row"><button id="discard">Discard garbage</button><button id="sellSelected" class="gold" disabled>Sell selected</button></div>
 </dialog>
 <dialog id="store" aria-label="Island outfitter">
 <header><span id="balance"></span><button id="close" aria-label="Close shop">×</button></header>
@@ -339,7 +346,6 @@ function draw(){
  $("scuba").textContent=s.boat===submarineId?"Dive in submarine":s.gear?"Dive for fish":"Scuba gear • 60"
  try{localStorage.ficsh1=JSON.stringify(s);$("save").textContent="Saved on this device"}catch{$("save").textContent="Saving unavailable in this browser"}
 }
-function total(){return s.bag.reduce((a,i)=>a+bagItem(i).value,0)}
 function say(t){$("message").textContent=t}
 // The first four sheets contain eight fish each. The last has a 3 by 3 grid.
 const catchSheets=Array.from({length:5},(_,i)=>{
@@ -455,25 +461,79 @@ function showMarket(message){
  const list=$("marketList")
  list.replaceChildren()
  if(!counts.size)list.textContent="No fish to sell. Bring your next catch here!"
+ const choices=[]
+ const confirm=$("sellSelected")
+ function update(){
+  const selected=new Map()
+  let coins=0,quantity=0,valid=true
+  for(const {id,check,input,count,value,error} of choices){
+   const n=input.hidden?count:input.valueAsNumber
+   const invalid=check.checked&&(!Number.isInteger(n)||n<1||n>count)
+   error.hidden=!invalid
+   if(invalid)valid=false
+   else if(check.checked){
+    selected.set(id,n)
+    coins+=n*value
+    quantity+=n
+   }
+  }
+  confirm.disabled=!valid||!quantity
+  confirm.textContent=!valid?"Check amounts":quantity?"Sell "+quantity+" fish · "+coins+" coins":"Sell selected"
+  return {selected,coins,quantity}
+ }
  for(const [id,count] of counts){
   const art=catchArt(id),{name,rarity,value}=art.item
   const row=document.createElement("article")
-  row.innerHTML='<i></i><div><strong></strong><small></small></div><button>Sell 1</button>'
+  row.innerHTML=`<input type="checkbox"><i></i><div><strong></strong><small></small></div>
+   <div class="quantity"><button>Sell all</button><button>Enter amount</button>
+   <input type="number" min="1" step="1" required value="1" inputmode="numeric" hidden>
+   <small class="error" hidden></small></div>`
   paintCatch(row.querySelector("i"),art)
   row.querySelector("strong").textContent=name+" × "+count
   row.querySelector("small").textContent=rarity+" · "+value+" coins each"
-  const button=row.querySelector("button")
-  button.setAttribute("aria-label","Sell one "+name+" for "+value+" coins")
-  button.onclick=()=>{
-   const index=s.bag.indexOf(id)
-   if(index<0)return
-   s.bag.splice(index,1)
-   finishSale(value,"Sold "+name+" for "+value+" coins.")
+  const [check,input]=row.querySelectorAll("input")
+  const [all,custom]=row.querySelectorAll("button")
+  const error=row.querySelector(".error")
+  check.setAttribute("aria-label","Select "+name)
+  row.setAttribute("aria-label",name)
+  input.max=count
+  input.setAttribute("aria-label","Number of "+name+" to sell, 1 to "+count)
+  error.textContent="Enter a whole number from 1 to "+count+"."
+  choices.push({id,check,input,count,value,error})
+  function choose(partial){
+   check.checked=true
+   input.hidden=!partial
+   all.setAttribute("aria-pressed",!partial)
+   custom.setAttribute("aria-pressed",partial)
+   update()
+   if(partial){input.focus();input.select()}
   }
+  check.onchange=()=>{
+   if(check.checked)return choose(false)
+   input.hidden=true
+   all.setAttribute("aria-pressed",false)
+   custom.setAttribute("aria-pressed",false)
+   update()
+  }
+  all.onclick=()=>choose(false)
+  custom.onclick=()=>choose(true)
+  input.oninput=update
   list.append(row)
  }
- $("sellAll").hidden=!counts.size
- $("sellAll").textContent="Sell all fish · "+total()+" coins"
+ update()
+ confirm.onclick=()=>{
+  const {selected,coins,quantity}=update()
+  if(confirm.disabled)return
+  const remaining=s.bag.filter(id=>{
+   const n=selected.get(id)
+   if(!n)return true
+   selected.set(id,n-1)
+   return false
+  })
+  if(s.bag.length-remaining.length!==quantity)return showMarket("Your bucket changed. Choose again.")
+  s.bag=remaining
+  finishSale(coins,"Sold "+quantity+" fish for "+coins+" coins.")
+ }
  $("discard").hidden=!s.bag.some(id=>salvage.has(id))
 }
 function finishSale(amount,message){
@@ -483,15 +543,10 @@ function finishSale(amount,message){
  showMarket(message)
 }
 $("sell").onclick=()=>{
- showMarket("Choose a fish from your bucket.")
+ showMarket("Check fish to sell all of that kind, or enter an amount.")
  $("market").showModal()
 }
 $("closeMarket").onclick=()=>$("market").close()
-$("sellAll").onclick=()=>{
- const amount=total()
- s.bag=s.bag.filter(id=>salvage.has(id))
- finishSale(amount,"Sold all fish for "+amount+" coins.")
-}
 $("discard").onclick=()=>{
  s.bag=s.bag.filter(id=>!salvage.has(id))
  finishSale(0,"Garbage discarded.")
