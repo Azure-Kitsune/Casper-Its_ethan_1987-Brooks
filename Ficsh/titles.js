@@ -10,7 +10,10 @@ const titlePowers={
  god:{reel:.65,description:"35% slower fishing marker"},
  divine:{sale:2,description:"2× sale price for every fish"},
  master:{zone:10,speed:1.4,wait:.5,description:"+10 catch zone points · 40% faster sailing · Half bite wait"},
- kitsune:{zone:20,conserve:1,sale:3,description:"+20 catch zone points · Unlimited equipped bait · 3× fish sales"}
+ kitsune:{
+  fullZone:true,wait:.1,conserve:1,sale:10,speed:2,air:3000,damage:10,invincible:true,
+  description:"100% catch zone · 90% shorter bite wait · Unlimited bait · 10× fish sales · 2× sailing speed · 60 min air · 10× weapon damage · Pirate immunity for you and your chest"
+ }
 }
 let titlePower=titlePowers.deckhand
 function fishPrice(item){
@@ -71,9 +74,9 @@ function fishPrice(item){
    button.append(label,state)
    button.onclick=()=>{
     s.title=id
+    render()
     draw()
     if(panel.hidden)$("sky").style.filter="none"
-    render()
     $("titleStatus").textContent=name+" equipped. "+$("save").textContent
     $("closeTitles").focus({preventScroll:true})
    }

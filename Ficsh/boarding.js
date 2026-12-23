@@ -162,7 +162,8 @@
   const threat=raid.enemies.find(p=>p.hp&&p.wind>0&&!p.locked)
   const warning=threat?(threat.gun?"Dodge the shot!":"Step back!"):""
   const goal=raid.target?raid.target.name+" +"+raid.target.coins:"Lock "+Math.ceil(raid.shield)+"%"
-  status.textContent="Health "+player.health+" | "+goal+"  |  "+remaining+" pirates  |  "+(feedback&&flash>0?feedback:reload?(selected>=2?"Recovering":"Reloading"):warning||tips)
+  const health=pirateImmunity()?"Invincible":"Health "+player.health
+  status.textContent=health+" | "+goal+"  |  "+remaining+" pirates  |  "+(feedback&&flash>0?feedback:reload?(selected>=2?"Recovering":"Reloading"):warning||tips)
  }
  function attack(){
   if(piratesPaused||!raid||reload||!ready())return

@@ -41,6 +41,7 @@ function boarderTurn(p,captain,raid,dt){
   p.wind-=dt
   if(p.wind<=0){
    p.burst=.24;p.cool=p.gun?2.85:1.6
+   if(pirateImmunity())return
    if(p.locked)raid.shield=Math.max(0,raid.shield-(titlePower.lockDamage||12))
    else if(p.gun?deckDistance(p.aim,captain)<.96:deckDistance(p,captain)<1.95){
     captain.health=Math.max(0,captain.health-(p.gun?10:13))
