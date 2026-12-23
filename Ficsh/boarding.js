@@ -36,6 +36,15 @@
  window.addEventListener("keyup",e=>held.delete(e.key.toLowerCase()))
  window.addEventListener("blur",()=>{held.clear();drag=null})
  let paused=false
+ let piratesPaused=false
+ function setPiratesPaused(value){
+  if(!localDeveloper)return
+  piratesPaused=value
+  held.clear()
+  $("raidButton").disabled=value
+  $("raidButton").textContent=value?"Pirates paused":"R - Defend"
+  if(raid)status.textContent=value?"Pirates paused · Esc to leave combat":"Pirates resumed"
+ }
  window.addEventListener("message",e=>{
   if(e.source===parent&&e.data?.type==="menu-state"){
    paused=e.data.open
@@ -79,7 +88,7 @@
  $("shutChest").onclick=()=>vault.close()
  vault.onclose=()=>ocean.focus()
  function begin(target=null){
-  if(raid||!ready())return
+  if(piratesPaused||raid||!ready())return
   keys.clear();boat.v=0;reload=flash=0;feedback=""
   aim.x=w/2;aim.y=h*.46
   if(!player||target)onDeck(true)
@@ -131,6 +140,7 @@
   bar.hidden=!aboard()||!!raid||!!mode||!!lifting
   if(!ready()||document.hidden)return
   if(player)walkDeck(player,held,dt)
+  if(piratesPaused)return
   if(!raid){
    rivals.update(dt)
    nextRaid-=dt
@@ -155,7 +165,7 @@
   status.textContent="Health "+player.health+" | "+goal+"  |  "+remaining+" pirates  |  "+(feedback&&flash>0?feedback:reload?(selected>=2?"Recovering":"Reloading"):warning||tips)
  }
  function attack(){
-  if(!raid||reload||!ready())return
+  if(piratesPaused||!raid||reload||!ready())return
   const weapon=arms[selected]
   effect(!weapon.reach)
   reload=weapon.delay;flash=.22
@@ -291,5 +301,5 @@
   boxPos=paintShip(t,light,raid,vault.open,player)
   if(raid)overlay()
  }
- return {tick,paint,reset,get player(){return player},get active(){return !!raid}}
+ return {tick,paint,reset,setPiratesPaused,get piratesPaused(){return piratesPaused},get player(){return player},get active(){return !!raid}}
 })()
