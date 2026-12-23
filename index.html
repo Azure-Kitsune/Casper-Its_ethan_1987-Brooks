@@ -26,7 +26,7 @@
   </style>
 </head>
 <body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html?v=184"></iframe>
+  <iframe title="Play Ficsh" src="Ficsh/index.html?v=185"></iframe>
   <nav aria-label="Fishing tools">
     <button id="openCollection" aria-haspopup="dialog">Fish collection · 163</button>
   </nav>
@@ -58,7 +58,7 @@
     const game = document.querySelector('body > iframe')
     if(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
       window.addEventListener('keydown',event=>{
-        if(event.key!=='F8'||event.repeat||document.querySelector('dialog[open]'))return
+        if((event.key!=='F8'&&event.code!=='F8')||event.repeat||document.querySelector('dialog[open]'))return
         event.preventDefault()
         game.contentWindow.postMessage({type:'ficsh-admin'},location.protocol==='file:'?'*':location.origin)
       })

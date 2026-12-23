@@ -49,14 +49,17 @@
  }
  const lock=$("adminLock"),code=$("adminCode")
  function requestAccess(){
-  if(!panel.hidden||document.querySelector("dialog[open]"))return
+  if(document.querySelector("dialog[open]"))return
+  keys.clear()
+  if(mode||lifting)change("","Fishing stopped for developer access.")
+  if(document.pointerLockElement)document.exitPointerLock()
   code.value=""
   $("lockError").textContent=""
   lock.showModal()
   code.focus()
  }
  window.addEventListener("keydown",event=>{
-  if(event.key!=="F8"||event.repeat)return
+  if((event.key!=="F8"&&event.code!=="F8")||event.repeat)return
   event.preventDefault()
   requestAccess()
  })
@@ -66,7 +69,7 @@
  $("lockClose").onclick=()=>lock.close()
  $("adminForm").onsubmit=event=>{
   event.preventDefault()
-  if(!lock.open||!panel.hidden)return
+  if(!lock.open)return
   const valid=code.value==="KITSUNE-5936"
   code.value=""
   if(!valid){
@@ -81,10 +84,10 @@
  $("adminClose").onclick=()=>dialog.close()
  function action(id,apply){
   $(id).onclick=()=>{
-   if(!dialog.open||!panel.hidden)return
+   if(!dialog.open)return
    const message=apply()
    draw()
-   $("sky").style.filter="none"
+   if(panel.hidden)$("sky").style.filter="none"
    refresh(message+" "+$("save").textContent)
   }
  }
@@ -112,6 +115,10 @@
   return "Added "+fish[id].name+" to your bucket."
  })
  action("adminMove",()=>{
+  if(!panel.hidden){
+   leave(Number(port.value))
+   return "Docked at "+ports[s.place]+"."
+  }
   s.place=Number(port.value)
   return "Starting at "+ports[s.place]+"."
  })
