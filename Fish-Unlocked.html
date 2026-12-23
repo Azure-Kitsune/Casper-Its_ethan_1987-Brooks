@@ -5,7 +5,7 @@
 <title>Fish collection</title>
 <link rel="stylesheet" href="collection.css?v=175">
 <style>
-.fishBook button,.fishBook select{
+.fishBook button{
  font:700 14px system-ui;color:#b6fff0;background:#103c48;border:1px solid #42918f;
  border-radius:12px;padding:10px 14px;cursor:pointer
 }
@@ -56,11 +56,7 @@
 <main id="gallery" class="fishBook" aria-label="Fish collection">
 <div class="bookTop"><div><span id="heading">Fish collection</span><div class="progress" aria-live="polite"></div></div>
  <button class="missing" aria-pressed="false">Missing only</button>
- <select id="sort" aria-label="Sort fish">
-  <option value="recent">Sort · New first</option>
-  <option value="rare">Sort · Rarest first</option>
-  <option value="name">Sort · Name A–Z</option>
- </select></div>
+</div>
  <div id="oddsNote"></div>
  <div class="fishGrid"></div>
 </main>
@@ -115,11 +111,12 @@ const mythicEntry={...pupfish,image:pupfish.image.src,group:'islands',info:'All 
  regions:[...ports,...maps.map(map=>map[0])],chance:pupfishChance}
 const regionalEntries=regionalSpecials.map(item=>({...item,image:item.image.src,group:item.atlas?'atlas':'islands',
  info:item.region,regions:[item.region]}))
+const tiers=['Divine','God','Mythic','Legendary','Rare','Uncommon','Common']
 const entries=[...regionalEntries,mythicEntry,...islandEntries(),...atlasEntries()].filter(item=>{
  if(local&&!item.regions.includes(locationName))return false
  if(group==='new'||group==='here')return item.recent
  return group==='all'||local||item===mythicEntry||item.group===group
-}).sort((a,b)=>Number(!!b.recent)-Number(!!a.recent))
+}).sort((a,b)=>tiers.indexOf(a.rarity)-tiers.indexOf(b.rarity)||a.name.localeCompare(b.name))
 document.getElementById('oddsNote').textContent=(local?locationName+' · ':'')+'Chance per catch or dive spawn with equipped gear'
 const owned={islands:new Set(),atlas:new Set()}
 if(window.parent!==window)document.querySelector('nav').hidden=true
@@ -133,23 +130,16 @@ try{
 const isCaught=item=>owned[item.group].has(item.name)
 const book=document.getElementById('gallery')
 const filter=book.querySelector('.missing'),grid=book.querySelector('.fishGrid')
-const sort=document.getElementById('sort')
-const tiers=['Common','Uncommon','Rare','Legendary','Mythic','God','Divine']
-const byName=(a,b)=>a.name.localeCompare(b.name)
 if(local)document.getElementById('heading').textContent=locationName
 if(params.get('missing')==='1'){
  filter.setAttribute('aria-pressed','true')
- sort.value='rare'
 }
-sort.onchange=render
  function render(){
   const missing=filter.getAttribute('aria-pressed')==='true'
   const count=entries.filter(isCaught).length
   book.querySelector('.progress').textContent=count+' of '+entries.length+' caught · '+(entries.length-count)+' missing'
   grid.replaceChildren()
   const visible=entries.filter(item=>!missing||!isCaught(item))
-  if(sort.value==='rare')visible.sort((a,b)=>tiers.indexOf(b.rarity)-tiers.indexOf(a.rarity)||byName(a,b))
-  if(sort.value==='name')visible.sort(byName)
   for(const item of visible){
    const unlocked=isCaught(item)
    const card=document.createElement('div')
