@@ -51,7 +51,7 @@ function launch(from){
  ocean.hidden=false;document.body.classList.add("aboard")
  resize();ocean.focus();keys.clear()
  near=null;$("port").disabled=true
- say("Drive with WASD or arrows. F steps ashore near land.")
+ say("Sail with WASD. Red dots are pirates. B boards within 45 m.")
  previous=performance.now();trip=requestAnimationFrame(sail)
 }
 $("start").onclick=()=>launch(-1)
@@ -129,7 +129,7 @@ $("shake").onclick=()=>{
 }
 const keyName=e=>({ArrowUp:"w",ArrowDown:"s",ArrowLeft:"a",ArrowRight:"d"}[e.key]||e.key.toLowerCase())
 window.addEventListener("keydown",e=>{
- if(panel.hidden||document.querySelector("dialog[open]")||mode==="dive")return
+ if(shipDefense.player||panel.hidden||document.querySelector("dialog[open]")||mode==="dive")return
  const k=keyName(e)
  if(!ocean.hidden&&["w","a","s","d"].includes(k)){e.preventDefault();keys.add(k);return}
  if(!["q","e","z"," ","f","b","escape"].includes(k))return
@@ -346,6 +346,7 @@ function render(now,sorted){
  line("#ffd576",2,53,86,gx,gy)
  oval(gx,gy,5,5,"#ffd576")
  poly("#ffd576",53,76,47,92,53,89,59,92)
+ if(s.boat!==submarineId)rivals.helm(heading)
  ctx.save();ctx.textBaseline="middle"
  label(Math.round(Math.abs(b.v)*3.6)+" km/h",w-100,54,14)
  ctx.restore()

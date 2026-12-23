@@ -21,7 +21,7 @@ function walkDeck(person,held,dt){
  if(clear(x,person.z))person.x=x
  if(clear(person.x,z))person.z=z
  person.steps+=step*m*2.7
- person.bob+=(m?.038*Math.sin(person.steps):0)*Math.min(1,dt*12)
+ person.bob+=((m?.038*Math.sin(person.steps):0)-person.bob)*Math.min(1,dt*12)
 }
 function newBoarder(i){
  const gun=i===1||i===3
@@ -70,3 +70,4 @@ function boarderTurn(p,captain,raid,dt){
   p.wind=p.gun?1.12:.68
  }
 }
+function deckFov(aspect){return Math.max(59,Math.min(99,75/aspect))}
