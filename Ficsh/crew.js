@@ -184,7 +184,7 @@ const crew=(()=>{
    if(room===r&&r.ready)disconnect("Room service disconnected. Reopen Settings to host again.")
   })
  }
- function paintBoats(heading,f,horizon){
+ function paintBoats(heading,f,horizon,renderedFleet){
   for(const p of others){
    p.px+=(p.x-p.px)*.24;p.py+=(p.y-p.py)*.24
    const dx=p.px-boat.x,dy=p.py-boat.y
@@ -193,6 +193,10 @@ const crew=(()=>{
    const x=w/2+(dy*Math.cos(heading)-dx*Math.sin(heading))*f/z
    if(x<0||x>w)continue
    const y=horizon+3*f/z,k=Math.max(.28,Math.min(2.5,f/z/9))
+   if(renderedFleet&&dist(p)<420){
+    label(name(p.id)+" · "+p.activity,x,Math.max(24,y-56*k),13)
+    continue
+   }
    ctx.save()
    ctx.translate(x,y);ctx.scale(k,k)
    const side=Math.sin(p.a-heading)
@@ -215,5 +219,5 @@ const crew=(()=>{
    oval(x,y,6,6,"#061724");oval(x,y,4,4,colors[p.id])
   }
  }
- return {disconnect,paintBoats,paintRadar}
+ return {disconnect,paintBoats,paintRadar,get peers(){return others}}
 })()

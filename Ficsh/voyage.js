@@ -52,7 +52,6 @@ function launch(from){
  resize();ocean.focus();keys.clear()
  near=null;$("port").disabled=true
  say("Sail with WASD. Red dots are pirates. B boards within 45 m.")
- crew.begin()
  previous=performance.now();trip=requestAnimationFrame(sail)
 }
 $("start").onclick=()=>launch(-1)
@@ -312,10 +311,10 @@ function render(now,sorted){
    if(p.i!==cursedShip&&d<420)drawPier(f,y,3,(u,v)=>[(d-v)*Math.sin(angle)+u*Math.cos(angle),(d-v)*Math.cos(angle)-u*Math.sin(angle)],d>180)
   }
  }
- crew.paintBoats(heading,f,y)
  const cockpit=s.boat===submarineId&&!player
  finishLight(light,cockpit)
- if(s.boat!==submarineId)shipDefense.paint(t,light)
+ const renderedFleet=s.boat!==submarineId&&shipDefense.paint(t,light)
+ crew.paintBoats(heading,f,y,renderedFleet)
  if(player)return
  if(trolling)label("Trolling · "+Math.floor(b.trollDistance)+" m",c,55,14)
  const target=sorted[0]

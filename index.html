@@ -34,7 +34,7 @@
   </style>
 </head>
 <body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html?v=201"></iframe>
+  <iframe title="Play Ficsh" src="Ficsh/index.html?v=203"></iframe>
   <nav aria-label="Fishing tools">
     <button id="openCollection" aria-haspopup="dialog">Fish collection · 163</button>
   </nav>
@@ -86,35 +86,8 @@
         openAdmin()
       })
     }
-    const shareRoom=document.querySelector("#shareRoom"),shareFeedback=document.querySelector("#shareFeedback")
-    window.addEventListener("message",event=>{
-      if(event.source!==game.contentWindow||event.data?.type!=="crew-ready")return
-      const code=new URLSearchParams(location.hash.slice(1)).get("join")
-      if(code)game.contentWindow.postMessage({type:"crew-invite",code},"*")
-    })
-    const roomCode=document.querySelector('#roomCode'),copyCode=document.querySelector('#copyCode')
-    copyCode.onclick=async()=>{
-      try{await navigator.clipboard.writeText(roomCode.textContent);copyCode.textContent="Copied!"}
-      catch{
-        const selection=window.getSelection()
-        selection.selectAllChildren(roomCode)
-        copyCode.textContent="Code selected - copy it"
-      }
-    }
-    window.addEventListener("message",event=>{
-      if(event.source!==game.contentWindow||event.data?.type!=="crew-room")return
-      const {host,count,code,server,note}=event.data
-      document.querySelector("#roomLabel").textContent=host||!code?"Host code":"Joined crew"
-      if(roomCode.textContent!==code)shareFeedback.replaceChildren()
-      shareRoom.hidden=!host||!code
-      shareRoom.onclick=()=>shareCrewInvite(code,event.data.inviteUrl,shareFeedback)
-      roomCode.textContent=code
-      copyCode.hidden=!code;copyCode.textContent="Copy code"
-      const hint=server?"Friends open the same game server and choose Join.":"For another tab in this browser. Use Play on WiFi for other devices."
-      document.querySelector("#roomHint").textContent=note||(code?count+"/6 players. "+hint:"Start sailing to host a crew.")
-    })
     const settings = document.querySelector('#settings')
-    const roomSettings=document.querySelector('#roomSettings')
+    const roomSettings=document.querySelector('#roomGear')
     roomSettings.onclick=()=>{
       settings.close()
       game.contentWindow.postMessage({type:'room-settings'},location.protocol==='file:'?'*':location.origin)
