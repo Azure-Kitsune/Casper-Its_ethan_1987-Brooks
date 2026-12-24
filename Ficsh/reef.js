@@ -298,9 +298,11 @@ function startDive(){
   const side=held.has("KeyD")-held.has("KeyA"),forward=held.has("KeyW")-held.has("KeyS")
   wish.set(0,0,-forward).applyQuaternion(camera.quaternion)
   wish.x+=side*Math.cos(yaw+heading);wish.z-=side*Math.sin(yaw+heading)
-  wish.y+=climbing()-(held.has("ShiftLeft")||held.has("ShiftRight"))
+  const climb=climbing()
+  if(climb)wish.y=1
+  else wish.y-=Number(held.has("ShiftLeft")||held.has("ShiftRight"))
   velocity.lerp(wish.clampLength(0,1).multiplyScalar(inSub?7.5:4.5),1-Math.exp(-6*dt))
-  moveDiver(diver,velocity,dt,inSub ? .65 : .34)
+  moveDiver(diver,velocity,dt,inSub ? .65 : .34,climb)
   camera.position.copy(diver)
   camera.position.y=Math.min(3.7,diver.y+3.6*Math.exp(-t*2)+.065*Math.sin(t*2))
   const depth=seaLevel-camera.position.y

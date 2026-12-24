@@ -1,11 +1,10 @@
 ﻿// Batch the wrecks by shape so splintered planks and fittings share draw calls.
-function wreckField(world,place,random){
+function wreckField(world,place,random,collisions){
  const batches=new Map(),pose=new THREE.Object3D(),point=new THREE.Vector3()
  const box=new THREE.BoxGeometry(),post=new THREE.CylinderGeometry(.5,.5,1,10)
  const hoop=new THREE.TorusGeometry(.5,.055,6,20),shell=new THREE.IcosahedronGeometry(.5,0)
  const iron=0x633f30,brass=0xad874e,wood=0x775340
  const obstacles=[],holds=[]
- const collisions=wreckCollisions()
  world.updateWorldMatrix(true,false)
  let base=new THREE.Object3D()
  function part(shape,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
@@ -103,12 +102,22 @@ function wreckField(world,place,random){
   world.add(batch)
   if(shape===box||shape===post)obstacles.push(batch)
  }
- return {obstacles,holds,moveDiver:collisions.move}
+ return {obstacles,holds}
 }
 
 // A sphere against each individual plank or post leaves gaps in the hull open.
 function wreckCollisions(){
  const solids=[]
+ const rocks=[],point=new THREE.Vector3(),tangent=new THREE.Vector3()
+ function addRock(obj){
+  obj.updateWorldMatrix(true,false)
+  const bounds=new THREE.Box3().setFromObject(obj,true)
+  const vertices=obj.geometry.attributes.position,faces=[]
+  // Cache the actual faces of each rotated, non-indexed reef rock.
+  const vertex=i=>new THREE.Vector3().fromBufferAttribute(vertices,i).applyMatrix4(obj.matrixWorld)
+  for(let i=0;i<vertices.count;i+=3)faces.push(new THREE.Triangle(vertex(i),vertex(i+1),vertex(i+2)))
+  rocks.push({bounds,faces})
+ }
  const local=new THREE.Vector3(),nearest=new THREE.Vector3(),last=new THREE.Vector3()
  let highest=-Infinity
  function add(matrix,round){
@@ -119,7 +128,7 @@ function wreckCollisions(){
   highest=Math.max(highest,center.y+reach)
   solids.push({center,half,rotation,inverse:rotation.clone().invert(),reach,round})
  }
- function move(position,velocity,dt,radius){
+ function move(position,velocity,dt,radius,climb=false){
   // Short steps prevent a fast submarine from crossing thin boards.
   const steps=Math.max(1,Math.ceil(velocity.length()*dt/(radius*.45)))
   for(let step=0;step<steps;step++){
@@ -129,8 +138,36 @@ function wreckCollisions(){
     position.x=THREE.MathUtils.clamp(position.x,-13,13)
     position.z=THREE.MathUtils.clamp(position.z,-18,7)
     position.y=THREE.MathUtils.clamp(position.y,seaFloor+1.35,seaLevel-1.4)
-    if(position.y>highest+radius)break
     let touched=false
+    for(const {bounds,faces} of rocks){
+     if(bounds.distanceToPoint(position)>radius)continue
+     let best=radius*radius
+     for(const face of faces){
+      face.closestPointToPoint(position,point)
+      const d=position.distanceToSquared(point)
+      if(d<best){best=d;nearest.copy(point)}
+     }
+     if(best>=radius*radius)continue
+     if(best<1e-12||pass===4){
+      position.copy(last);velocity.set(0,0,0)
+      return
+     }
+     const normal=local.subVectors(position,nearest).normalize()
+     position.copy(nearest).addScaledVector(normal,radius+.0001)
+     velocity.addScaledVector(normal,-Math.min(0,velocity.dot(normal)))
+     if(climb&&normal.y<.95){
+      // Follow the face upward. Beneath a flat shelf head toward open water.
+      tangent.set(0,1,0).projectOnPlane(normal)
+      if(tangent.lengthSq()<.001)tangent.set(0,0,1).projectOnPlane(normal)
+      tangent.normalize()
+      velocity.addScaledVector(tangent,Math.max(0,2.5-velocity.dot(tangent)))
+     }
+     touched=true
+    }
+    if(position.y>highest+radius){
+     if(touched)continue
+     break
+    }
     for(const part of solids){
      const {center,half,rotation,inverse,reach,round}=part
      if(position.distanceToSquared(center)>(reach+radius)**2)continue
@@ -160,5 +197,5 @@ function wreckCollisions(){
    }
   }
  }
- return {add,move}
+ return {add,addRock,move}
 }

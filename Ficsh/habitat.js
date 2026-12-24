@@ -75,7 +75,8 @@ function buildHabitat(place,world,mesh,ball){
  const wrecks=new THREE.Group()
  wrecks.position.y=seaFloor+5
  world.add(wrecks)
- const {obstacles,holds,moveDiver}=wreckField(wrecks,place,random)
+ const collisions=wreckCollisions()
+ const {obstacles,holds}=wreckField(wrecks,place,random,collisions)
  const chests=holds.map(({position,angle})=>{
   const loot=pirateChest(mesh,position.add(wrecks.position),angle)
   world.add(loot.chest)
@@ -113,5 +114,6 @@ function buildHabitat(place,world,mesh,ball){
   `)
  }
  ceiling.onBeforeRender=bed.onBeforeRender
- return {bubbles,obstacles,plankton,chests,moveDiver}
+ for(const obj of world.children)if(obj.geometry===rock)collisions.addRock(obj)
+ return {bubbles,obstacles,plankton,chests,moveDiver:collisions.move}
 }
