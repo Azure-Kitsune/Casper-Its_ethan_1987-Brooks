@@ -15,9 +15,7 @@ button:hover,select:hover{filter:brightness(1.2)}
 button:active{transform:translateY(2px)}
 .gold{background:#ffd36b;color:#172338;box-shadow:0 5px #c07634;font-weight:850}
 #start{padding:18px 28px;border-radius:40px}
-#joinGame{margin:16px 0 0;padding:12px 26px;border-color:#69d9ce}
-#start[hidden]~#joinGame,#start[hidden]~#startAdmin{display:none}
-#startAdmin{margin-top:12px;color:#ffda78;background:#061c32;border-color:#ffda78;font-weight:bold}
+#startAdmin{color:#ffda78;background:#061c32;border-color:#ffda78;font-weight:bold}
 #roomGear{position:fixed;right:10px;top:36px;z-index:32;padding:8px 12px}
 #gameSettings{width:min(360px,94vw)}
 #gameSettings>button{display:block;width:100%;margin-top:10px}
@@ -27,23 +25,17 @@ button:active{transform:translateY(2px)}
 #roomDialog .gold{width:100%;margin-bottom:8px}
 #roomNotice{display:block;color:#91efda;margin-top:12px}
 .titleBadge{display:block;margin:0 auto 6px;padding:5px 13px;font-size:14px;background:#061c32;color:#ffda78;border:1px solid #ba9555}
-#startTitle{margin:0}
-#homeActions{display:flex;flex-wrap:wrap;max-width:100%;align-items:center;gap:12px;margin-top:18px}
-#host,#join{min-width:104px;padding:12px 28px;border-radius:30px;background:#063448ed;color:#9affec;border-color:#4ed7c4}
+#homeActions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;max-width:100%}
+#homeActions button{margin:0;padding:11px 16px;border-radius:24px;font-size:14px}
+#joinGame{background:#063448ed;color:#9affec;border-color:#4ed7c4}
 #start[hidden]~#homeActions{display:none}
-#hostRoom{width:min(390px,92vw);text-align:center}
-#hostRoom p{font-size:15px;line-height:1.5}
-#hostRoomCode{display:block;color:#ffdc80;letter-spacing:.16em;font:bold 34px monospace;margin:20px auto;user-select:all}
-#hostRoom footer{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
-@media(max-width:440px){#homeActions{gap:7px;justify-content:center}#host,#join{min-width:0;padding:11px 18px}}
-#joinRoom{max-width:min(400px,94vw);text-align:left}
 #joinForm{display:grid;gap:14px}
 #joinCode{border:1px solid #69dcca;background:#031b2e;color:#fff;border-radius:12px;text-transform:uppercase;letter-spacing:.24em;padding:14px;font:700 25px monospace;width:100%;text-align:center}
 #joinHint,#joinError{font-size:14px;margin:0;line-height:1.45}
 #joinError{color:#ffbf86}
 #crewInfo{position:fixed;right:12px;bottom:10px;z-index:3;background:#061c32ed;border:1px solid #388c92;color:#9bfff1;border-radius:16px;padding:7px 12px;font-size:13px;pointer-events:none}
 @media(max-width:900px){#crewInfo{display:none}}
-#start[hidden]+#startTitle,.casting #playTitle{display:none}
+.casting #playTitle{display:none}
 #titleList button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;margin-top:7px;padding:10px 14px}
 #titleList button:disabled{opacity:1;cursor:default;color:#bbccda;background:#10283e}
 #titleList button[aria-pressed=true]{color:#ffdf8e;border-color:#f2be58;background:#393128}
@@ -84,7 +76,9 @@ small{display:block;color:#9be3eb;margin:18px 0 8px}
 #dive canvas{animation:descend 1.4s ease-out}
 @keyframes descend{from{filter:brightness(3)}}
 [hidden]{display:none!important}
-@media(max-width:700px){#sky{background-position:68% center}main{align-items:center;padding:16px}main:has(#start:not([hidden])){justify-content:space-between;padding:7vh 0}section{padding:16px}}
+@media(max-width:700px){#sky{background-position:68% center}main{align-items:center;padding:16px}main:has(#start:not([hidden])){padding:70px 12px 32px;justify-content:flex-end}
+main:has(#start:not([hidden])) h1{margin-bottom:auto}
+#homeActions{justify-content:center}section{padding:16px}}
 dialog{width:min(480px,94vw);background:#071f39;color:ivory;border:1px solid #427287;border-radius:24px;padding:20px}
 dialog::backdrop{background:#001126cc}
 #bag{max-height:5em;overflow:auto}
@@ -201,9 +195,11 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <main>
 <h1>Ficsh</h1>
 <button id="start" class="gold">Start Ficshing Adventure</button>
+<div id="homeActions">
 <button id="startTitle" class="titleBadge" aria-haspopup="dialog">Titles</button>
 <button id="joinGame" aria-haspopup="dialog">Join game</button>
 <button id="startAdmin" hidden aria-haspopup="dialog">Admin panel · F8</button>
+</div>
 <section hidden>
 <header><button id="menu" aria-label="Main menu">Ficsh</button><span id="coins"></span></header>
 <button id="playTitle" class="titleBadge" aria-haspopup="dialog">Titles</button>

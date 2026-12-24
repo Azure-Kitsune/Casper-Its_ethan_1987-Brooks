@@ -25,7 +25,7 @@
     #roomInfo small{font-weight:500;line-height:1.45}
     #roomInfo button{padding:6px 12px}
     #leave { background:#512738; color:#ffd8d5; border-color:#b75c68 }
-    @media (max-width:380px) { nav button { padding:9px 10px; font-size:13px } }
+    @media (max-width:420px) { nav { top:6px; right:6px } nav button { padding:7px 9px; font-size:12px } }
     dialog { padding:0; width:min(960px,96vw); height:90dvh; background:#061725; border:1px solid #386172; border-radius:28px; overflow:hidden }
     dialog[open] { display:flex; flex-direction:column }
     dialog::backdrop { background:#010b17d9 }
@@ -34,9 +34,8 @@
   </style>
 </head>
 <body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html?v=207"></iframe>
+  <iframe title="Play Ficsh" src="Ficsh/index.html?v=208"></iframe>
   <nav aria-label="Fishing tools">
-    <button id="openAdmin" hidden class="adminShortcut" aria-haspopup="dialog" aria-keyshortcuts="F8">Admin</button>
     <button id="openCollection" aria-haspopup="dialog">Fish collection · 163</button>
   </nav>
   <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
@@ -69,9 +68,6 @@
   <script>
     const game = document.querySelector('body > iframe')
     if(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
-      const adminButton=document.querySelector('#openAdmin')
-      adminButton.hidden=false
-      adminButton.onclick=openAdmin
       let adminReady=false, pendingAdmin=location.hash==='#admin'
       game.addEventListener('load',()=>{
         adminReady=true
