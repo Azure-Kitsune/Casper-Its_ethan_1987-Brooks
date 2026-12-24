@@ -195,11 +195,14 @@
   return "Starting at "+ports[s.place]+"."
  })
  action("adminGear",()=>{
-  for(const key of ["level","boat","hook"]){
-   for(let i=0;i<publicCount[key];i++)if(!s.owned[key].includes(i))s.owned[key].push(i)
+  for(const key of ["level","boat","hook","gun"]){
+   for(let i=0;i<publicCount[key];i++){
+    if(key==="gun"&&diveGuns[i].immunityBonus)continue
+    if(!s.owned[key].includes(i))s.owned[key].push(i)
+   }
   }
   s.gear=true
-  return "Unlocked all rods, boats, hooks and scuba gear."
+  return "Unlocked rods, boats, hooks, shop guns and scuba gear."
  })
  action("adminBait",()=>{
   for(let i=1;i<publicCount.bait;i++)s.stock[i]=Math.max(5,s.stock[i])

@@ -23,13 +23,25 @@ const world3D=(()=>{
  const cone=new T.ConeGeometry(1,1,20),tube=new T.CylinderGeometry(1,1,1,28)
  const materials=new Map()
  const textureLoader=new T.TextureLoader()
+ const local=location.protocol==="file:"
+ const offline=local&&new Promise(resolve=>{
+  const script=document.createElement("script")
+  script.src="textures/islands.js"
+  script.onload=()=>resolve(islandTextures)
+  script.onerror=()=>resolve({})
+  document.head.append(script)
+ })
+ async function islandTexture(path,ready){
+  const url=local?(await offline)[path]:path
+  if(url)textureLoader.load(url,ready)
+ }
  const surfaces=new Map()
  function surface(obj,name,repeatX,repeatY,tint=0xffffff,variant=0){
   const key=[name,repeatX,repeatY,tint,variant].join(':')
   if(!surfaces.has(key)){
    const material=new T.MeshStandardMaterial({color:obj.material.color,roughness:.9})
    surfaces.set(key,material)
-   textureLoader.load('textures/'+name+'.jpg',tex=>{
+   islandTexture('textures/'+name+'.jpg',tex=>{
     tex.colorSpace=T.SRGBColorSpace
     tex.wrapS=tex.wrapT=T.RepeatWrapping
     tex.offset.set(variant*.23,variant*.25)
@@ -45,7 +57,7 @@ const world3D=(()=>{
   return obj
  }
  const foliage=[null,null]
- for(let i=0;i<2;i++)textureLoader.load('trees.png',tex=>{
+ for(let i=0;i<2;i++)islandTexture('trees.png',tex=>{
   tex.colorSpace=T.SRGBColorSpace
   tex.repeat.x=.5;tex.offset.x=i*.5
   foliage[i]=new T.SpriteMaterial({map:tex,alphaTest:.4,transparent:false})
@@ -80,11 +92,56 @@ const world3D=(()=>{
  const gravelMaterial=new T.MeshStandardMaterial({roughness:1})
  const pathGeometry=new T.PlaneGeometry(1,1,1,48)
  const grassMaterial=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:1})
+ const shadeCanvas=document.createElement("canvas")
+ shadeCanvas.width=shadeCanvas.height=96
+ const shadePen=shadeCanvas.getContext("2d")
+ const shade=shadePen.createRadialGradient(48,48,0,48,48,48)
+ shade.addColorStop(0,"rgba(10,19,13,.62)")
+ shade.addColorStop(.45,"rgba(10,19,13,.25)")
+ shade.addColorStop(1,"rgba(10,19,13,0)")
+ shadePen.fillStyle=shade;shadePen.fillRect(0,0,96,96)
+ const treeShade=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadeCanvas),transparent:true,depthWrite:false})
+ const shadePlane=new T.PlaneGeometry(1,1)
+ const parasol=new T.ConeGeometry(2.25,.86,16,1,true)
+ const panels=parasol.attributes.position
+ for(let j=0;j<=16;j++)if(j%2)panels.setY(17+j,-.59)
+ parasol.computeVertexNormals()
+ parasol.clearGroups()
+ for(let j=0;j<16;j++)parasol.addGroup(j*3,3,Math.floor(j/2)%2)
+ const canvasFabric=[0xfff0cb,0xcb4c21,0xe3a021].map(color=>
+  new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.95,flatShading:true}))
+ function contactShade(x,z,width,depth){
+  const shadow=new T.Mesh(shadePlane,treeShade)
+  shadow.position.set(x,.012,z)
+  shadow.rotation.x=-Math.PI/2
+  shadow.scale.set(width,depth,1)
+  land.add(shadow)
+ }
  const blade=new T.ConeGeometry(.019,.28,3)
- let active=-1
+ let active=-1,detailedLocal=false
+ const beachMesh=new T.RingGeometry(0,1,160,36)
+ const soilMesh=new T.RingGeometry(0,1,160,24)
+ // Keep the walkable interior level, with a sloping bank beyond the trail.
+ function shapeBank(geometry,id,inner){
+  const {position,uv}=geometry.attributes
+  const {phiSegments:rings,thetaSegments:segments}=geometry.parameters
+  for(let i=0;i<position.count;i++){
+   const a=-(i%(segments+1))/segments*Math.PI*2,r=Math.floor(i/(segments+1))/rings
+   const edge=.045*Math.sin(5*a+id)+.027*Math.cos(9*a-id)+.012*Math.sin(21*a)
+   const radius=r*(1+edge*r*r)
+   const x=Math.cos(a)*radius,z=Math.sin(a)*radius
+   const bank=inner?-.055*Math.max(0,(r-.91)/.09):-.52*Math.max(0,(r-.88)/.12)**2
+   position.setXYZ(i,x,-z,bank)
+   uv.setXY(i,.5+x*.5,.5-z*.5)
+  }
+  position.needsUpdate=uv.needsUpdate=true
+  geometry.computeVertexNormals()
+  geometry.computeBoundingSphere()
+ }
  const horizonArt=new Map()
  const ridgeGeometry=new T.PlaneGeometry(1,1)
  function backdrop(id){
+  if(local)return !!coasts[id]?.naturalWidth
   if(!horizonArt.has(id)){
    horizonArt.set(id,null)
    textureLoader.load('../maps/views/'+id+'.png',tex=>{
@@ -92,7 +149,7 @@ const world3D=(()=>{
     tex.anisotropy=8
     const mat=new T.MeshBasicMaterial({map:tex,alphaTest:.32})
     const ridge=new T.Mesh(ridgeGeometry,mat)
-    const width=[86,68,105,80,62,98,86,108,100,78,70,90,72][id]
+    const width=ridgeWidths[id]
     const height=width*tex.image.height/tex.image.width
     ridge.scale.set(width,height,1)
     ridge.position.set(0,height/2-.24,-24)
@@ -204,6 +261,7 @@ const world3D=(()=>{
   lanterns.length=0
   if(id===cursedShip)return buildWreck()
   const detailed=backdrop(id)
+  detailedLocal=detailed
   const [grass,sand,leaf]=palettes[id]
   let seed=283+id
   function random(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -213,15 +271,23 @@ const world3D=(()=>{
   for(let j=0;j<lobes;j++){
    const a=(j+.5)*Math.PI/lobes
    const x=Math.cos(a)*27,z=-Math.sin(a)*13
-   mesh(land,sphere,sand,x,-.5,z,6+random()*6,rise,5+random()*5)
+   const bank=mesh(land,sphere,sand,x,-.5,z,6+random()*6,rise,5+random()*5)
+   if(id!==11)surface(bank,[2,6,7,9,12].includes(id)?'rock':'sand',4,2,sand)
   }
-  // A flat walking surface with a sloping shoreline and a dry central clearing.
-  const beachFloor=mesh(land,tube,sand,0,-.37,0,34,.7,14.8)
-  const soil=mesh(land,tube,grass,0,-.11,-1,29,.22,11.2)
-  if([6,9].includes(id)){
+  shapeBank(beachMesh,id,false);shapeBank(soilMesh,id,true)
+  const beachFloor=mesh(land,beachMesh,sand,0,-.02,0,34,14.8,1)
+  const soil=mesh(land,soilMesh,grass,0,0,-1,29,11.2,1)
+  for(const floor of [beachFloor,soil]){
+   floor.rotation.x=-Math.PI/2
+   floor.castShadow=false
+  }
+  if([2,7,12].includes(id)){
+   surface(beachFloor,'rock',12,6,0x9dcfe9)
+   surface(soil,'sand',12,5,0xd6f3ff)
+  }else if([6,9].includes(id)){
    surface(beachFloor,'rock',10,5,0xcac3cf)
    surface(soil,'rock',10,4,id===6?0xb68978:0xc0bbd2)
-  }else if(![2,7,11,12].includes(id)){
+  }else if(id!==11){
    surface(beachFloor,'sand',12,6)
    if([4,5].includes(id))surface(soil,'sand',10,5,id===5?0xffce88:0xfff5db)
    else surface(soil,'grass',15,6,id===8?0x729887:0xd8e6bb)
@@ -258,7 +324,7 @@ const world3D=(()=>{
    dummy.rotation.y=angle
    dummy.updateMatrix()
    pebbles.setMatrixAt(i,dummy.matrix)
-   pebbles.setColorAt(i,new T.Color(plant?leaf:i%3?grass:sand).multiplyScalar(.55+random()*.65))
+   pebbles.setColorAt(i,new T.Color(plant?grass:i%3?0x907964:sand).multiplyScalar(.38+random()*.48))
   }
   pebbles.receiveShadow=true
   land.add(pebbles)
@@ -276,7 +342,7 @@ const world3D=(()=>{
   vertices.needsUpdate=true
   pathGeometry.computeVertexNormals()
   pathGeometry.computeBoundingSphere()
-  if(![2,6,7,9,11,12].includes(id))surface(path,'sand',1,5)
+  if(id!==11)surface(path,[6,9].includes(id)?'rock':'sand',1,5,sand)
   if([0,1,3,8,10].includes(id)){
    const grassBlades=new T.InstancedMesh(blade,grassMaterial,3600)
    for(let j=0;j<grassBlades.count;j++){
@@ -314,9 +380,11 @@ const world3D=(()=>{
    const palm=[1,3,4,5].includes(id)
    if(foliage[+palm]&&[0,1,2,3,4,5,10].includes(id) ){
     const tree=new T.Sprite(foliage[+palm])
-    tree.position.set(x,height*.485,z)
-    tree.scale.set(height*(x>0?-1:1),height,1)
+    const spread=.72+.24*Math.abs(Math.sin(x*13))
+    tree.position.set(x,height*.475,z)
+    tree.scale.set(height*spread*(Math.cos(x*3)>0?-1:1),height,1)
     land.add(tree)
+    contactShade(x+.3,z-.24,height*.85,height*.56)
     return
    }
    beam(land,0x745139,[x,0,z],[x,height*.8,z],.22)
@@ -365,9 +433,20 @@ const world3D=(()=>{
   }
   if(id===1){
    for(const x of [-9,4,13]){
-    mesh(land,tube,0xfff1ca,x,1.7,-3,.09,3.4,.09)
-    mesh(land,cone,x===4?0xff7042:0xffb332,x,3.4,-3,2.8,1.4,2.8)
-    box(land,0xfff2ba,x,.3,-2,1.6,.18,3).rotation.x=.18
+    const top=new T.Mesh(parasol,[canvasFabric[0],canvasFabric[x===4?1:2]])
+    top.position.set(x,2.86,-3);top.castShadow=true;land.add(top)
+    surface(mesh(land,tube,0x92562c,x,1.7,-3,.055,3.4,.055),'timber',1,3,0xb78357)
+    contactShade(x,-3,5,4)
+    for(const side of [-1,1]){
+     const seat=x+side*.84
+     contactShade(seat,-2,1.4,3)
+     box(land,0xf9e2b9,seat,.43,-1.7,.78,.11,1.44)
+     box(land,0xf9e2b9,seat,.68,-2.77,.78,.11,.86).rotation.x=.63
+     for(const offset of [-.42,.42]){
+      box(land,0x935025,seat+offset,.35,-2,.065,.11,2.26)
+      for(const z of [-2.81,-1.2])box(land,0x935025,seat+offset,.16,z,.065,.32,.085)
+     }
+    }
    }
   }
   if(id===2){
@@ -457,18 +536,25 @@ const world3D=(()=>{
   }
  }
  const water=new T.Mesh(new T.PlaneGeometry(190,190,96,96),new T.ShaderMaterial({
-  transparent:true,uniforms:{time:{value:0}},
+  transparent:true,uniforms:{time:{value:0},island:{value:0},lightLevel:{value:1}},
   vertexShader:`uniform float time; varying float crest; varying vec2 coords;
   void main(){vec3 p=position;coords=p.xy;crest=sin(p.x*1.6+time)*cos(p.y*2.+time*.7)+.4*sin(p.y*4.-time);
   p.z+=crest*.07;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-  fragmentShader:`uniform float time; varying float crest; varying vec2 coords;
+  fragmentShader:`uniform float time,island,lightLevel; varying float crest; varying vec2 coords;
   void main(){
    float ripples=sin(coords.y*12.+time*2.+sin(coords.x*6.))+sin(coords.x*8.+coords.y*19.-time);
    float wave=smoothstep(.55,1.5,crest+.24*ripples);
-   float shore=length(coords/vec2(34.,14.8));
-   float foam=(1.-smoothstep(.0,.065,abs(shore-1.+.016*ripples)))*.75;
-   vec3 sea=mix(vec3(.03,.64,.67),vec3(.015,.23,.39),smoothstep(1.,2.1,shore));
-   gl_FragColor=vec4(mix(sea,vec3(.83,.98,1.),foam+.4*wave),.36+.32*wave+.3*foam);
+   vec2 uv=coords/vec2(34.,14.8);
+   float a=atan(-uv.y,uv.x);
+   float edge=.045*sin(5.*a+island)+.027*cos(9.*a-island)+.012*sin(21.*a);
+   float shore=length(uv)-.88*edge;
+   float wash=shore-.96+.012*ripples+.014*sin(time+a*7.);
+   float foam=(1.-smoothstep(.0,.05,abs(wash)))*.84;
+   float breaker=smoothstep(.68,1.,sin(wash*76.+time*1.3+ripples*.45));
+   foam+=breaker*.42*(1.-smoothstep(.03,.24,abs(wash)));
+   vec3 sea=mix(vec3(.09,.74,.71),vec3(.015,.23,.39),smoothstep(.95,1.8,shore));
+   vec3 waterColor=mix(sea,vec3(.86,.99,1.),min(1.,foam+.28*wave));
+   gl_FragColor=vec4(waterColor*lightLevel,(.44+.32*wave+.3*foam)*(1.-smoothstep(1.8,3.5,shore)));
   }`
  }))
  water.rotation.x=-Math.PI/2;water.position.y=-.23
@@ -488,7 +574,9 @@ const world3D=(()=>{
   const width=Math.round(w*scale),height=Math.round(h*scale)
   if(renderer.domElement.width!==width||renderer.domElement.height!==height)renderer.setSize(width,height,false)
   land.visible=!!p
-  if(p&&active!==s.place){build(s.place);land.add(water)}
+  if(p&&(active!==s.place||local&&s.place!==cursedShip&&detailedLocal!==!!coasts[s.place]?.naturalWidth)){
+   build(s.place);land.add(water)
+  }
   const aboardWreck=p&&s.place===cursedShip
   scene.fog.density=aboardWreck ? .035:.006
   if(aboardWreck){
@@ -497,7 +585,11 @@ const world3D=(()=>{
    for(const lamp of lanterns)lamp.intensity=22+4*Math.sin(now*.004+lamp.position.z)
   }
   water.material.uniforms.time.value=now*.002
+  water.material.uniforms.island.value=s.place
+  water.material.uniforms.lightLevel.value=.48+.52*(light?.daylight??1)
+  for(const mat of foliage)if(mat)mat.color.setScalar(.34+.66*(light?.daylight??1))
   camera.position.set(p?p.x*90-45:0,p?1.68+(!aboardWreck&&Math.abs(p.x-.5)<.016?pierHeight(p.y*60):0)+.045*Math.sin(p.steps):3,p?p.y*60-28:0)
+  if(local&&p&&!aboardWreck)paintRidge(p,horizon,f,camera.position.y,light)
   camera.rotation.y=p?-p.angle:0
   camera.fov=2*Math.atan(h/(2*f))*180/Math.PI
   camera.setViewOffset(w,h,0,h/2-horizon,w,h)
@@ -506,5 +598,5 @@ const world3D=(()=>{
   ctx.drawImage(renderer.domElement,0,0,w,h)
   return true
  }
- return {palettes,paint,tip:tackle.tip,hasBackdrop:id=>!!horizonArt.get(id)}
+ return {palettes,paint,tip:tackle.tip,hasBackdrop:id=>local?!!coasts[id]?.naturalWidth:!!horizonArt.get(id)}
 })()

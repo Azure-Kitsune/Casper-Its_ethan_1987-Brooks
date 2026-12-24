@@ -34,25 +34,38 @@ function startFlatDive(){
   targets.splice(targets.indexOf(hit),1)
   feedback=collect(hit.id)
  }
+ const mouse=diveMouse(canvas,events.signal,(dx,dy)=>{
+  x=clamp(x+dx,0,innerWidth)
+  y=clamp(y+dy,0,innerHeight)
+  if(drag){
+   drag.delta+=dy
+   if(Math.abs(drag.delta)>6)drag.moved=true
+   if(drag.moved)depth=clamp(drag.depth-drag.delta/scale(),1,48)
+  }
+ })
+ document.addEventListener("pointerlockchange",()=>{drag=null},opts)
  canvas.addEventListener("pointerdown",e=>{
+  if(mouse.resume(e))return
+  if(mouse.locked()){drag={delta:0,depth,moved:false};return}
   canvas.setPointerCapture(e.pointerId)
   drag={y:e.clientY,depth,moved:false}
  },opts)
  canvas.addEventListener("pointermove",e=>{
+  if(e.pointerType==="mouse"&&!mouse.freeAim())return
   x=e.clientX;y=e.clientY
   if(!drag)return
   if(Math.abs(y-drag.y)>6)drag.moved=true
   if(drag.moved)depth=clamp(drag.depth+(drag.y-y)/scale(),1,48)
  },opts)
  canvas.addEventListener("pointerup",e=>{
-  x=e.clientX;y=e.clientY
+  if(!mouse.locked()){x=e.clientX;y=e.clientY}
   if(drag&&!drag.moved)fire()
   drag=null
  },opts)
  canvas.addEventListener("pointercancel",()=>drag=null,opts)
  window.addEventListener("keydown",e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return
-  if(e.code==="Space"||e.code==="Escape"){e.preventDefault();return surface()}
+  if(e.code==="Space"){e.preventDefault();return surface()}
   if(e.code==="KeyX"&&!e.repeat)fire()
   if(e.code==="KeyF"&&!e.repeat)openChest()
   if(e.code.startsWith("Arrow"))e.preventDefault()
@@ -125,9 +138,16 @@ function startFlatDive(){
    p.restore()
   }
   const hit=focus()
+  p.save()
+  const gunScale=Math.min(w/920,h/1050)
+  p.translate(w*.65,h-160*gunScale)
+  p.rotate(Math.atan2(x-w*.65,Math.max(1,h-y))*.55)
+  p.scale(gunScale,gunScale)
+  drawGun(p,diveGun,now-shot>=cooldown)
+  p.restore()
   p.strokeStyle=diveGun.color;p.lineWidth=2
   if(now-shot<150){
-   p.beginPath();p.moveTo(w*.65,h);p.lineTo(x,y);p.stroke()
+   p.beginPath();p.moveTo(w*.65,h-160*gunScale);p.lineTo(x,y);p.stroke()
   }
   if(diveGun.assist){
    p.beginPath();p.arc(x,y,diveGun.assist,0,Math.PI*2);p.stroke()
@@ -136,7 +156,7 @@ function startFlatDive(){
   p.beginPath();p.arc(x,y,15,0,Math.PI*2);p.moveTo(x-21,y);p.lineTo(x+21,y);p.moveTo(x,y-21);p.lineTo(x,y+21);p.stroke()
   openButton.hidden=!nearby()
   const hint=hit?(hit.id===null?"Gem":fish[hit.id].name)+" · X or tap":"W/S or drag to swim · Arrows aim · X or tap to catch"
-  $("air").textContent="2D "+(sub?"sub":"dive")+" · "+ports[s.place]+" · "+depth.toFixed(1)+" m · "+Math.floor(air/60)+":"+String(air%60).padStart(2,"0")+" · "+counts()+" · "+(now-shot<1150?feedback:hint)
+  $("air").textContent="2D "+(sub?"sub":"dive")+" · "+ports[s.place]+" · "+depth.toFixed(1)+" m · "+Math.floor(air/60)+":"+String(air%60).padStart(2,"0")+" · "+counts()+" · "+(now-shot<1150?feedback:hint)+mouse.hint()+" | Space surface"
   frame=requestAnimationFrame(animate)
  }
  animate(start)

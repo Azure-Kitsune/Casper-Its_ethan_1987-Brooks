@@ -293,7 +293,7 @@ function render(now,sorted){
    const shore=y+3*f/(d-35)+(wreck?width*.018:0)
    const coast=coasts[p.i],height=width*coast.naturalHeight/(coast.naturalWidth||1)
    ctx.save()
-   ctx.globalAlpha=Math.max(.88,1-Math.max(0,d-280)/6000)
+   ctx.globalAlpha=Math.max(.54,1-Math.max(0,d-115)/1250)
    if(coast.naturalWidth){
     ctx.drawImage(coast,x-width/2,shore-height,width,height)
     ctx.save()
@@ -308,6 +308,21 @@ function render(now,sorted){
       -width/2+offset,-j-dy,width,dy)
     }
     ctx.restore()
+    if(!wreck&&d<300){
+     ctx.globalAlpha=(1-d/300)*(.3+.7*light.daylight)
+     for(let j=0;j<3;j++){
+      const phase=(t*.25+j/3)%1
+      ctx.beginPath()
+      for(let i=-36;i<=36;i++){
+       const u=i/36,edge=1-u*u
+       const swell=phase*width*.013+Math.sin(16*u+t*1.8+j)*width*.0013
+       ctx.lineTo(x+u*width*.48,shore+edge*swell)
+      }
+      ctx.strokeStyle="rgba(222,255,249,"+(.68*Math.sin(phase*Math.PI))+")"
+      ctx.lineWidth=Math.max(1,width*.0016)
+      ctx.stroke()
+     }
+    }
    }
    ctx.restore()
    if(p.i!==cursedShip&&d<420)drawPier(f,y,3,(u,v)=>[(d-v)*Math.sin(angle)+u*Math.cos(angle),(d-v)*Math.cos(angle)-u*Math.sin(angle)],d>180)
@@ -389,6 +404,29 @@ function drawRod(now){
 }
 
 
+const ridgeWidths=[86,68,105,80,62,98,86,108,100,78,70,90,72]
+// Local images can be drawn on a 2D canvas even when WebGL cannot sample them.
+// Project the ridge at z=-24 in narrow strips so it stays anchored during turns.
+function paintRidge(p,horizon,f,eye,light){
+ const image=coasts[s.place],span=ridgeWidths[s.place]
+ if(!image?.naturalWidth||!span)return
+ const height=span*image.naturalHeight/image.naturalWidth
+ const sin=Math.sin(p.angle),cos=Math.cos(p.angle),depth=p.y*60-4
+ const left=45-p.x*90-span/2
+ ctx.save()
+ ctx.globalAlpha=.63+.37*light.daylight
+ const strips=Math.abs(sin)<.001?1:Math.min(512,Math.ceil(w/3))
+ for(let j=0;j<strips;j++){
+  const dx=left+j*span/strips,z=dx*sin+depth*cos
+  if(z<1)continue
+  const x=w/2+f*(dx*cos-depth*sin)/z
+  const width=f*depth*span/strips/z/Math.max(1,z+span/strips*sin)
+  if(x>w||x+width<0)continue
+  ctx.drawImage(image,j*image.naturalWidth/strips,0,image.naturalWidth/strips,image.naturalHeight,
+   Math.round(x),horizon+(eye+.24-height)*f/z,Math.round(x+width)-Math.round(x),height*f/z)
+ }
+ ctx.restore()
+}
 const coasts=islands.map(({i})=>{
  const image=new Image()
  image.src="../maps/views/"+i+".png"+(i===cursedShip?"?galleon":"")
@@ -477,6 +515,7 @@ function walk(now,dt){
    ctx.drawImage(wreckView,(w-width)/2,(h-height)/2,width,height)
   }
  }else if(!rendered){
+ paintRidge(p,horizon,f,eye,light)
  // Rotate the aerial terrain around the walker, then project each
  // horizontal strip at its distance below the eye-level horizon.
  if(beach.naturalWidth){
@@ -498,13 +537,13 @@ function walk(now,dt){
   const z=dx*sin-dy*cos
   return {z,x:w/2+(dx*cos+dy*sin)*f/z,y:horizon+eye*f/z}
  }
- if(trees.naturalWidth){
+ if(trees.naturalWidth&&[0,1,2,3,4,5,8,10].includes(s.place)){
   const sw=trees.naturalWidth/2,sh=trees.naturalHeight
   const plants=grove.map(a=>({...project(a.x,a.y),height:a.height})).sort((a,b)=>b.z-a.z)
   for(const a of plants){
    if(a.z<1)continue
    const height=f*a.height/a.z,width=height*sw/sh
-   ctx.drawImage(trees,s.place===1?sw:0,0,sw,sh,a.x-width/2,a.y-height,width,height)
+   ctx.drawImage(trees,[1,3,4,5].includes(s.place)?sw:0,0,sw,sh,a.x-width/2,a.y-height,width,height)
   }
  }
  if(s.place===2){
@@ -530,6 +569,19 @@ function walk(now,dt){
 
 const landingHook=new Image()
 landingHook.src="../fish/hook.svg"
+const tackleSheets={}
+for(const sheet of ["hooks","bait","lures"]){
+ const image=new Image()
+ image.src="shop/"+sheet+".png"
+ tackleSheets[sheet]=image
+}
+function drawTackleCell(key,index,x,y,size){
+ const {sheet,col,row,rows}=shopCell(key,index),image=tackleSheets[sheet]
+ const width=image.naturalWidth/3,height=image.naturalHeight/rows
+ if(!width||row>=rows)return false
+ ctx.drawImage(image,col*width,row*height,width,height,x,y,size,size)
+ return true
+}
 // Draw the catch on the same line as the bobber, before showing its details.
 function liftFish(now,tipX,tipY){
  const {sheet,cols,rows,col,row,start}=lifting
@@ -546,12 +598,16 @@ function liftFish(now,tipX,tipY){
  ctx.save()
  ctx.translate(mouthX,mouthY)
  ctx.rotate(tilt)
- if(landingHook.naturalWidth){
+ if(!drawTackleCell("hook",s.hook,-81*scale,-115*scale,135*scale)&&landingHook.naturalWidth){
   ctx.filter=catalog.hook[s.hook][3]?.filter||"none"
   ctx.drawImage(landingHook,-42*scale,-115*scale,80*scale,130*scale)
  }
  ctx.restore()
  line("#fff8de",1.25,tipX,tipY,mouthX+22*scale*Math.cos(tilt)+115*scale*Math.sin(tilt),mouthY+22*scale*Math.sin(tilt)-115*scale*Math.cos(tilt))
+ ctx.save()
+ ctx.translate(mouthX,mouthY);ctx.rotate(tilt)
+ drawTackleCell("bait",lifting.bait,-63*scale,-217*scale,132*scale)
+ ctx.restore()
  if(t<.75){
   ctx.save()
   ctx.globalAlpha=1-t/.75

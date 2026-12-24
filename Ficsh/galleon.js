@@ -92,29 +92,55 @@ function makeGalleon(){
  // Wind-filled canvas with a stitched black and gold pennant.
  const cloth=document.createElement("canvas");cloth.width=1024;cloth.height=384
  const brush=cloth.getContext("2d")
- brush.fillStyle="#ede1bd";brush.fillRect(0,0,1024,384)
- for(let i=0;i<1024;i+=64){brush.fillStyle="#8b542620";brush.fillRect(i,0,3,384)}
- brush.fillStyle="#701d22";brush.fillRect(0,345,1024,26)
- brush.fillStyle="#141929";brush.fillRect(371,0,282,344)
- brush.strokeStyle="#ffcf64";brush.lineWidth=9;brush.strokeRect(380,-10,264,343)
- brush.translate(512,170);brush.fillStyle="#fff1cb";brush.strokeStyle="#fff1cb"
- for(const a of [-.56,.56]){
-  brush.save();brush.rotate(a);brush.fillRect(-108,44,216,14)
-  for(const u of [-108,108])for(const v of [43,59]){brush.beginPath();brush.arc(u,v,11,0,7);brush.fill()}
-  brush.restore()
- }
- brush.beginPath();brush.arc(0,-34,72,0,7);brush.fill();brush.fillRect(-42,0,84,65)
- brush.fillStyle="#141929"
- for(const u of [-31,31]){brush.beginPath();brush.arc(u,-28,19,0,7);brush.fill()}
- for(const u of [-22,0,22])brush.fillRect(u-3,37,6,30)
  const fabric=new T.CanvasTexture(cloth);fabric.colorSpace=T.SRGBColorSpace
- function weave(){
-  brush.resetTransform();brush.globalCompositeOperation="multiply"
-  for(let i=0;i<3;i++)brush.drawImage(marine.cloth.image,i*342,0,342,384)
+ let sailStyle=-1
+ function weave(style){
+  sailStyle=style
+  const base=["#ece2cc","#fff2d9","#fffff5","#ffffff","#aae6ff","#fb6320","#713a98"][style]
+  const gold=style===4?"#f1ffff":"#ffd575"
+  brush.save()
+  brush.fillStyle=base;brush.fillRect(0,0,1024,384)
+  for(let i=0;i<1024;i+=64){brush.fillStyle="#63371c20";brush.fillRect(i,0,3,384)}
+  brush.fillStyle=style===1?"#b08c60":gold
+  brush.fillRect(0,355,1024,9);brush.fillRect(0,372,1024,4)
+  brush.save();brush.translate(512,183)
+  brush.fillStyle=gold;brush.strokeStyle=style===2?"#ac6822":gold
+  brush.lineWidth=10;brush.lineJoin="round"
+  function crest(points){
+   brush.beginPath()
+   for(const [x,y] of points)brush.lineTo(x,y)
+   brush.closePath();brush.fill();brush.stroke()
+  }
+  if(style===2){
+   crest([[-100,53],[-136,-73],[-60,-19],[0,-108],[60,-19],[136,-73],[100,53]])
+   brush.fillStyle="#ab691e";brush.fillRect(-102,70,204,14)
+  }else if(style===4){
+   for(let i=0;i<6;i++){
+    brush.rotate(Math.PI/3);brush.beginPath();brush.moveTo(0,0);brush.lineTo(0,-138)
+    brush.moveTo(-42,-119);brush.lineTo(0,-76);brush.lineTo(42,-119);brush.stroke()
+   }
+  }else if(style===5){
+   for(const side of [-1,1]){
+    brush.save();brush.scale(side,1)
+    crest([[0,123],[14,-22],[48,-62],[39,-10],[185,-117],[127,-21],[77,1],[135,-9],[80,42],[42,47]])
+    brush.restore()
+   }
+  }else if(style===6){
+   brush.fillStyle="#fff4db"
+   crest([[0,125],[-95,33],[-106,-117],[-37,-57],[37,-57],[106,-117],[95,33]])
+   brush.fillStyle=brush.strokeStyle="#8936a3"
+   for(const side of [-1,1])crest([[side*17,34],[side*69,4],[side*54,34]])
+   crest([[0,-48],[12,-17],[0,4],[-12,-17]])
+  }
+  brush.restore()
+  if(marine.cloth.image?.width){
+   brush.globalCompositeOperation="multiply"
+   for(let i=0;i<3;i++)brush.drawImage(marine.cloth.image,i*342,0,342,384)
+  }
+  brush.restore()
   fabric.needsUpdate=true
  }
- if(marine.cloth.image)weave()
- else marine.cloth.onUpdate=()=>{marine.cloth.onUpdate=null;weave()}
+ if(!marine.cloth.image)marine.cloth.onUpdate=()=>{marine.cloth.onUpdate=null;sailStyle=-1}
  const sailGeo=new T.PlaneGeometry(11.6,3.65,32,10),points=sailGeo.attributes.position
  const sail=new T.Mesh(sailGeo,new T.MeshStandardMaterial({map:fabric,bumpMap:marine.cloth,bumpScale:.035,roughness:.94,side:T.DoubleSide}))
  sail.position.set(0,5.68,-11);scene.add(sail)
@@ -311,9 +337,11 @@ function pirate(i){
   pirateRig.visible=pirate
   if(pirate)trimPirateRig(t)
   sail.material=pirate?jollyRoger:standardSail
+  const style=rival?0:s.boat
+  if(!pirate&&style!==sailStyle)weave(style)
   materials.get(oak).color.setHex(pirate?0x998784:0xdab49b)
   materials.get(pine).color.setHex(pirate?0xc5a583:0xffefd5)
-  sail.material.color.setHex(rival?0xd34844:(catalog.boat[s.boat][3]?.sail??0xffffff))
+  sail.material.color.setHex(rival?0xd34844:0xffffff)
   surface.color.setHex(rival?0x99544b:pirate?0xb2a19a:0xffffff)
   strongbox.lid.rotation.x=rival?0:open?-1.9:-.69
   strongbox.hoard.visible=!rival&&!!(s.cash||s.seaGems||Object.keys(s.jewels||{}).length)

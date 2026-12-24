@@ -71,7 +71,7 @@ small{display:block;color:#9be3eb;margin:18px 0 8px}
 #jewels{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;padding:10px 0}
 #openChest{position:absolute;z-index:2;bottom:29%;left:50%;transform:translateX(-50%);white-space:nowrap}
 #surface{bottom:16px}
-#diveGun{position:absolute;z-index:3;bottom:16px;right:12px;max-width:calc(100vw - 130px);background:#042438;color:white;border:2px solid;border-radius:12px;padding:9px;font-weight:bold}
+#diveGun{position:absolute;z-index:3;bottom:16px;left:116px;width:fit-content;max-width:min(310px,calc(100vw - 130px));background:#042438;color:white;border:2px solid;border-radius:12px;padding:9px;font-weight:bold}
 #music{top:6px;height:32px;z-index:4;}body:has(#dive:not([hidden])) #music{z-index:31;}#music{padding:7px;font-size:14px}
 #dive canvas{animation:descend 1.4s ease-out}
 @keyframes descend{from{filter:brightness(3)}}
@@ -228,7 +228,7 @@ body:not(.aboard) #troll,.casting #troll{display:none}
  <button id="settingsAdmin" hidden aria-haspopup="dialog">Admin panel · F8</button>
  <button id="settingsRoom" aria-haspopup="dialog">Host a game</button>
  <button id="settingsMarket">Fish market</button>
- <button id="settingsEquipment">Boats &amp; hooks</button>
+ <button id="settingsEquipment">Gear shop · Boats, rods &amp; fish guns</button>
  <button id="settingsLeave">Leave game</button>
 </dialog>
 <dialog id="roomDialog" aria-labelledby="roomHeading">
@@ -265,7 +265,7 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 </dialog>
 <dialog id="store" aria-label="Island outfitter">
 <header><span id="balance"></span><button id="close" aria-label="Close shop">×</button></header>
-<select id="category" aria-label="Shop category"><option value="level">Fishing rods</option><option value="bait">Bait &amp; lures</option><option value="boat">Boats</option><option value="hook">Fish hooks</option></select>
+<select id="category" aria-label="Shop category"><option value="level">Fishing rods</option><option value="gun">Fish guns</option><option value="bait">Bait &amp; lures</option><option value="boat">Boats</option><option value="hook">Fish hooks</option></select>
 <small id="chances"></small>
 <small id="kitsuneStatus" role="status" style="color:#efbaff"></small>
 <div id="items"></div>
@@ -275,12 +275,17 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <script src="submarine.js?v=201"></script>
 <script src="fish.js?v=188"></script>
 <script src="salvage.js?v=3"></script>
+<script src="guns.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id), panel=document.querySelector("section")
 const frost={sail:0x72eaff,filter:"sepia(1) saturate(5) hue-rotate(145deg) drop-shadow(0 0 3px #52eaff)"}
 const phoenix={sail:0xff713a,filter:"sepia(1) saturate(7) hue-rotate(325deg) drop-shadow(0 0 3px #ff7024)"}
 const kitsune={sail:0xe48aff,filter:"sepia(1) saturate(5) hue-rotate(240deg) drop-shadow(0 0 4px #ef80ff)"}
 const catalog={
+ gun:diveGuns.map(g=>[g.name,g.price,
+  (g.immunityBonus?"Free while pirate immunity is active • ":"")+
+  g.trait+
+  " • "+g.delay/1000+" s reload"]),
  level:[
   ["Fiberglass spinning rod",0,"6 ft • Medium power • 24% catch zone",24],
   ["Carbon spinning rod",45,"7 ft • Fast action • 36% catch zone",36],
@@ -372,6 +377,8 @@ if(!s.equipmentVersion){
  s.equipmentVersion=1
 }
 s.owned.hook??=[0]
+s.owned.gun??=[0]
+s.gun??=0
 s.hook??=0
 s.bait ??= 0
 s.stock ??= []
@@ -393,13 +400,21 @@ function pirateImmunity(){
  return titlePower.invincible||fullKitsuneSet()
 }
 // Shop sheets have three columns, with items in the same order as the catalog.
-function shopArt(element,key,index){
+function shopCell(key,index){
  const sheet=key==="bait"&&index>=6?"lures":{level:"rods",boat:"boats",hook:"hooks",bait:"bait"}[key]
  const cell=sheet==="lures"?index-6:index
- const rows=sheet==="boats"?3:2
+ return {sheet,col:cell%3,row:Math.floor(cell/3),rows:sheet==="boats"?3:2}
+}
+function shopArt(element,key,index){
+ element.replaceChildren()
+ if(key==="gun"){
+  element.style.backgroundImage="none"
+  return gunPreview(element,diveGuns[index])
+ }
+ const {sheet,col,row,rows}=shopCell(key,index)
  element.style.backgroundImage="url(shop/"+sheet+".png)"
  element.style.backgroundSize="300% "+rows*100+"%"
- element.style.backgroundPosition=cell%3*50+"% "+Math.floor(cell/3)*100/(rows-1)+"%"
+ element.style.backgroundPosition=col*50+"% "+row*100/(rows-1)+"%"
 }
 $("closePreview").onclick=()=>$("gearPreview").close()
 function shop(){
@@ -414,12 +429,12 @@ function shop(){
  $("items").replaceChildren()
  catalog[key].forEach(([name,cost,desc],i)=>{
   if(i>=publicCount[key])return
-  const bait=key==="bait",owned=bait?(!i||s.stock[i]>0):s.owned[key].includes(i)
+  const bait=key==="bait",owned=key==="gun"?gunAvailable(i):bait?(!i||s.stock[i]>0):s.owned[key].includes(i)
   const card=document.createElement("article"),button=document.createElement("button")
   const unlimited=bait&&i&&owned&&titlePower.conserve===1
   const details=unlimited?"Unlimited with Kitsune Emperor • "+desc.replace(/^5 casts • /,""):desc+(bait&&i?" • "+s.stock[i]+" left":"")
   card.innerHTML="<div>"+name+"<small>"+details+"</small></div>"
-  button.textContent=owned?(s[key]===i?"Equipped":"Equip"):"Buy • "+cost
+  button.textContent=owned?(s[key]===i?"Equipped":"Equip"):"Buy • "+cost.toLocaleString("en-US")
   const preview=document.createElement("button")
   preview.className="preview"
   preview.title="Enlarge "+name
@@ -443,6 +458,7 @@ function shop(){
    if(!owned)button.textContent="Unlock · "+cost
    if(owned&&s[key]===i)card.className="equipped"
   }
+  if(key==="gun"&&owned&&s.gun===i)card.className="equipped"
   button.disabled=owned?s[key]===i:s.cash<cost
   if(!owned)button.className="gold"
   button.onclick=()=>{
@@ -484,7 +500,8 @@ function draw(){
  $("island").textContent=ports[s.place]+(s.place===cursedShip?" • Back to deck":" • Back to beach")
  $("sky").style.filter=["none","hue-rotate(100deg) saturate(1.4)","hue-rotate(-35deg) brightness(1.3)"][s.place]||"none"
  const baitCount=!s.bait?"":titlePower.conserve===1?" (Unlimited)":" × "+s.stock[s.bait]
- $("gear").textContent=[catalog.level[s.level][0],catalog.boat[s.boat][0],catalog.hook[s.hook][0],catalog.bait[s.bait][0]+baitCount].join(" • ")
+ if(!gunAvailable(s.gun))s.gun=0
+ $("gear").textContent=[catalog.level[s.level][0],catalog.boat[s.boat][0],catalog.hook[s.hook][0],catalog.bait[s.bait][0]+baitCount,catalog.gun[s.gun][0]].join(" • ")
  const gems=Object.entries(s.jewels||{})
  $("treasury").hidden=!gems.length
  if(gems.length){
@@ -535,7 +552,7 @@ function paintCatch(element,{item,last,cols,rows,cell,sheet}){
  style.backgroundPosition=item.image?"center":(cell%cols)*100/(cols-1)+"% "+Math.floor(cell/cols)*100/(rows-1)+"%"
  style.aspectRatio=item.image?"2/1":last?"1":"3/2"
 }
-function showCatch(i,first=false){
+function showCatch(i,first=false,bait=s.bait){
  const art=catchArt(i)
  const {item,cols,rows,cell,sheet}=art
  const reveal=()=>{
@@ -550,7 +567,7 @@ function showCatch(i,first=false){
  $("caughtName").textContent=item.name
  $("caughtInfo").textContent=salvage.has(i)?"Garbage":item.rarity+" · "+fishPrice(item)+" coins"
  if(ocean.hidden||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return reveal()
- lifting={reveal,sheet,cols,rows,col:cell%cols,row:Math.floor(cell/cols),start:performance.now()}
+ lifting={reveal,sheet,cols,rows,bait,col:cell%cols,row:Math.floor(cell/cols),start:performance.now()}
  landingTimer=setTimeout(reveal,1400)
 }
 let trolling=false
@@ -593,7 +610,7 @@ $("stopFishing").onclick=()=>{
 $("action").onclick=()=>{
  if(mode==="dive")return change("","Back on the dock.")
  if(mode==="cast"){
-  const i=catchFish()
+  const i=catchFish(),bait=s.bait
   if(s.bait&&(!titlePower.conserve||Math.random()>=titlePower.conserve)&&--s.stock[s.bait]===0)s.bait=0
   if(x<left||x>left+width)return change("","It got away! Try again when the bar is in green.")
 
@@ -602,7 +619,7 @@ $("action").onclick=()=>{
   change("","")
   if(salvage.has(i))say("You caught garbage! "+bagItem(i).name)
   else catchMessage($("message"),bagItem(i).name,bagItem(i).rarity,first," · "+fishPrice(bagItem(i))+" coins")
-  showCatch(i,first)
+  showCatch(i,first,bait)
   return
  }
  shakes=0
@@ -744,11 +761,11 @@ $("scuba").onclick=()=>{
 <p id="vaultCoins"></p><div id="vaultGems"></div><small id="victories"></small>
 </dialog>
 <script src="three.min.js"></script>
-<script src="tackle.js?v=181"></script>
-<script src="island3d.js?v=153"></script>
+<script src="tackle.js?v=209"></script>
+<script src="island3d.js?v=211"></script>
 <script src="peerjs-1.5.5/dist/peerjs.min.js"></script>
 <script src="crew.js?v=207"></script>
-<script src="voyage.js?v=207"></script>
+<script src="voyage.js?v=211"></script>
 <script src="titles.js?v=199"></script>
 <script src="profiles.js?v=192"></script>
 <script src="swimmers.js?v=184"></script>
@@ -756,11 +773,11 @@ $("scuba").onclick=()=>{
 <script src="treasure.js?v=201"></script>
 <script src="wrecks.js?v=3"></script>
 <script src="habitat.js?v=175"></script>
-<script src="reef2d.js?v=200"></script>
-<script src="reef.js?v=202"></script>
+<script src="reef2d.js?v=212"></script>
+<script src="reef.js?v=212"></script>
 <script src="fleet.js?v=201"></script>
 <script src="textures/pirate-sail.js"></script>
-<script src="galleon.js?v=202"></script>
+<script src="galleon.js?v=209"></script>
 <script src="deck.js?v=198"></script>
 <script src="boarding.js?v=203"></script>
 <script>
@@ -773,7 +790,7 @@ const requestedMap=new URLSearchParams(location.search).get("map")
 if(requestedMap)openMap(maps.findIndex(([name])=>mapSlug(name)===requestedMap))
 if(localDeveloper){
  const script=document.createElement("script")
- script.src="admin.js?v=207"
+ script.src="admin.js?v=210"
  script.onerror=()=>say("Admin panel could not load. Open the game locally and reload.")
  document.body.append(script)
 }

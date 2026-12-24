@@ -35,32 +35,70 @@ window.addEventListener("keydown",e=>{
 $("submerge").onclick=()=>{if(!mode)$("scuba").click()}
 
 let reefRenderer
-const diveGuns=[
- {name:"Speargun",delay:360,color:"#fffbc2",assist:0},
- {name:"Kitsune Koi",delay:420,color:"#ed94ff",assist:14,requiresImmunity:true},
- {name:"Bubble Bass",delay:180,color:"#59ffee",assist:0},
- {name:"Tsunami Shark",delay:750,color:"#68afff",assist:28}
-]
+function diveMouse(canvas,signal,move){
+ const locked=()=>document.pointerLockElement===canvas
+ const opts={signal}
+ let pending=false,released=false
+ function failed(){
+  pending=false
+  released=false
+  canvas.style.cursor="none"
+ }
+ function request(){
+  if(!canvas.requestPointerLock||pending||locked()||signal.aborted)return
+  pending=true
+  try{
+   canvas.requestPointerLock()?.catch(failed)
+  }catch{failed()}
+ }
+ document.addEventListener("pointerlockerror",failed,opts)
+ document.addEventListener("pointerlockchange",()=>{
+  pending=false
+  released=!locked()
+  canvas.style.cursor=released?"pointer":"none"
+ },opts)
+ document.addEventListener("mousemove",e=>{
+  if(locked())move(e.movementX,e.movementY)
+ },opts)
+ document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&locked())document.exitPointerLock()
+ },opts)
+ signal.addEventListener("abort",()=>{
+  if(locked())document.exitPointerLock()
+ },{once:true})
+ if(matchMedia("(any-pointer: fine)").matches)request()
+ return {
+  locked,
+  freeAim:()=>!locked()&&!released,
+  resume(e){
+   if(e.pointerType!=="mouse"||locked())return false
+   const wasReleased=released
+   request()
+   return wasReleased
+  },
+  hint:()=>locked()?" | Esc unlock":released?" | Click to lock mouse":""
+ }
+}
 let diveGun=diveGuns[0]
 function equipDiveGuns(signal){
  const menu=document.createElement("select")
  menu.id="diveGun"
  menu.setAttribute("aria-label","Diving fish gun")
- const immune=pirateImmunity()
- diveGuns.forEach(({name,delay,assist,requiresImmunity},i)=>{
-  const trait=assist?assist+"px aim assist":delay<360?"rapid fire":"standard"
-  const locked=requiresImmunity&&!immune
-  const option=new Option((i+1)+" · "+name+" · "+(locked?"Requires pirate immunity":trait),i)
-  option.disabled=!!locked
+ diveGuns.forEach(({name,trait,immunityBonus},i)=>{
+  const locked=!gunAvailable(i)
+  const hint=immunityBonus?"Buy or equip Kitsune set":"Buy in Fish guns"
+  const option=new Option((i+1)+" · "+name+" · "+(locked?hint:trait),i)
+  option.disabled=locked
   menu.add(option)
  })
  function choose(i){
-  if(menu.options[i].disabled)return
+  if(!gunAvailable(i))return
   diveGun=diveGuns[i]
   menu.selectedIndex=i
   menu.style.borderColor=diveGun.color
+  if(s.gun!==i){s.gun=i;draw()}
  }
- choose(diveGun.requiresImmunity&&!immune?0:diveGuns.indexOf(diveGun))
+ choose(gunAvailable(s.gun)?s.gun:0)
  menu.onchange=()=>{choose(menu.selectedIndex);menu.blur()}
  $("dive").append(menu)
  window.addEventListener("keydown",e=>{
@@ -128,9 +166,14 @@ function startDive(){
  let previousTime=0,heading=0
  let yaw=0,pitch=0,touch=null,shot=-Infinity,message=""
  const ray=new THREE.Raycaster(),start=performance.now(),events=new AbortController()
+ const mouse=diveMouse(hud,events.signal,(dx,dy)=>{
+  heading-=dx*.0025
+  pitch=THREE.MathUtils.clamp(pitch-dy*.0025,-1.5,1.5)
+ })
  function aim(e){
   const sweep=Math.atan(camera.aspect*.95)
   if(e.pointerType==="mouse"){
+   if(!mouse.freeAim())return
    yaw=(1-2*e.clientX/innerWidth)*sweep
    pitch=(.5-e.clientY/innerHeight)*1.6
   }else if(touch?.id===e.pointerId){
@@ -178,6 +221,7 @@ function startDive(){
  },opts)
  hud.addEventListener("pointermove",aim,opts)
  hud.addEventListener("pointerdown",e=>{
+  if(mouse.resume(e))return
   if(e.pointerType==="mouse")return fire()
   if(!e.isPrimary)return
   hud.setPointerCapture(e.pointerId)
@@ -193,7 +237,7 @@ function startDive(){
   if(["KeyW","KeyA","KeyS","KeyD","KeyE","ShiftLeft","ShiftRight","ArrowLeft","ArrowRight"].includes(e.code)){
    e.preventDefault();held.add(e.code)
   }
-  if(e.code==="Space"||e.key==="Escape"){
+  if(e.code==="Space"){
    e.preventDefault()
    $("surface").click()
   }
@@ -302,37 +346,13 @@ function startDive(){
   pen.fillStyle=rim;pen.fillRect(0,0,w,h)
   if(inSub)subCockpit(pen,w,h,depth,velocity.length()*3.6)
   const recoil=Math.max(0,1-age/230)
-  const dx=x+w*.088+3*Math.sin(t*1.7),dy=h*.746+h*.065*recoil+2*Math.sin(t*2)
+  const dx=x+w*.11+3*Math.sin(t*1.7),dy=h*.68+h*.04*recoil+2*Math.sin(t*2)
   pen.save()
   pen.translate(dx,dy)
   pen.rotate(-Math.atan2(dx-x,dy-y))
-  const unit=Math.min(h/580,w/640)
+  const unit=Math.min(h/680,w/640)
   pen.scale(unit,unit)
-  function rail(width,length,colors){
-   const finish=pen.createLinearGradient(-width,0,width,0)
-   colors.forEach((c,i)=>finish.addColorStop(i/(colors.length-1),c))
-   pen.beginPath();pen.moveTo(-width*.46,0);pen.lineTo(width*.46,0)
-   pen.lineTo(width,length);pen.lineTo(-width,length);pen.closePath()
-   pen.fillStyle=finish;pen.fill()
-  }
-  const steel=["#081a20","#435b60","#b7c9c1","#556d73","#26393e","#0b171c"]
-  const rubber=["#091619","#1c3033","#466067","#122429","#061118"]
-  rail(57,320,rubber)
-  rail(45,320,diveGun.assist||diveGun.delay<360?["#092131",diveGun.color,"#ffffff",diveGun.color,"#092131"]:["#271c15","#835239","#ae8055","#765033","#312219"])
-  for(let j=0;j<16;j++)line(-16+j*2,0,-38+j*4.7,320,"rgba(46,24,13,.28)",1.3)
-  for(const s of [-1,1]){
-   line(s*26,3,s*21,292,"#081316",13)
-   line(s*26-2,3,s*21-2,292,"#365058",2.5)
-  }
-  pen.translate(0,-6);rail(37,22,steel);pen.translate(0,6)
-  for(const s of [-1,1])line(s*13,3,s*13,-9,"#081719",5)
-  rail(13,320,rubber)
-  if(age>=cooldown){
-   pen.translate(0,-52)
-   rail(6,372,steel)
-   line(0,-15,0,0,"#b4c6bd",2)
-   line(1,-6,6,8,"#7b989a",2)
-  }
+  drawGun(pen,diveGun,age>=cooldown)
   pen.restore()
   if(age<150)line(dx,dy,x,y,diveGun.color,3)
   if(diveGun.assist){
@@ -342,7 +362,7 @@ function startDive(){
   pen.beginPath();pen.arc(x,y,16,0,Math.PI*2);pen.strokeStyle=tint;pen.lineWidth=2;pen.stroke()
   line(x-24,y,x+24,y,tint,2);line(x,y-24,x,y+24,tint,2)
   const info=focus?(focus.userData.id===null?"Gem":fish[focus.userData.id].name)+" | X to fire":(t<9?"WASD swim | E up | Shift down | Arrows turn | X fire | Space surface":"X fire | Space surface")
-  $("air").textContent=ports[s.place]+" | "+depth.toFixed(1)+" m | Air "+Math.floor(air/60)+":"+String(air%60).padStart(2,"0")+" | "+counts()+" | "+(age<1150?message:info)
+  $("air").textContent=ports[s.place]+" | "+depth.toFixed(1)+" m | Air "+Math.floor(air/60)+":"+String(air%60).padStart(2,"0")+" | "+counts()+" | "+(age<1150?message:info)+mouse.hint()
   frame=requestAnimationFrame(animate)
  }
  animate(start)

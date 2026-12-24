@@ -86,8 +86,16 @@ function makeTackle(T,camera){
  const sections=[],guides=[]
  let parent=rod
  const lengths=[1.83,2.13,1.98,2.44,1.68,2.13]
- const finishes=[[0x164763,0xf5bc65],[0x1e272e,0x87deff],[0x41357e,0xd4aeff],[0xb27232,0x532620],[0x102433,0xf9bd32]]
- finishes.push([0x32156b,0x38f5ff],[0xffac18,0xfff3b0])
+ // Shaft, reel trim, handle and reel body follow the shop's rod sheet.
+ const finishes=[
+  [0xe33e12,0x3993c6,0x393941,0x13385d],
+  [0x28272b,0xdcdde1,0x202128,0x474646],
+  [0x124392,0xe8b452,0x16213c,0x10387c],
+  [0xc8551a,0xe0a140,0xeab578,0x7f421c],
+  [0x262833,0xffca55,0x171820,0xac681a],
+  [0x9d42d5,0xffca6f,0x632a84,0x822cb1],
+  [0xffac18,0xfff3b0,0x723517,0xbf7512]
+ ]
  lengths.push(2.44)
  for(let i=0;i<18;i++){
   const joint=new T.Group()
@@ -135,7 +143,8 @@ function makeTackle(T,camera){
   const pull=mode==='cast'?1+.24*Math.sin(now*.013):0
   const reel=lifting?Math.min(1,(now-lifting.start)/950):0
   const swing=Math.sin(u*Math.PI)
-  const [finish,accent]=finishes[s.level]
+  const [finish,accent,handle,reelColor]=finishes[s.level]
+  cork.color.setHex(handle);black.color.setHex(reelColor)
   trim.color.setHex(accent);blank.color.setHex(finish)
   const step=(lengths[s.level]-.52)/sections.length
   const gripX=.37*w/f*.43
