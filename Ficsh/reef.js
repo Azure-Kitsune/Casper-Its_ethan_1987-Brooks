@@ -62,14 +62,15 @@ function diveClimb(signal,held){
 function diveMouse(canvas,signal,move){
  const locked=()=>document.pointerLockElement===canvas
  const opts={signal}
- let pending=false,released=false
+ let pending=false,released=false,blocked=!canvas.requestPointerLock
  function failed(){
   pending=false
   released=false
-  canvas.style.cursor="none"
+  blocked=true
+  canvas.style.cursor="crosshair"
  }
  function request(){
-  if(!canvas.requestPointerLock||pending||locked()||signal.aborted)return
+  if(blocked||pending||locked()||signal.aborted)return
   pending=true
   try{
    canvas.requestPointerLock()?.catch(failed)
@@ -79,6 +80,7 @@ function diveMouse(canvas,signal,move){
  document.addEventListener("pointerlockchange",()=>{
   pending=false
   released=!locked()
+  if(!released)blocked=false
   canvas.style.cursor=released?"pointer":"none"
  },opts)
  document.addEventListener("mousemove",e=>{
@@ -93,14 +95,13 @@ function diveMouse(canvas,signal,move){
  if(matchMedia("(any-pointer: fine)").matches)request()
  return {
   locked,
-  freeAim:()=>!locked()&&!released,
+  freeAim:()=>!pending&&!locked()&&!released,
   resume(e){
    if(e.pointerType!=="mouse"||locked())return false
-   const wasReleased=released
    request()
-   return wasReleased
+   return pending||released
   },
-  hint:()=>locked()?" | Esc unlock":released?" | Click to lock mouse":""
+  hint:()=>locked()?" | Esc unlock":released?" | Click to lock mouse":blocked?" | Drag to aim":""
  }
 }
 let diveGun=diveGuns[0]
@@ -188,26 +189,22 @@ function startDive(){
  }
  const held=new Set(),diver=new THREE.Vector3(),velocity=new THREE.Vector3(),wish=new THREE.Vector3()
  let previousTime=0,heading=0
- let yaw=0,pitch=0,touch=null,shot=-Infinity,message=""
+ let pitch=0,touch=null,shot=-Infinity,message=""
  const ray=new THREE.Raycaster(),start=performance.now(),events=new AbortController()
  const climbing=diveClimb(events.signal,held)
+ const limit=Math.PI/2-.01
  const mouse=diveMouse(hud,events.signal,(dx,dy)=>{
   heading-=dx*.0025
-  pitch=THREE.MathUtils.clamp(pitch-dy*.0025,-1.5,1.5)
+  pitch=THREE.MathUtils.clamp(pitch-dy*.0025,-limit,limit)
  })
+ // With no pointer lock, each drag continues from the previous viewing angle.
  function aim(e){
-  const sweep=Math.atan(camera.aspect*.95)
-  if(e.pointerType==="mouse"){
-   if(!mouse.freeAim())return
-   yaw=(1-2*e.clientX/innerWidth)*sweep
-   pitch=(.5-e.clientY/innerHeight)*1.6
-  }else if(touch?.id===e.pointerId){
-   const dx=e.clientX-touch.x,dy=e.clientY-touch.y
-   if(Math.hypot(dx,dy)<6&&!touch.drag)return
-   touch.drag=true
-   yaw=THREE.MathUtils.clamp(touch.yaw-2*dx*sweep/innerWidth,-sweep,sweep)
-   pitch=THREE.MathUtils.clamp(touch.pitch-1.6*dy/innerHeight,-.8,.8)
-  }
+  if(touch?.id!==e.pointerId||mouse.locked())return
+  const dx=e.clientX-touch.x,dy=e.clientY-touch.y
+  if(Math.hypot(dx,dy)<6&&!touch.drag)return
+  touch.drag=true
+  heading=touch.heading-dx*Math.PI/innerWidth
+  pitch=THREE.MathUtils.clamp(touch.pitch-dy*Math.PI/innerHeight,-limit,limit)
  }
  equipDiveGuns(events.signal)
  function target(dx=0,dy=0){
@@ -246,11 +243,11 @@ function startDive(){
  },opts)
  hud.addEventListener("pointermove",aim,opts)
  hud.addEventListener("pointerdown",e=>{
-  if(mouse.resume(e))return
-  if(e.pointerType==="mouse")return fire()
+  if(e.button!==0||mouse.resume(e))return
+  if(e.pointerType==="mouse"&&mouse.locked())return fire()
   if(!e.isPrimary)return
   hud.setPointerCapture(e.pointerId)
-  touch={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch}
+  touch={id:e.pointerId,x:e.clientX,y:e.clientY,heading,pitch}
  },opts)
  hud.addEventListener("pointerup",e=>{
   if(touch?.id!==e.pointerId)return
@@ -294,10 +291,10 @@ function startDive(){
   const dt=Math.min(.08,t-previousTime)
   previousTime=t
   heading+=(held.has("ArrowLeft")-held.has("ArrowRight"))*dt*1.9
-  camera.rotation.set(pitch,yaw+heading,0,"YXZ")
+  camera.rotation.set(pitch,heading,0,"YXZ")
   const side=held.has("KeyD")-held.has("KeyA"),forward=held.has("KeyW")-held.has("KeyS")
   wish.set(0,0,-forward).applyQuaternion(camera.quaternion)
-  wish.x+=side*Math.cos(yaw+heading);wish.z-=side*Math.sin(yaw+heading)
+  wish.x+=side*Math.cos(heading);wish.z-=side*Math.sin(heading)
   wish.y+=climbing()-(held.has("ShiftLeft")||held.has("ShiftRight"))
   velocity.lerp(wish.clampLength(0,1).multiplyScalar(inSub?7.5:4.5),1-Math.exp(-6*dt))
   moveDiver(diver,velocity,dt,inSub ? .65 : .34)
@@ -346,7 +343,7 @@ function startDive(){
   pen.globalAlpha=1-.95*darkness
   pen.globalCompositeOperation="lighter"
   for(let j=-3;j<=4;j++){
-   const top=w*(j*.27+.06*Math.sin(t*.32+j)-.64*Math.sin(heading+yaw))
+   const top=w*(j*.27+.06*Math.sin(t*.32+j)-.64*Math.sin(heading))
    const shaft=pen.createLinearGradient(0,0,0,h*.85)
    shaft.addColorStop(0,"rgba(176,241,251,.085)")
    shaft.addColorStop(1,"rgba(95,197,216,0)")
@@ -383,7 +380,7 @@ function startDive(){
   const focus=target(),tint=focus?"#ffe14d":"white"
   pen.beginPath();pen.arc(x,y,16,0,Math.PI*2);pen.strokeStyle=tint;pen.lineWidth=2;pen.stroke()
   line(x-24,y,x+24,y,tint,2);line(x,y-24,x,y+24,tint,2)
-  const info=focus?(focus.userData.id===null?"Gem":fish[focus.userData.id].name)+" | X to fire":(t<9?"WASD swim | E up | Shift down | Arrows turn | X fire | Space surface":"X fire | Space surface")
+  const info=focus?(focus.userData.id===null?"Gem":fish[focus.userData.id].name)+" | X to fire":(t<9?"Mouse look | WASD swim | E up | Shift down | Click to fire | Space surface":"X fire | Space surface")
   $("air").textContent=ports[s.place]+" | "+depth.toFixed(1)+" m | Air "+Math.floor(air/60)+":"+String(air%60).padStart(2,"0")+" | "+counts()+" | "+(age<1150?message:info)+mouse.hint()
   frame=requestAnimationFrame(animate)
  }

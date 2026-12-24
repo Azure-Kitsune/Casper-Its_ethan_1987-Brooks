@@ -46,20 +46,21 @@ function startFlatDive(){
  })
  document.addEventListener("pointerlockchange",()=>{drag=null},opts)
  canvas.addEventListener("pointerdown",e=>{
-  if(mouse.resume(e))return
+  if(e.button!==0||mouse.resume(e))return
   if(mouse.locked()){drag={delta:0,depth,moved:false};return}
   canvas.setPointerCapture(e.pointerId)
   drag={y:e.clientY,depth,moved:false}
  },opts)
  canvas.addEventListener("pointermove",e=>{
   if(e.pointerType==="mouse"&&!mouse.freeAim())return
-  x=e.clientX;y=e.clientY
+  x=clamp(e.clientX,0,innerWidth);y=clamp(e.clientY,0,innerHeight)
   if(!drag)return
   if(Math.abs(y-drag.y)>6)drag.moved=true
   if(drag.moved)depth=clamp(drag.depth+(drag.y-y)/scale(),1,48)
  },opts)
  canvas.addEventListener("pointerup",e=>{
-  if(!mouse.locked()){x=e.clientX;y=e.clientY}
+  if(!drag)return
+  if(!mouse.locked()){x=clamp(e.clientX,0,innerWidth);y=clamp(e.clientY,0,innerHeight)}
   if(drag&&!drag.moved)fire()
   drag=null
  },opts)
