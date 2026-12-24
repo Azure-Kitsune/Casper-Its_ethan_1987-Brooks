@@ -6,18 +6,21 @@ function startFlatDive(){
  $("dive").append(canvas)
  const events=new AbortController(),opts={signal:events.signal},held=new Set()
  const sub=s.boat===submarineId,ids=reefSpecies(s.place)
- const targets=ids.map((id,i)=>({id,depth:4+i*39/Math.max(1,ids.length-1),lane:i}))
- for(let i=0;i<3;i++)targets.push({id:null,depth:46,lane:i})
- const chests=Array.from({length:[3,9].includes(s.place)?4:3},()=>{
+ const [water,deep,tint]=diveColors[s.place]
+ const panorama=divePanorama(s.place)
+ const targets=reefSpawns(ids)
+ const chestCount=[3,9].includes(s.place)?4:3
+ const chests=Array.from({length:chestCount},(_,i)=>{
   const loot={}
   for(let j=0;j<24;j++){
    const [name]=pirateJewels[Math.floor(Math.random()*pirateJewels.length)]
    loot[name]=(loot[name]||0)+1
   }
-  return {loot}
+  return {loot,across:(i+.35+Math.random()*.3)/chestCount,
+   depth:i===chestCount-1?waterDepth:17+i*10+Math.random()*4}
  })
  let look=0,depth=5,x=innerWidth/2,y=innerHeight/2,drag,shot=-Infinity,feedback=""
- const nearby=()=>depth>=46?chests.find(c=>!c.opened):null
+ const nearby=()=>chests.find(c=>!c.opened&&Math.abs(c.depth-1-depth)<2.6)
  const {collect,counts,openButton,openChest,surface}=diveRewards(nearby)
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
  const scale=()=>Math.max(16,innerHeight/16)
@@ -109,8 +112,14 @@ function startFlatDive(){
   const center=h*(.5+look)
   y=clamp(y,0,h)
   const bg=p.createLinearGradient(0,0,0,h)
-  bg.addColorStop(0,"hsl(188 80% "+(42-depth*.65)+"%)");bg.addColorStop(1,"#021635")
+  bg.addColorStop(0,tint);bg.addColorStop(.28,water);bg.addColorStop(1,deep)
   p.fillStyle=bg;p.fillRect(0,0,w,h)
+  const span=Math.ceil(h*2.55),top=Math.round((center-h*.5)*.55-(span-h)*depth/waterDepth)
+  p.globalAlpha=.76
+  for(let left=Math.round(w/2+span/2)%span-span;left<w;left+=span){
+   p.drawImage(panorama,left,top,span,span)
+  }
+  p.globalAlpha=.46*depth/waterDepth;p.fillStyle=deep;p.fillRect(0,0,w,h);p.globalAlpha=1
   const glow=p.createRadialGradient(x,y,0,x,y,sub?280:160)
   glow.addColorStop(0,sub?"#adffff66":"#adffff33");glow.addColorStop(1,"#adffff00")
   p.fillStyle=glow;p.fillRect(0,0,w,h)
@@ -119,16 +128,20 @@ function startFlatDive(){
    p.beginPath();p.arc((i*173)%w+6*Math.sin(t+i),h-(i*79+t*26+depth*k-look*h)%h,1+i%4,0,Math.PI*2);p.stroke()
   }
   const floor=center+(waterDepth-depth)*k
-  p.fillStyle="#135064";p.fillRect(0,floor,w,h)
-  chests.forEach((c,i)=>{
-   const left=w*(i+.5)/chests.length-21
-   p.fillStyle=c.opened?"#402d29":"#b56022";p.fillRect(left,floor-29,42,29)
-   p.fillStyle=c.opened?"#916747":"#ffcf52";p.fillRect(left,floor-21,42,4);p.fillRect(left+18,floor-22,6,10)
+  p.fillStyle=water;p.fillRect(0,floor,w,h)
+  chests.forEach(c=>{
+   const left=c.across*w-21,base=center+(c.depth-depth)*k
+   if(c.depth<waterDepth){
+    p.fillStyle=deep;p.beginPath();p.moveTo(left-16,base);p.lineTo(left+59,base)
+    p.lineTo(left+39,base+22);p.lineTo(left+3,base+15);p.fill()
+   }
+   p.fillStyle=c.opened?"#402d29":"#b56022";p.fillRect(left,base-29,42,29)
+   p.fillStyle=c.opened?"#916747":"#ffcf52";p.fillRect(left,base-21,42,4);p.fillRect(left+18,base-22,6,10)
   })
   for(const o of targets){
-   const phase=t*(.44+.04*(o.lane%4))+o.lane*2.4
+   const phase=o.phase+t*(o.speed?o.speed*1.7:.4)
    const gem=o.id===null,size=clamp(k*2,54,108)
-   o.x=gem?w*(o.lane+1)/4:w/2+Math.sin(phase)*Math.max(0,w/2-size*.55)
+   o.x=gem?w*(.5+o.cx/16):w/2+(o.cx+Math.sin(phase)*o.radius)/9*Math.max(0,w/2-size*.55)
    o.y=center+(o.depth-depth)*k+6*Math.sin(phase*3)
    o.rx=gem?24:size*.5;o.ry=gem?25:Math.max(20,size*.3)
    if(o.y < -size||o.y>h+size)continue

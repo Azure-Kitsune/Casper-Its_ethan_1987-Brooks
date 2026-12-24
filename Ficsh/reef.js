@@ -166,19 +166,19 @@ function startDive(){
   return obj
  }
  const {bubbles,obstacles,plankton,chests,moveDiver}=buildHabitat(s.place,world,mesh,ball)
+ const panorama=surroundDive(world,s.place)
  const inSub=s.boat===submarineId
- const shallow=world.background.clone(),deep=new THREE.Color(0x031726)
+ const shallow=world.background.clone(),deep=new THREE.Color(diveColors[s.place][1])
  const lamp=new THREE.SpotLight(0xc9efff,65,18,.69,.84,1.65)
  lamp.target.position.set(0,0,-1)
  camera.add(lamp,lamp.target);world.add(camera)
  const targets=[],gemShape=new THREE.OctahedronGeometry(1)
  materials.set(0x48fffc,new THREE.MeshStandardMaterial({...marine.gem,color:0x48fffc,emissive:0x064b51}))
  const bodies=[]
- const species=reefSpecies(s.place)
- for(let i=0;i<species.length+3;i++){
-  const id=i<3?null:species[i-3],obj=new THREE.Group()
+ for(const spawn of reefSpawns(reefSpecies(s.place))){
+  const {id}=spawn,obj=new THREE.Group()
   world.add(obj);targets.push(obj)
-  obj.userData={id,lane:i}
+  obj.userData=spawn
   if(id===null)mesh(gemShape,0x48fffc,0,0,0,.45,.68,.45,obj)
   else{
    const model=swimmingBody(id)
@@ -283,6 +283,7 @@ function startDive(){
   world.traverse(o=>{if(o.geometry)shapes.add(o.geometry);if(o.isInstancedMesh){o.dispose();o.material.dispose()}})
   for(const shape of new Set([...shapes,...bodies,gemShape]))shape.dispose()
   plankton.material.dispose()
+  panorama.dispose()
   materials.forEach(m=>m.dispose())
   reefRenderer.renderLists.dispose()
   endDive=()=>{}
@@ -312,6 +313,7 @@ function startDive(){
   camera.position.y=Math.min(3.7,diver.y+3.6*Math.exp(-t*2)+.065*Math.sin(t*2))
   const depth=seaLevel-camera.position.y
   const darkness=THREE.MathUtils.smoothstep(depth,3,waterDepth)
+  panorama.shade(darkness)
   world.background.copy(shallow).lerp(deep,darkness)
   world.fog.color.copy(world.background)
   sun.intensity=1-.78*darkness
@@ -319,16 +321,16 @@ function startDive(){
   plankton.position.set(Math.sin(t*.21)*1.35,.48*Math.sin(t*.32),Math.cos(t*.18))
   bubbles.forEach((b,i)=>b.position.y=seaFloor+(t*.9+i*3.73)%waterDepth)
   for(const obj of targets){
-   const i=obj.userData.lane
-   if(i<3){
-    obj.position.set((i-1)*5,seaFloor+1.6,-10)
-    obj.rotation.y=t
+   const {id,lane:i,cx,cz,depth:homeDepth,radius,phase:startPhase,speed}=obj.userData
+   if(id===null){
+    obj.position.set(cx,seaLevel-homeDepth+.14*Math.sin(t+startPhase),cz)
+    obj.rotation.y=t+startPhase
     continue
    }
-   const phase=i*2.4+t*(.22+i%5*.024),radius=4+i%4
-   obj.position.set(Math.sin(phase)*radius+(i%3-1)*3,
-    seaLevel-4-(i-3)*(waterDepth-7)/Math.max(1,species.length-1)+.65*Math.sin(t*.62+i),-3-i*7%10+Math.cos(phase)*1.9)
-   obj.rotation.y=Math.atan2(-1.9*Math.sin(phase),-radius*Math.cos(phase))
+   const phase=startPhase+t*speed
+   obj.position.set(cx+Math.sin(phase)*radius,
+    seaLevel-homeDepth+.55*Math.sin(t*.62+startPhase),cz+Math.cos(phase)*1.45)
+   obj.rotation.y=Math.atan2(-1.45*Math.sin(phase),-radius*Math.cos(phase))
    obj.rotation.z=-.085*Math.cos(t+i)
    const geo=obj.children[0].geometry,points=geo.attributes.position
    const beat=t*(4.1+i%4*.66)+i
@@ -362,7 +364,8 @@ function startDive(){
   }
   pen.restore()
   const light=pen.createLinearGradient(0,0,0,h)
-  light.addColorStop(0,"#aaffff60");light.addColorStop(.65,"#09acd000");light.addColorStop(1,"#00213999")
+  const [,abyss,surfaceLight]=diveColors[s.place]
+  light.addColorStop(0,surfaceLight+"52");light.addColorStop(.65,surfaceLight+"00");light.addColorStop(1,abyss+"88")
   pen.globalAlpha=1-.9*darkness
   pen.fillStyle=light;pen.fillRect(0,0,w,h)
   pen.globalAlpha=1
