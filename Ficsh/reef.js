@@ -166,6 +166,7 @@ function startDive(){
   return obj
  }
  const {bubbles,obstacles,plankton,chests,moveDiver}=buildHabitat(s.place,world,mesh,ball)
+ const panorama=surroundDive(world,s.place)
  const inSub=s.boat===submarineId
  const shallow=world.background.clone(),deep=new THREE.Color(diveColors[s.place][1])
  const lamp=new THREE.SpotLight(0xc9efff,65,18,.69,.84,1.65)
@@ -283,6 +284,7 @@ function startDive(){
   world.traverse(o=>{if(o.geometry)shapes.add(o.geometry);if(o.isInstancedMesh){o.dispose();o.material.dispose()}})
   for(const shape of new Set([...shapes,...bodies,gemShape]))shape.dispose()
   plankton.material.dispose()
+  panorama.dispose()
   materials.forEach(m=>m.dispose())
   reefRenderer.renderLists.dispose()
   endDive=()=>{}
@@ -312,6 +314,7 @@ function startDive(){
   camera.position.y=Math.min(3.7,diver.y+3.6*Math.exp(-t*2)+.065*Math.sin(t*2))
   const depth=seaLevel-camera.position.y
   const darkness=THREE.MathUtils.smoothstep(depth,3,waterDepth)
+  panorama.shade(darkness)
   world.background.copy(shallow).lerp(deep,darkness)
   world.fog.color.copy(world.background)
   sun.intensity=1-.78*darkness
@@ -362,7 +365,8 @@ function startDive(){
   }
   pen.restore()
   const light=pen.createLinearGradient(0,0,0,h)
-  light.addColorStop(0,"#aaffff60");light.addColorStop(.65,"#09acd000");light.addColorStop(1,"#00213999")
+  const [,abyss,surfaceLight]=diveColors[s.place]
+  light.addColorStop(0,surfaceLight+"52");light.addColorStop(.65,surfaceLight+"00");light.addColorStop(1,abyss+"88")
   pen.globalAlpha=1-.9*darkness
   pen.fillStyle=light;pen.fillRect(0,0,w,h)
   pen.globalAlpha=1

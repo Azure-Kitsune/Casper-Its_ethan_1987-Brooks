@@ -81,12 +81,14 @@ function buildHabitat(place,world,mesh,ball){
   world.add(loot.chest)
   return loot
  })
- // Staggered ledges mark the descent along the island wall.
+ // Keep climbable walls on either side of the view into the channel.
  for(let level=0;level<waterDepth;level+=6){
   for(let j=-3;j<=3;j++){
+   if(!j)continue
+   const x=Math.sign(j)*(6+Math.abs(j)*4)
    const z=-21+2*Math.sin(level+j)
-   mesh(rock,stone,j*5,seaLevel-level,z,4+random(),5+random()*3,3+random()).rotation.y=random()
-   if(j%2===0)mesh(rock,sand,j*5,seaLevel-level-2,z+2,3,.38,2.6)
+   mesh(rock,stone,x,seaLevel-level,z,4+random(),5+random()*3,3+random()).rotation.y=random()
+   if(j%2===0)mesh(rock,sand,x,seaLevel-level-2,z+2,3,.38,2.6)
   }
  }
  diveLandmarks(place,world,collisions)
