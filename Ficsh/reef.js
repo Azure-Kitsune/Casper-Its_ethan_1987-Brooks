@@ -256,7 +256,14 @@ function startDive(){
  },opts)
  hud.addEventListener("pointercancel",()=>{touch=null},opts)
  window.addEventListener("keydown",e=>{
-  if(["KeyW","KeyA","KeyS","KeyD","KeyE","ShiftLeft","ShiftRight","ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.code)){
+  const lookKey=e.key==="ArrowUp"||e.key==="ArrowDown"?e.key:e.code
+  if(lookKey==="ArrowUp"||lookKey==="ArrowDown"){
+   e.preventDefault()
+   if(!e.repeat)pitch=THREE.MathUtils.clamp(pitch+(lookKey==="ArrowUp"?.085:-.085),-limit,limit)
+   held.add(lookKey)
+   return
+  }
+  if(["KeyW","KeyA","KeyS","KeyD","KeyE","ShiftLeft","ShiftRight","ArrowLeft","ArrowRight"].includes(e.code)){
    e.preventDefault();held.add(e.code)
   }
   if(e.code==="Space"){
@@ -266,7 +273,7 @@ function startDive(){
   if(e.key.toLowerCase()==="f"&&!e.repeat)openChest()
   if(e.key.toLowerCase()==="x"&&!e.repeat)fire()
  },opts)
- window.addEventListener("keyup",e=>held.delete(e.code),opts)
+ window.addEventListener("keyup",e=>{held.delete(e.code);held.delete(e.key)},opts)
  window.addEventListener("blur",()=>held.clear(),opts)
  endDive=()=>{
   openButton.hidden=true;openButton.onclick=null

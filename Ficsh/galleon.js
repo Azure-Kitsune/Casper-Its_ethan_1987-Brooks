@@ -324,7 +324,9 @@ function pirate(i){
    eye.position.set(player.x,1.68+player.bob+.024*Math.sin(t*1.65),player.z)
    eye.rotation.set(player.pitch,player.yaw,0,"YXZ")
   }else{
-   eye.position.set(0,3.65+.055*Math.sin(t*1.6),8+(1-Math.min(1,eye.aspect))*5)
+   // Cast from beyond the forward mast, looking out over the bow rail.
+   if(light.fromBow)eye.position.set(0,2.22+.035*Math.sin(t*1.6),-16.85)
+   else eye.position.set(0,3.65+.055*Math.sin(t*1.6),8+(1-Math.min(1,eye.aspect))*5)
    // Match the projected horizon to the ocean canvas at every aspect ratio.
    const focal=h/(2*Math.tan(eye.fov*Math.PI/360))
    eye.rotation.set(Math.atan((light.horizon-h/2)/focal),0,0,"YXZ")

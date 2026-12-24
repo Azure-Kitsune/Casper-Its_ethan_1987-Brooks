@@ -16,7 +16,7 @@ function startFlatDive(){
   }
   return {loot}
  })
- let depth=5,x=innerWidth/2,y=innerHeight/2,drag,shot=-Infinity,feedback=""
+ let look=0,depth=5,x=innerWidth/2,y=innerHeight/2,drag,shot=-Infinity,feedback=""
  const nearby=()=>depth>=46?chests.find(c=>!c.opened):null
  const {collect,counts,openButton,openChest,surface}=diveRewards(nearby)
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
@@ -71,6 +71,7 @@ function startFlatDive(){
   if(e.code==="KeyX"&&!e.repeat)fire()
   if(e.code==="KeyF"&&!e.repeat)openChest()
   if(e.code.startsWith("Arrow"))e.preventDefault()
+  if(!e.repeat&&(e.key==="ArrowUp"||e.key==="ArrowDown"))look=clamp(look+(e.key==="ArrowUp"?.06:-.06),-.45,.45)
   held.add(e.code)
  },opts)
  window.addEventListener("keyup",e=>held.delete(e.code),opts)
@@ -104,7 +105,9 @@ function startFlatDive(){
   const up=climbing()||held.has("KeyW")
   depth=clamp(depth+(down-up)*dt*(sub?7.5:4.5),1,48)
   x=clamp(x+dt*300*((held.has("ArrowRight")||held.has("KeyD"))-(held.has("ArrowLeft")||held.has("KeyA"))),0,w)
-  y=clamp(y+dt*300*(held.has("ArrowDown")-held.has("ArrowUp")),0,h)
+  look=clamp(look+dt*.85*(held.has("ArrowUp")-held.has("ArrowDown")),-.45,.45)
+  const center=h*(.5+look)
+  y=clamp(y,0,h)
   const bg=p.createLinearGradient(0,0,0,h)
   bg.addColorStop(0,"hsl(188 80% "+(42-depth*.65)+"%)");bg.addColorStop(1,"#021635")
   p.fillStyle=bg;p.fillRect(0,0,w,h)
@@ -113,9 +116,9 @@ function startFlatDive(){
   p.fillStyle=glow;p.fillRect(0,0,w,h)
   p.strokeStyle="#b6ffff55";p.lineWidth=1
   for(let i=0;i<65;i++){
-   p.beginPath();p.arc((i*173)%w+6*Math.sin(t+i),h-(i*79+t*26+depth*k)%h,1+i%4,0,Math.PI*2);p.stroke()
+   p.beginPath();p.arc((i*173)%w+6*Math.sin(t+i),h-(i*79+t*26+depth*k-look*h)%h,1+i%4,0,Math.PI*2);p.stroke()
   }
-  const floor=h/2+(waterDepth-depth)*k
+  const floor=center+(waterDepth-depth)*k
   p.fillStyle="#135064";p.fillRect(0,floor,w,h)
   chests.forEach((c,i)=>{
    const left=w*(i+.5)/chests.length-21
@@ -126,7 +129,7 @@ function startFlatDive(){
    const phase=t*(.44+.04*(o.lane%4))+o.lane*2.4
    const gem=o.id===null,size=clamp(k*2,54,108)
    o.x=gem?w*(o.lane+1)/4:w/2+Math.sin(phase)*Math.max(0,w/2-size*.55)
-   o.y=h/2+(o.depth-depth)*k+6*Math.sin(phase*3)
+   o.y=center+(o.depth-depth)*k+6*Math.sin(phase*3)
    o.rx=gem?24:size*.5;o.ry=gem?25:Math.max(20,size*.3)
    if(o.y < -size||o.y>h+size)continue
    p.save();p.translate(o.x,o.y)
@@ -157,7 +160,7 @@ function startFlatDive(){
   if(hit)p.strokeStyle="#ffdd52"
   p.beginPath();p.arc(x,y,15,0,Math.PI*2);p.moveTo(x-21,y);p.lineTo(x+21,y);p.moveTo(x,y-21);p.lineTo(x,y+21);p.stroke()
   openButton.hidden=!nearby()
-  const hint=hit?(hit.id===null?"Gem":fish[hit.id].name)+" · X or tap":"W/S or drag to swim · Arrows aim · X or tap to catch"
+  const hint=hit?(hit.id===null?"Gem":fish[hit.id].name)+" · X or tap":"W/S or drag to swim · ↑ ↓ look · X or tap to catch"
   $("air").textContent="2D "+(sub?"sub":"dive")+" · "+ports[s.place]+" · "+depth.toFixed(1)+" m · "+Math.floor(air/60)+":"+String(air%60).padStart(2,"0")+" · "+counts()+" · "+(now-shot<1150?feedback:hint)+mouse.hint()+" | Space surface"
   frame=requestAnimationFrame(animate)
  }

@@ -81,6 +81,21 @@ const world3D=(()=>{
   return obj
  }
  const land=new T.Group()
+ const rocks=[]
+ const scroll=new T.Group()
+ mesh(scroll,tube,0xe8c789,0,.16,0,.12,.63,.12).rotation.z=1.4
+ mesh(scroll,tube,0x923d24,0,.16,0,.13,.09,.13).rotation.z=1.4
+ mesh(scroll,sphere,0xb3432c,0,.28,0,.08,.04,.08)
+ function rockHeight(x,z){
+  let height=0
+  for(const rock of rocks){
+   const dx=x-rock.position.x,dz=z-rock.position.z
+   const c=Math.cos(rock.rotation.y),sn=Math.sin(rock.rotation.y)
+   const radius=((dx*c-dz*sn)/rock.scale.x)**2+((dx*sn+dz*c)/rock.scale.z)**2
+   if(radius<1)height=Math.max(height,rock.position.y+rock.scale.y*Math.sqrt(1-radius))
+  }
+  return height
+ }
  scene.add(land)
  const palettes=[
   [0x85a458,0xe6bb83,0x24634a],[0x98bc55,0xffdc93,0x249552],[0xe7f7ff,0x92c6dc,0x387385],
@@ -271,11 +286,18 @@ const world3D=(()=>{
   active=id
   for(const child of land.children)if(child.isInstancedMesh)child.dispose()
   land.clear()
+  rocks.length=0
   const scale=id===cursedShip?1:islandScale
   land.scale.set(scale,1,scale)
   renderer.shadowMap.needsUpdate=true
   lanterns.length=0
   if(id===cursedShip)return buildWreck()
+  const spot=scrollSpot(id)
+  scroll.position.set(spot.x,.03,spot.z)
+  land.add(scroll)
+  const cover=mesh(land,sphere,0x877e6e,spot.x,-.16,spot.z+1.65,2.1,1.55,1.35)
+  surface(cover,'rock',2,1)
+  rocks.push(cover)
   const points=streamGeometry.attributes.position
   for(let i=0;i<points.count;i++){
    const x=(i%97-48)*.75
@@ -297,6 +319,7 @@ const world3D=(()=>{
    const a=(j+.5)*Math.PI/lobes
    const x=Math.cos(a)*27,z=-Math.sin(a)*13
    const bank=mesh(land,sphere,sand,x,-.5,z,6+random()*6,rise,5+random()*5)
+   rocks.push(bank)
    if(id!==11)surface(bank,[2,6,7,9,12].includes(id)?'rock':'sand',4,2,sand)
   }
   shapeBank(beachMesh,id,false);shapeBank(soilMesh,id,true)
@@ -323,6 +346,7 @@ const world3D=(()=>{
    const r=.35+random()*1.3
    const rock=mesh(land,sphere,i%3?sand:grass,x,-.23,z,r*1.7,r*.55,r)
    rock.rotation.y=a
+   rocks.push(rock)
    if(id!==11)surface(rock,'rock',2,1,id===6?0x9c8880:0xffffff)
   }
   // Low foothills bridge the walkable beach and the distant skyline.
@@ -332,6 +356,7 @@ const world3D=(()=>{
     const height=.4+random()*2.2
     const boulder=mesh(land,sphere,sand,x,-.25,z,2+random()*4,height,3)
     boulder.rotation.y=i*.82
+    rocks.push(boulder)
     if([2,7].includes(id))boulder.material=materials.get(sand)
     else if(id!==11)surface(boulder,[1,4,5].includes(id)?'sand':'rock',3,1)
    }
@@ -353,7 +378,7 @@ const world3D=(()=>{
   }
   pebbles.receiveShadow=true
   land.add(pebbles)
-  const bend=[3,-4,2,0,-5,4,-3,5,-4,2,0,3,-2][id]
+  const bend=trailBend(id)
   // One continuous UV strip keeps the trail texture aligned around bends.
   const path=mesh(land,pathGeometry,sand,0,.018,0,1,1,1)
   const vertices=pathGeometry.attributes.position
@@ -617,6 +642,8 @@ const world3D=(()=>{
   for(const mat of foliage)if(mat)mat.color.setScalar(.34+.66*(light?.daylight??1))
   camera.position.set(p?p.x*90-45:0,p?1.68+(!aboardWreck&&Math.abs(p.x-.5)<.016?pierHeight(p.y*60):0)+.045*Math.sin(p.steps):3,p?p.y*60-28:0)
   if(p&&!aboardWreck){
+   scroll.visible=!ownsChart()
+   camera.position.y+=rockHeight(camera.position.x,camera.position.z)
    camera.position.x*=islandScale
    camera.position.z*=islandScale
    if(local)paintRidge(p,horizon,f,camera.position.y,light)

@@ -26,12 +26,20 @@ function riverZ(x){return 3.4+1.2*Math.sin(x*.29)}
 function ownsChart(){
  return s.foundCharts?.includes(s.place)||s.dugIslands?.includes(s.place)
 }
-function findChart(p,now,horizon,f,eye){
+function scrollSpot(id){
+ return {x:(id%2?1:-1)*(11+id*5%12),z:-1.5-id%3}
+}
+function coastRadius(a,id){
+ const edge=.045*Math.sin(5*a+id)+.027*Math.cos(9*a-id)+.012*Math.sin(21*a)
+ return .96*(1+edge*.96**2)
+}
+function trailBend(id){return [3,-4,2,0,-5,4,-3,5,-4,2,0,3,-2][id]}
+function findChart(p,rendered,horizon,f,eye){
  if(ownsChart())return
- const dx=(s.place%2?1:-1)*(10+s.place*5%12)-(p.x*90-45)
- const dz=-1-s.place%3-(p.y*60-28)
+ const spot=scrollSpot(s.place)
+ const dx=spot.x-(p.x*90-45),dz=spot.z-(p.y*60-28)
  const distance=Math.hypot(dx,dz)*islandScale
- if(distance<=2.4){
+ if(distance<=1.35){
   s.foundCharts??=[]
   s.foundCharts.push(s.place)
   chartOpen=true
@@ -39,18 +47,17 @@ function findChart(p,now,horizon,f,eye){
   say("Secret map found! Follow the blue arrow to the red X.")
   return
  }
- if(distance>25)return
+ if(rendered||distance>7)return
  const sin=Math.sin(p.angle),cos=Math.cos(p.angle)
  const depth=(dx*sin-dz*cos)*islandScale
  if(depth<.5)return
  const x=w/2+(dx*cos+dz*sin)*islandScale*f/depth
- const y=horizon+(eye-1.1+.09*Math.sin(now*.004))*f/depth
+ const y=horizon+(eye-.25)*f/depth
  ctx.save()
  ctx.translate(x,y)
- const size=Math.min(3,Math.max(.7,f/depth/38))
+ const size=Math.min(2,Math.max(.45,f/depth/70))
  ctx.scale(size,size)
  ctx.rotate(-.24)
- ctx.shadowBlur=14;ctx.shadowColor="#ffca36"
  ctx.fillStyle="#ffedb6";ctx.fillRect(-12,-9,24,18)
  ctx.shadowBlur=0
  ctx.strokeStyle="#7b431d";ctx.lineWidth=1.4
@@ -92,21 +99,69 @@ mapButton.onclick=()=>{
  chartOpen=!chartOpen
  updateMapButton()
 }
+let chartPaper,chartedIsland
+function drawChartPaper(id){
+ const paper=document.createElement("canvas")
+ paper.width=800;paper.height=540
+ const g=paper.getContext("2d")
+ g.setTransform(10,0,0,10,400,210)
+ const wash=g.createRadialGradient(0,4,6,0,4,48)
+ wash.addColorStop(0,"#fff1c3");wash.addColorStop(.74,"#dec08a");wash.addColorStop(1,"#90532e")
+ g.fillStyle=wash;g.fillRect(-40,-21,80,54)
+ g.strokeStyle="#704528";g.lineWidth=.35;g.strokeRect(-39,-20,78,52)
+ g.strokeRect(-38.4,-19.4,76.8,50.8)
+ g.fillStyle="#779c984f";g.fillRect(-38,-19,76,45)
+ function coast(scale){
+  g.beginPath()
+  for(let j=0;j<160;j++){
+   const a=j*Math.PI/80,r=coastRadius(a,id)*scale
+   g.lineTo(34*r*Math.cos(a),14.8*r*Math.sin(a))
+  }
+  g.closePath()
+ }
+ g.lineWidth=.17;g.strokeStyle="#537c7a"
+ for(const scale of [1.04,1.09]){coast(scale);g.stroke()}
+ coast(1);g.fillStyle="#f2d599";g.fill();g.strokeStyle="#684525";g.lineWidth=.45;g.stroke()
+ coast(.83);g.fillStyle="#a6aa6e";g.fill()
+ g.beginPath()
+ for(let j=0;j<=48;j++)g.lineTo(Math.sin(j/48*3.2)*trailBend(id),7-14*j/48)
+ g.strokeStyle="#ead29b";g.lineWidth=1.7;g.stroke()
+ g.save();coast(1);g.clip()
+ g.beginPath()
+ for(let i=-36;i<=36;i++)g.lineTo(i,riverZ(i))
+ g.strokeStyle="#497e82";g.lineWidth=2.65;g.stroke()
+ g.strokeStyle="#91bfb6";g.lineWidth=2.25;g.stroke()
+ g.restore()
+ g.fillStyle="#765536";g.fillRect(-1.3,7,2.6,18)
+ for(let i=0;i<42;i++){
+  const a=i*2.4,rx=Math.cos(a)*31,rz=Math.sin(a)*13
+  if(Math.abs(rx)<4&&rz>0)continue
+  g.beginPath();g.ellipse(rx,rz,.75,.45,a,0,Math.PI*2);g.fill()
+ }
+ let seed=id+37
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ g.fillStyle="#48230b22"
+ for(let j=0;j<6000;j++)g.fillRect(rand()*80-40,rand()*54-21,rand()*.36,.12)
+ g.fillStyle="#472915";g.textAlign="center";g.font="bold 3px Georgia"
+ g.fillText("N",32,-15)
+ g.translate(32,-10)
+ for(let j=0;j<4;j++){
+  g.rotate(Math.PI/2);g.beginPath();g.moveTo(-.9,0);g.lineTo(0,-4);g.lineTo(.9,0);g.fill()
+ }
+ return paper
+}
 function paintSecretMap(){
  const {x,z,distance}=islandChest(),found=s.dugIslands?.includes(s.place)
  const px=walker.x*90-45,pz=walker.y*60-28
  ctx.save()
- const scale=Math.min(3.6,(w-20)/68,h/155)
- ctx.translate(10+34*scale,68+16*scale)
+ const scale=Math.min(4.6,(w-20)/80,h/156)
+ ctx.translate(10+40*scale,68+21*scale)
  ctx.scale(scale,scale)
- ctx.fillStyle="#f6dea6";ctx.fillRect(-34,-16,68,48)
- ctx.fillStyle="#75b9be";ctx.fillRect(-33,-15,66,42)
- oval(0,0,28.35,11.04,"#ffe5aa")
- oval(0,-1,23,7,"#a8bf77")
- ctx.beginPath()
- for(let i=-28;i<=28;i++)ctx.lineTo(i,riverZ(i))
- ctx.strokeStyle="#75b9be";ctx.lineWidth=2.4;ctx.stroke()
- ctx.fillStyle="#80522c";ctx.fillRect(-1.3,7,2.6,18)
+ if(chartedIsland!==s.place){
+  chartPaper=drawChartPaper(s.place)
+  chartedIsland=s.place
+ }
+ ctx.drawImage(chartPaper,-40,-21,80,54)
  if(!found){
   ctx.strokeStyle="#813e26";ctx.lineWidth=.55;ctx.setLineDash([1,1])
   ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(x,z);ctx.stroke();ctx.setLineDash([])
@@ -115,7 +170,7 @@ function paintSecretMap(){
   ctx.moveTo(x+2,z-2);ctx.lineTo(x-2,z+2);ctx.stroke()
  }
  ctx.fillStyle="#432513";ctx.font="bold 3.5px system-ui";ctx.textAlign="center"
- ctx.fillText(found?"Chest found":distance<=2?"Dig here!":"X · "+Math.ceil(distance)+" m",0,31)
+ ctx.fillText(ports[s.place]+"  ·  "+(found?"Chest found":distance<=2?"Dig here!":"X · "+Math.ceil(distance)+" m"),0,30.5,73)
  ctx.translate(px,pz);ctx.rotate(walker.angle)
  poly("#084cbe",0,-3,2,2,0,1,-2,2)
  ctx.strokeStyle="white";ctx.lineWidth=.45;ctx.stroke()
@@ -149,12 +204,12 @@ function launch(from){
  cancelAnimationFrame(trip)
  play(true);onFoot(false)
  const p=islands[from],next=islands[(from+1)%islands.length]
- boat={x:p?p.x:0,y:p?p.y+78:0,a:0,v:0,turn:0,bank:0}
+ boat={x:p?p.x:0,y:p?p.y+78:0,a:0,v:0,turn:0,bank:0,pitch:0}
  boat.a=Math.atan2(next.y-boat.y,next.x-boat.x)
  ocean.hidden=false;document.body.classList.add("aboard")
  resize();ocean.focus();keys.clear()
  near=null;$("port").disabled=true
- say("Sail with WASD. Red dots are pirates. B boards within 45 m.")
+ say("WASD sail · ↑ ↓ look · Red dots are pirates · B boards within 45 m")
  previous=performance.now();trip=requestAnimationFrame(sail)
 }
 $("start").onclick=()=>launch(-1)
@@ -245,10 +300,19 @@ $("shake").onclick=()=>{
  }
  say("Something hooked! Press E in green."+(shakes<3?" Q widens the zone.":""))
 }
-const keyName=e=>({ArrowUp:"w",ArrowDown:"s",ArrowLeft:"a",ArrowRight:"d"}[e.key]||e.key.toLowerCase())
+const keyName=e=>({ArrowLeft:"a",ArrowRight:"d"}[e.key]||e.key.toLowerCase())
+function tiltView(view,amount){
+ view.pitch=Math.max(-.31,Math.min(.54,view.pitch+amount))
+}
 window.addEventListener("keydown",e=>{
  if(shipDefense.player||panel.hidden||document.querySelector("dialog[open]")||mode==="dive")return
  const k=keyName(e)
+ if(!ocean.hidden&&(k==="arrowup"||k==="arrowdown")){
+  e.preventDefault()
+  if(!e.repeat)tiltView(castView||walker||boat,k==="arrowup"?.055:-.055)
+  keys.add(k)
+  return
+ }
  if(!ocean.hidden&&["w","a","s","d"].includes(k)){e.preventDefault();keys.add(k);return}
  if(!["q","e","z"," ","f","b","escape"].includes(k))return
  if(k===" "&&ocean.hidden&&e.target.tagName==="BUTTON")return
@@ -274,6 +338,7 @@ function sail(now){
  if($("market").open||$("titles").open||$("roomDialog").open||$("gameSettings").open||$("adminLock")?.open||$("adminPanel")?.open){trip=requestAnimationFrame(sail);return}
  shipDefense.tick(dt)
  if(mode==="dive"||$("store").open){trip=requestAnimationFrame(sail);return}
+ if(!shipDefense.player)tiltView(castView||walker||boat,(keys.has("arrowup")-keys.has("arrowdown"))*dt*.78)
  if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}
  const stopped=shipDefense.player||$("shipChest").open||mode&&!trolling
  b.turn=stopped?0:keys.has("d")-keys.has("a")
@@ -387,8 +452,12 @@ function render(now,sorted){
  const player=shipDefense.player
  const t=now/1000,b=boat,c=w/2,heading=b.a-(player?.yaw||0)
  const f=player?h/(2*Math.tan(deckFov(w/h)*Math.PI/360)):Math.min(w*.78,h)
- const y=player?h/2+f*Math.tan(player.pitch):.35*h+3*Math.sin(t*2)
+ // Keep the float below the horizon even if the helm was tilted toward the sky.
+ const fishing=!player&&(mode==="waiting"||mode==="cast"||!!lifting)
+ const horizon=fishing ? .28 : .35+b.pitch
+ const y=player?h/2+f*Math.tan(player.pitch):horizon*h+3*Math.sin(t*2)
  const light=drawSea(now,y,heading)
+ light.fromBow=fishing
  const cos=Math.cos(heading),sin=Math.sin(heading)
  // Project wave crests from fixed points on the water into the helm view.
  for(let i=0;i<700;i++){
@@ -444,7 +513,7 @@ function render(now,sorted){
    if(p.i!==cursedShip&&d<420)drawPier(f,y,3,(u,v)=>[(d-v)*Math.sin(angle)+u*Math.cos(angle),(d-v)*Math.cos(angle)-u*Math.sin(angle)],d>180)
   }
  }
- const cockpit=s.boat===submarineId&&!player
+ const cockpit=s.boat===submarineId&&!player&&!fishing
  finishLight(light,cockpit)
  const renderedFleet=s.boat!==submarineId&&shipDefense.paint(t,light)
  crew.paintBoats(heading,f,y,renderedFleet)
@@ -491,7 +560,7 @@ function render(now,sorted){
  label(Math.round(Math.abs(b.v)*3.6)+" km/h",w-100,54,14)
  ctx.restore()
 
- if((mode==="cast"||mode==="waiting"||lifting)&&world3D?.paint(now,null,y,f)){
+ if(fishing&&world3D?.paint(now,null,y,f)){
   if(lifting)liftFish(now,world3D.tip.x,world3D.tip.y)
  }else drawRod(now)
 }
@@ -566,7 +635,7 @@ ocean.onpointerdown=e=>{
 ocean.onpointermove=e=>{
  if(!walker||dragX==null||mode)return
  if(lifting)lifting.reveal()
- walker.pitch=Math.max(-.23,Math.min(.26,(walker.pitch||0)+(e.clientY-dragY)/h))
+ walker.pitch=Math.max(-.31,Math.min(.54,(walker.pitch||0)+(e.clientY-dragY)/h))
  walker.angle+=(e.clientX-dragX)*3/w
  dragY=e.clientY
  dragX=e.clientX
@@ -583,7 +652,6 @@ function walk(now,dt){
  else if(!castView)castView={...walker}
  const p=castView||walker
  if(fishing){
-  p.pitch=(p.pitch||0)*Math.exp(-dt*10)
   // Aim the cast out to sea, clearing the pier and beach.
   const target=wreck?(p.x<.5?-Math.PI/2:Math.PI/2):p.y>.59&&Math.abs(p.x-.5)<.02?Math.PI-.85:Math.atan2(p.x-.5,.466-p.y)
   const turn=Math.atan2(Math.sin(target-p.angle),Math.cos(target-p.angle))
@@ -609,7 +677,8 @@ function walk(now,dt){
   }
   if(s.place===2&&Math.hypot(x,z+6)<5.25)return false
   if(!detailed&&s.place===12&&Math.hypot(x,z+7)<2.9)return false
-  return (Math.abs(a-.5)<.015&&b>.5&&b<.88)||((b<=35/60||Math.abs(a-.5)>.023)&&Math.hypot((a-.5)/.315,(b-.466)/.184)<1)
+  const u=x/34,v=z/14.8
+  return (Math.abs(a-.5)<.015&&b>.5&&b<.88)||((z<=7||Math.abs(x)>2.07)&&Math.hypot(u,v)<coastRadius(Math.atan2(v,u),s.place))
  }
  if(valid(x,p.y))p.x=x
  if(valid(p.x,y))p.y=y
@@ -685,8 +754,7 @@ function walk(now,dt){
  label(ports[s.place]+(wreck?" · On deck":" · On foot"),w/2,27,17)
  label(pier?"F · Board boat":arrow+(wreck?" Bow · ":" Pier · ")+Math.round(Math.hypot(dx,dy)*scale)+" m",w/2,53,15)
  if(!wreck&&!fishing&&!mode&&!ownsChart()){
-  findChart(p,now,horizon,f,eye)
-  if(!ownsChart())label("Search across the river for a scroll",w/2,77,14)
+  findChart(p,rendered,horizon,f,eye)
  }
  if(chartOpen&&!fishing){
   updateMapButton()
