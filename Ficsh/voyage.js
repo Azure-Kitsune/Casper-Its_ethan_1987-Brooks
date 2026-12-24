@@ -20,11 +20,114 @@ beach.src="beach.png";sea.src="sea.png"
 const wreckView=new Image()
 wreckView.src="../maps/cursed-ship.jpg"
 let walker=null,castTime=0
+let chartOpen=false
+const islandScale=1.5
+function riverZ(x){return 3.4+1.2*Math.sin(x*.29)}
+function ownsChart(){
+ return s.foundCharts?.includes(s.place)||s.dugIslands?.includes(s.place)
+}
+function findChart(p,now,horizon,f,eye){
+ if(ownsChart())return
+ const dx=(s.place%2?1:-1)*(10+s.place*5%12)-(p.x*90-45)
+ const dz=-1-s.place%3-(p.y*60-28)
+ const distance=Math.hypot(dx,dz)*islandScale
+ if(distance<=2.4){
+  s.foundCharts??=[]
+  s.foundCharts.push(s.place)
+  chartOpen=true
+  draw()
+  say("Secret map found! Follow the blue arrow to the red X.")
+  return
+ }
+ if(distance>25)return
+ const sin=Math.sin(p.angle),cos=Math.cos(p.angle)
+ const depth=(dx*sin-dz*cos)*islandScale
+ if(depth<.5)return
+ const x=w/2+(dx*cos+dz*sin)*islandScale*f/depth
+ const y=horizon+(eye-1.1+.09*Math.sin(now*.004))*f/depth
+ ctx.save()
+ ctx.translate(x,y)
+ const size=Math.min(3,Math.max(.7,f/depth/38))
+ ctx.scale(size,size)
+ ctx.rotate(-.24)
+ ctx.shadowBlur=14;ctx.shadowColor="#ffca36"
+ ctx.fillStyle="#ffedb6";ctx.fillRect(-12,-9,24,18)
+ ctx.shadowBlur=0
+ ctx.strokeStyle="#7b431d";ctx.lineWidth=1.4
+ ctx.strokeRect(-12,-9,24,18)
+ for(const side of [-1,1]){
+  ctx.fillRect(side*12-2,-11,4,22)
+  ctx.strokeRect(side*12-2,-11,4,22)
+ }
+ ctx.strokeStyle="#c02b16";ctx.lineWidth=2.5
+ ctx.beginPath();ctx.moveTo(-4,-4);ctx.lineTo(4,4);ctx.moveTo(4,-4);ctx.lineTo(-4,4);ctx.stroke()
+ ctx.restore()
+}
+const mapButton=$("secretMap")
+function islandChest(){
+ // Keep every dig site on the open beach, clear of the pier and inland obstacles.
+ const x=(s.place%2?-1:1)*(9+s.place*7%13),z=0
+ return {x,z,distance:islandScale*Math.hypot(walker.x*90-45-x,walker.y*60-28-z)}
+}
+function updateMapButton(){
+ mapButton.hidden=!walker||s.place===cursedShip||!ownsChart()
+ if(mapButton.hidden)return
+ const found=s.dugIslands?.includes(s.place)
+ const dig=chartOpen&&!found&&islandChest().distance<=2
+ const title=dig?"Dig up treasure":(chartOpen?"Close map":"Secret map")+(found?" · Chest found":"")
+ if(mapButton.textContent!==title)mapButton.textContent=title
+}
+mapButton.onclick=()=>{
+ if(!walker||mode||lifting||s.place===cursedShip||!ownsChart())return
+ if(chartOpen&&!s.dugIslands?.includes(s.place)&&islandChest().distance<=2){
+  const [gem]=pirateJewels[s.place%pirateJewels.length]
+  const coins=150+25*s.place
+  ;(s.dugIslands??=[]).push(s.place)
+  s.cash+=coins
+  s.jewels??={}
+  s.jewels[gem]=(s.jewels[gem]||0)+1
+  draw()
+  say("Buried chest! +"+coins+" coins and a "+gem+".")
+ }
+ chartOpen=!chartOpen
+ updateMapButton()
+}
+function paintSecretMap(){
+ const {x,z,distance}=islandChest(),found=s.dugIslands?.includes(s.place)
+ const px=walker.x*90-45,pz=walker.y*60-28
+ ctx.save()
+ const scale=Math.min(3.6,(w-20)/68,h/155)
+ ctx.translate(10+34*scale,68+16*scale)
+ ctx.scale(scale,scale)
+ ctx.fillStyle="#f6dea6";ctx.fillRect(-34,-16,68,48)
+ ctx.fillStyle="#75b9be";ctx.fillRect(-33,-15,66,42)
+ oval(0,0,28.35,11.04,"#ffe5aa")
+ oval(0,-1,23,7,"#a8bf77")
+ ctx.beginPath()
+ for(let i=-28;i<=28;i++)ctx.lineTo(i,riverZ(i))
+ ctx.strokeStyle="#75b9be";ctx.lineWidth=2.4;ctx.stroke()
+ ctx.fillStyle="#80522c";ctx.fillRect(-1.3,7,2.6,18)
+ if(!found){
+  ctx.strokeStyle="#813e26";ctx.lineWidth=.55;ctx.setLineDash([1,1])
+  ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(x,z);ctx.stroke();ctx.setLineDash([])
+  ctx.strokeStyle="#b51b18";ctx.lineWidth=1.2
+  ctx.beginPath();ctx.moveTo(x-2,z-2);ctx.lineTo(x+2,z+2)
+  ctx.moveTo(x+2,z-2);ctx.lineTo(x-2,z+2);ctx.stroke()
+ }
+ ctx.fillStyle="#432513";ctx.font="bold 3.5px system-ui";ctx.textAlign="center"
+ ctx.fillText(found?"Chest found":distance<=2?"Dig here!":"X · "+Math.ceil(distance)+" m",0,31)
+ ctx.translate(px,pz);ctx.rotate(walker.angle)
+ poly("#084cbe",0,-3,2,2,0,1,-2,2)
+ ctx.strokeStyle="white";ctx.lineWidth=.45;ctx.stroke()
+ ctx.restore()
+}
 function onFoot(active){
  $("shipBar").hidden=true
  castView=null
  walker=active?{x:.5,y:.73,steps:0,angle:0,pitch:s.place===cursedShip ? .26:0}:null
  keys.clear()
+ chartOpen=false
+ updateMapButton()
  $("services").hidden=!active
  $("troll").hidden=active
  $("port").textContent=active?"F · Board":"F · Exit"
@@ -91,11 +194,24 @@ function openGameTool(type){
 for(const [id,type] of [["settingsMarket","fish-market"],["settingsEquipment","equipment"]]){
  $(id).onclick=()=>{$("gameSettings").close();openGameTool(type)}
 }
+function resetFicshProgress(){
+ if(crew.guestTab)return alert("Open your main game to reset your save.")
+ if(!window.confirm("Erase all Ficsh progress in this browser and restart with starter gear? This cannot be undone."))return
+ try{
+  localStorage.removeItem("ficsh1")
+ }catch{
+  alert("Could not reset progress. Browser storage is unavailable.")
+  return
+ }
+ location.reload()
+}
+$("settingsReset").onclick=resetFicshProgress
 $("settingsLeave").onclick=()=>{$("gameSettings").close();requestExit()}
 if(parent!==window){
  $("collectionButton").hidden=true
  window.addEventListener("message",event=>{
   if(event.source!==parent)return
+  if(event.data?.type==="ficsh-reset")return resetFicshProgress()
   if(event.data?.type==="fish-guide"){
    const {place,boat,hook,bait,level}=s
    parent.postMessage({type:"fish-guide",place,boat,hook,bait,level},"*")
@@ -475,7 +591,8 @@ function walk(now,dt){
  }
  if(!mode&&!lifting)p.angle+=(keys.has("d")-keys.has("a"))*dt*1.8
  const sin=Math.sin(p.angle),cos=Math.cos(p.angle)
- const step=mode||lifting?0:(keys.has("w")-keys.has("s"))*dt*5
+ const scale=wreck?1:islandScale
+ const step=mode||lifting?0:(keys.has("w")-keys.has("s"))*dt*5/scale
  const x=p.x+sin*step/90,y=p.y-cos*step/60
  const valid=(a,b)=>{
   const x=a*90-45,z=b*60-28
@@ -496,7 +613,7 @@ function walk(now,dt){
  }
  if(valid(x,p.y))p.x=x
  if(valid(p.x,y))p.y=y
- p.steps+=step*2.4
+ p.steps+=step*scale*2.4
  const pier=wreck?p.y>.69:Math.abs(p.x-.5)<.016&&p.y>.62
  $("port").disabled=!pier
  const eye=1.68+.045*Math.sin(p.steps)+(Math.abs(p.x-.5)<.016?pierHeight(p.y*60):0)
@@ -524,16 +641,19 @@ function walk(now,dt){
   ground.translate(768,768)
   ground.rotate(-p.angle)
   ground.drawImage(beach,-p.x*1080,-p.y*720,1080,720)
+  ground.beginPath()
+  for(let i=-31;i<=31;i++)ground.lineTo((45+i-p.x*90)*12,(28+riverZ(i)-p.y*60)*12)
+  ground.strokeStyle="#38bacb";ground.lineWidth=29;ground.stroke()
   const stride=Math.max(1,Math.floor(h/600))
   for(let row=1;row<h-horizon;row+=stride){
-   const depth=eye*f/row
+   const depth=eye*f/row/scale
    if(depth>63)continue
    const span=w*depth/f*12
    ctx.drawImage(terrain,768-span/2,768-depth*12,span,Math.max(1,12*depth*stride/(row+stride)),0,horizon+row,w,stride)
   }
  }
  function project(x,y){
-  const dx=x-p.x*90,dy=y-p.y*60
+  const dx=(x-p.x*90)*scale,dy=(y-p.y*60)*scale
   const z=dx*sin-dy*cos
   return {z,x:w/2+(dx*cos+dy*sin)*f/z,y:horizon+eye*f/z}
  }
@@ -551,7 +671,7 @@ function walk(now,dt){
   for(let i=0;i<60;i++)oval((i*71+now*.02)%w,(i*113+now*.04)%h,1.5,1.5,"#ffffffba")
  }
  drawPier(f,horizon,eye,(u,v)=>{
-  const dx=45+u-p.x*90,dy=v-p.y*60
+  const dx=(45+u-p.x*90)*scale,dy=(v-p.y*60)*scale
   return [dx*cos+dy*sin,dx*sin-dy*cos]
  })
  }
@@ -563,7 +683,15 @@ function walk(now,dt){
  const angle=Math.atan2(Math.sin(diff),Math.cos(diff))
  const arrow=Math.abs(angle)<.16?"↑":angle<0?"←":"→"
  label(ports[s.place]+(wreck?" · On deck":" · On foot"),w/2,27,17)
- label(pier?"F · Board boat":arrow+(wreck?" Bow · ":" Pier · ")+Math.round(Math.hypot(dx,dy))+" m",w/2,53,15)
+ label(pier?"F · Board boat":arrow+(wreck?" Bow · ":" Pier · ")+Math.round(Math.hypot(dx,dy)*scale)+" m",w/2,53,15)
+ if(!wreck&&!fishing&&!mode&&!ownsChart()){
+  findChart(p,now,horizon,f,eye)
+  if(!ownsChart())label("Search across the river for a scroll",w/2,77,14)
+ }
+ if(chartOpen&&!fishing){
+  updateMapButton()
+  paintSecretMap()
+ }
 }
 
 

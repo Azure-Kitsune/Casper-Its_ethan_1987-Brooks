@@ -127,7 +127,9 @@ article small{margin:5px 0;font-weight:400}
 article button{font-size:14px;min-width:100px}
 button:disabled{opacity:.6;cursor:default}
 .aboard section{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:8px;width:min(96%,470px);padding:10px 14px}
-.aboard section>:not(#playTitle,#message,#track,#action,#shake,#helm,#stopFishing,#troll){display:none}
+.aboard section>:not(#playTitle,#message,#track,#action,#shake,#helm,#stopFishing,#troll,#secretMap){display:none}
+body:not(.aboard) #secretMap,.casting #secretMap{display:none}
+#secretMap{width:100%;margin-bottom:6px;background:#ffe3a1;color:#47270e}
 .aboard p{min-height:0;margin:0 0 6px;font-size:14px;text-align:center}
 .aboard button{padding:8px;font-size:14px;touch-action:none;user-select:none}
 .aboard.casting #action{width:55%}
@@ -210,6 +212,7 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <button id="island" style="width:100%"></button>
 <small id="gear"></small>
 <p id="message" role="status">Z casts your line. Q shakes the bait. E reels in after a bite.</p>
+<button id="secretMap" hidden></button>
 <div id="track" hidden><div id="zone"></div><div id="pin"></div></div>
 
 <div id="helm"><button data-key="a">A ↶</button><button data-key="w">W ▲</button><button data-key="s">S ▼</button><button data-key="d">D ↷</button><button id="submerge">Dive</button><button id="services" hidden>Shop</button><button id="port">F · Exit</button></div>
@@ -233,6 +236,7 @@ body:not(.aboard) #troll,.casting #troll{display:none}
  <button id="settingsRoom" aria-haspopup="dialog">Host a game</button>
  <button id="settingsMarket">Fish market</button>
  <button id="settingsEquipment">Gear shop · Boats, rods &amp; fish guns</button>
+ <button id="settingsReset">Reset progress</button>
  <button id="settingsLeave">Leave game</button>
 </dialog>
 <dialog id="roomDialog" aria-labelledby="roomHeading">
@@ -766,10 +770,10 @@ $("scuba").onclick=()=>{
 </dialog>
 <script src="three.min.js"></script>
 <script src="tackle.js?v=209"></script>
-<script src="island3d.js?v=211"></script>
+<script src="island3d.js?v=212"></script>
 <script src="peerjs-1.5.5/dist/peerjs.min.js"></script>
 <script src="crew.js?v=207"></script>
-<script src="voyage.js?v=211"></script>
+<script src="voyage.js?v=214"></script>
 <script src="titles.js?v=199"></script>
 <script src="profiles.js?v=192"></script>
 <script src="swimmers.js?v=184"></script>

@@ -34,7 +34,7 @@
   </style>
 </head>
 <body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html?v=217"></iframe>
+  <iframe title="Play Ficsh" src="Ficsh/index.html?v=220"></iframe>
   <nav aria-label="Fishing tools">
     <button id="openCollection" aria-haspopup="dialog">Fish collection · 163</button>
   </nav>
@@ -49,6 +49,7 @@
     <button id="localFish">New fish here</button>
     <button id="showFish">Fish collection · 163</button>
     <button id="leave">Leave game</button>
+    <button id="resetProgress">Reset progress</button>
   </dialog>
   <dialog id="collection" aria-label="Fish collection">
     <form method="dialog">
@@ -101,6 +102,10 @@
       })
     }
     const settings = document.querySelector('#settings')
+    document.querySelector('#resetProgress').onclick=()=>{
+      settings.close()
+      game.contentWindow.postMessage({type:'ficsh-reset'},location.protocol==='file:'?'*':location.origin)
+    }
     const roomSettings=document.querySelector('#roomGear')
     roomSettings.onclick=()=>{
       settings.close()

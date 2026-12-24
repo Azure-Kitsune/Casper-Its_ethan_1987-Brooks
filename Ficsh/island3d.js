@@ -253,13 +253,38 @@ const world3D=(()=>{
    beam(land,0xad8153,[0,1.45,-3],[Math.sin(a),1.45+Math.cos(a),-3],.046)
   }
  }
+ const streamGeometry=new T.PlaneGeometry(1,1,96,1)
+ const stream=new T.Mesh(streamGeometry,new T.ShaderMaterial({
+  side:T.DoubleSide,uniforms:{time:{value:0},day:{value:1}},
+  vertexShader:`varying vec2 flow;
+   void main(){flow=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 flow;uniform float time,day;
+   void main(){
+    float bank=abs(flow.y*2.-1.);
+    float ripple=sin(flow.x*260.-time+sin(flow.y*17.+flow.x*36.));
+    vec3 color=mix(vec3(.025,.42,.58),vec3(.25,.83,.79),bank);
+    color+=.14*smoothstep(.81,1.,ripple)+.24*smoothstep(.91,.99,bank);
+    gl_FragColor=vec4(color*day,1.);
+   }`
+ }))
  function build(id){
   active=id
   for(const child of land.children)if(child.isInstancedMesh)child.dispose()
   land.clear()
+  const scale=id===cursedShip?1:islandScale
+  land.scale.set(scale,1,scale)
   renderer.shadowMap.needsUpdate=true
   lanterns.length=0
   if(id===cursedShip)return buildWreck()
+  const points=streamGeometry.attributes.position
+  for(let i=0;i<points.count;i++){
+   const x=(i%97-48)*.75
+   const mouth=Math.max(0,(Math.abs(x)-28)/8)
+   points.setXYZ(i,x,.09-.46*mouth*mouth,riverZ(x)+(i<97?-1.2:1.2))
+  }
+  points.needsUpdate=true
+  streamGeometry.computeBoundingSphere()
+  land.add(stream)
   const detailed=backdrop(id)
   detailedLocal=detailed
   const [grass,sand,leaf]=palettes[id]
@@ -585,11 +610,17 @@ const world3D=(()=>{
    for(const lamp of lanterns)lamp.intensity=22+4*Math.sin(now*.004+lamp.position.z)
   }
   water.material.uniforms.time.value=now*.002
+  stream.material.uniforms.time.value=now*.003
   water.material.uniforms.island.value=s.place
   water.material.uniforms.lightLevel.value=.48+.52*(light?.daylight??1)
+  stream.material.uniforms.day.value=water.material.uniforms.lightLevel.value
   for(const mat of foliage)if(mat)mat.color.setScalar(.34+.66*(light?.daylight??1))
   camera.position.set(p?p.x*90-45:0,p?1.68+(!aboardWreck&&Math.abs(p.x-.5)<.016?pierHeight(p.y*60):0)+.045*Math.sin(p.steps):3,p?p.y*60-28:0)
-  if(local&&p&&!aboardWreck)paintRidge(p,horizon,f,camera.position.y,light)
+  if(p&&!aboardWreck){
+   camera.position.x*=islandScale
+   camera.position.z*=islandScale
+   if(local)paintRidge(p,horizon,f,camera.position.y,light)
+  }
   camera.rotation.y=p?-p.angle:0
   camera.fov=2*Math.atan(h/(2*f))*180/Math.PI
   camera.setViewOffset(w,h,0,h/2-horizon,w,h)
