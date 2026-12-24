@@ -69,14 +69,14 @@
  function open(){
   if(!ready()||raid)return
   keys.clear();held.clear()
+  $("vaultCoins").style.setProperty("--coin","url("+shipTextures.coin+")")
   $("vaultCoins").textContent=s.cash+" coins"
   $("vaultGems").replaceChildren()
   const list=[...Object.entries(s.jewels||{}),["Sea gem",s.seaGems||0]]
   for(const [name,n] of list){
    if(!n)continue
    const row=document.createElement("span")
-   const color=pirateJewels.find(([type])=>type===name)?.[1]??0x42ffe0
-   row.style.setProperty("--gem","#"+color.toString(16).padStart(6,"0"))
+   gemIcon(row,name)
    row.textContent=name+" x "+n
    $("vaultGems").append(row)
   }

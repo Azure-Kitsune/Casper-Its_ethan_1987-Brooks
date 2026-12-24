@@ -10,10 +10,16 @@ function subCockpit(context,width,height,depth,speed){
  for(const [size,color] of [[54,"#06161f"],[48,rim],[16,"#dc911b"],[9,"#795127"]]){
   c.lineWidth=size;c.strokeStyle=color;c.stroke()
  }
+ const plate=marine.metal.map.image
+ if(plate){
+  c.lineWidth=14;c.strokeStyle=c.createPattern(plate,"repeat");c.stroke()
+ }
+ const bolt=c.createRadialGradient(-1.5,-2,.4,0,0,5)
+ bolt.addColorStop(0,"#f1f9fb");bolt.addColorStop(.5,"#839ba2");bolt.addColorStop(1,"#172c34")
  for(const side of [16,width-16]){
   for(let y=radius;y<=height-radius;y+=52){
-   c.beginPath();c.arc(side,y,4,0,2*Math.PI)
-   c.fillStyle="#93a8aa";c.fill();c.lineWidth=2;c.strokeStyle="#05151c";c.stroke()
+   c.save();c.translate(side,y);c.beginPath();c.arc(0,0,4.5,0,2*Math.PI)
+   c.fillStyle=bolt;c.fill();c.lineWidth=2;c.strokeStyle="#05151c";c.stroke();c.restore()
   }
  }
  c.translate(width/2,height-17)

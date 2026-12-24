@@ -64,6 +64,7 @@ function startDive(){
  lamp.target.position.set(0,0,-1)
  camera.add(lamp,lamp.target);world.add(camera)
  const targets=[],gemShape=new THREE.OctahedronGeometry(1)
+ materials.set(0x48fffc,new THREE.MeshStandardMaterial({...marine.gem,color:0x48fffc,emissive:0x064b51}))
  const bodies=[]
  const species=reefSpecies(s.place)
  for(let i=0;i<species.length+3;i++){
