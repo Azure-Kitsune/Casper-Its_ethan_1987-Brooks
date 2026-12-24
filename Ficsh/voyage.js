@@ -52,6 +52,7 @@ function launch(from){
  resize();ocean.focus();keys.clear()
  near=null;$("port").disabled=true
  say("Sail with WASD. Red dots are pirates. B boards within 45 m.")
+ crew.begin()
  previous=performance.now();trip=requestAnimationFrame(sail)
 }
 $("start").onclick=()=>launch(-1)

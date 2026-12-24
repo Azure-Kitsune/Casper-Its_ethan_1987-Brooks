@@ -4,6 +4,39 @@
  ["Pink diamond",0xff66ba],["Moonstone",0xe1faff]
 ]
 
+// Share the same GPU textures between fittings, deck cargo and submerged wrecks.
+const marine=(()=>{
+ const loader=new THREE.TextureLoader()
+ function tile(key,x=1,y=1){
+  const map=loader.load(shipTextures[key])
+  map.colorSpace=THREE.SRGBColorSpace
+  map.wrapS=map.wrapT=THREE.RepeatWrapping
+  map.repeat.set(x,y);map.anisotropy=4
+  return map
+ }
+ const teak=tile("teak"),deck=tile("teak",7,4),brass=tile("brass"),coin=tile("coin"),cloth=tile("canvas",3,1)
+ // A narrow horizon and highlights give curved metal and cut stones reflections.
+ const sky=document.createElement("canvas")
+ sky.width=512;sky.height=256
+ const pen=sky.getContext("2d"),g=pen.createLinearGradient(0,0,0,256)
+ for(const [y,color] of [[0,"#7297b5"],[.46,"#e6faff"],[.5,"#fff4ce"],[.51,"#0c4052"],[.66,"#102333"],[1,"#382514"]])g.addColorStop(y,color)
+ pen.fillStyle=g;pen.fillRect(0,0,512,256)
+ pen.fillStyle="white"
+ for(const x of [42,169,355,401])pen.fillRect(x,55,12,65)
+ const envMap=new THREE.CanvasTexture(sky)
+ envMap.mapping=THREE.EquirectangularReflectionMapping
+ envMap.colorSpace=THREE.SRGBColorSpace
+ const metal={map:brass,bumpMap:brass,bumpScale:.009,metalness:.68,roughness:.31,envMap,envMapIntensity:1.35}
+ const gem={envMap,envMapIntensity:1.3,roughness:.095,metalness:.6,flatShading:true,side:THREE.DoubleSide}
+ const timber={map:teak,bumpMap:teak,bumpScale:.018,roughness:.63}
+ return {deck,cloth,coin,metal,gem,timber,envMap}
+})()
+function gemIcon(element,name){
+ const index=pirateJewels.findIndex(([type])=>type===name)
+ const cell=index<0?8:index
+ element.style.setProperty("--stone",cell%3*50+"% "+Math.floor(cell/3)*50+"%")
+}
+
 // Build the curved lid around its rear hinge. Batch the small fittings per material.
 function pirateChest(mesh,position,angle,onDeck=false){
  const chest=new THREE.Group(),lid=new THREE.Group(),hoard=new THREE.Group()
@@ -12,7 +45,7 @@ function pirateChest(mesh,position,angle,onDeck=false){
  chest.add(lid,hoard)
  lid.position.set(0,.64,-.46)
  const box=new THREE.BoxGeometry(),stud=new THREE.SphereGeometry(1,10,7)
- const brass=0xf3ac39,trim=0x98601c,oak=0x66321d
+ const brass=0xffefbb,trim=0xb08951,oak=0xf3dcc6
  const plank=(parent,color,x,y,z,w,h,d)=>mesh(box,color,x,y,z,w,h,d,parent)
  const batches=[],pose=new THREE.Object3D()
  function batch(parent,geometry,options){
@@ -28,12 +61,12 @@ function pirateChest(mesh,position,angle,onDeck=false){
    pose.updateMatrix();parts.push([pose.matrix.clone(),new THREE.Color(color)])
   },{entry})
  }
- const metal={roughness:.32,metalness:.43,emissive:0x281200}
+ const metal={...marine.metal,emissive:0x361a04}
  const fitting=batch(chest,box,metal),rivet=batch(chest,stud,metal)
  const band=batch(lid,box,metal),pin=batch(lid,stud,metal)
- const stave=batch(lid,box,{roughness:.76})
- const boards=batch(chest,box,{roughness:.79})
- for(let j=0;j<4;j++)boards([oak,0x853e21,0x54261b,0x753619][j],0,.085+j*.15,0,1.5,.147,.91)
+ const stave=batch(lid,box,marine.timber)
+ const boards=batch(chest,box,marine.timber)
+ for(let j=0;j<4;j++)boards([oak,0xd6ae90,0xd0ad9e,0xeec59b][j],0,.085+j*.15,0,1.5,.147,.91)
  for(const y of [.06,.57,.626])fitting(y===.57?trim:brass,0,y,0,1.59,y===.06?.096:.04,.98)
  for(const side of [-1,1]){
   for(const x of [-.72,-.46,.46,.72]){
@@ -50,7 +83,7 @@ function pirateChest(mesh,position,angle,onDeck=false){
  }
  for(let j=0;j<15;j++){
   const a=(j+.5)*Math.PI/15,y=Math.sin(a),z=Math.cos(a)
-  stave(j%2?oak:0x854125,0,y*.44,.46+z*.44,1.5,.099,.045,-a)
+  stave(j%2?oak:0xffebd4,0,y*.44,.46+z*.44,1.5,.099,.045,-a)
   for(const x of [-.72,-.46,.46,.72]){
    band(brass,x,y*.478,.46+z*.478,.11,.104,.041,-a)
    if(j%3===1)pin(0xffdf87,x,y*.50,.46+z*.50,.024,.022,.022)
@@ -70,10 +103,10 @@ function pirateChest(mesh,position,angle,onDeck=false){
  band(0x261c20,0,-.08,1.014,.21,.21,.04,0,0,Math.PI/4)
  mesh(new THREE.OctahedronGeometry(.13),0xe61549,0,-.08,1.046,1,1,.6,lid)
  plank(chest,0x450e24,0,.605,0,1.45,.05,.86)
- const coins=batch(hoard,new THREE.CylinderGeometry(1,1,1,20),{...metal,emissive:0x693000})
+ const coins=batch(hoard,new THREE.CylinderGeometry(1,1,1,20),{...metal,map:marine.coin,bumpMap:marine.coin,bumpScale:.007,emissive:0x4a2400})
  for(let j=0;j<80;j++){
   const x=(j%10-4.5)*.134,z=(Math.floor(j/10)-3.5)*.098
-  coins(j%3?0xffcc49:0xf99e23,x,.65+.052*Math.random(),z,.083,.027,.083,.3*Math.sin(j),0,.22*Math.cos(j))
+  coins(j%3?0xfff6ce:0xffdf96,x,.68+.066*Math.random(),z,.083,.027,.083,.38*Math.sin(j),j*2.4,.32*Math.cos(j))
  }
  // Table, crown, girdle and pavilion of an eight-sided brilliant cut.
  const facets=[],ring=(r,y,i)=>[r*Math.cos(i*Math.PI/4),y,r*Math.sin(i*Math.PI/4)]
@@ -84,8 +117,8 @@ function pirateChest(mesh,position,angle,onDeck=false){
  const cut=new THREE.BufferGeometry()
  cut.setAttribute("position",new THREE.Float32BufferAttribute(facets,3))
  cut.computeVertexNormals()
- const jewel=batch(hoard,cut,{roughness:.14,metalness:.12,flatShading:true,side:THREE.DoubleSide})
- const pearls=batch(hoard,stud,{roughness:.19,emissive:0x383029})
+ const jewel=batch(hoard,cut,marine.gem)
+ const pearls=batch(hoard,stud,{roughness:.19,emissive:0x383029,envMap:marine.envMap})
  const loot={}
  for(let i=0;i<24;i++){
   const [name,color]=pirateJewels[Math.floor(Math.random()*pirateJewels.length)]

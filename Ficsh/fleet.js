@@ -103,7 +103,8 @@ function buildFleet(scene){
     points.setZ(k,1.3*Math.cos(u*Math.PI)*Math.cos(v*3.8))
    }
    geo.computeVertexNormals();sail.geometry=geo
-   sail.rotation.y=.29
+   sail.material.map=marine.cloth
+  sail.rotation.y=.29
    part(gold,x,y-size*.68,.1,size,.12,.14).rotation.y=.29
   }
   part(0xb62020,x-1.7,height-.5,0,3.4,1.12,.09,.08)
@@ -120,11 +121,11 @@ function buildFleet(scene){
  // All the hull planks, spars and fittings share two draw calls per ship.
  for(const luminous of [false,true]){
   const pieces=model.children.filter(o=>o.geometry===box&&!!o.material.emissive.getHex()===luminous)
-  const hull=new T.InstancedMesh(box,new T.MeshLambertMaterial({emissive:luminous?0xe68526:0}),pieces.length)
+  const hull=new T.InstancedMesh(box,new T.MeshLambertMaterial({map:luminous?null:marine.timber.map,emissive:luminous?0xe68526:0}),pieces.length)
   pieces.forEach((piece,i)=>{
    piece.updateMatrix()
    hull.setMatrixAt(i,piece.matrix)
-   hull.setColorAt(i,piece.material.color)
+   hull.setColorAt(i,piece.material.color.clone().lerp(new T.Color(0xffefdc),piece.material.color.getHex()===wood?.55:.12))
    model.remove(piece)
   })
   model.add(hull)
@@ -133,9 +134,28 @@ function buildFleet(scene){
  const seaY=-1.65
  const waterline=[new T.Plane(new T.Vector3(0,1,0),-seaY)]
  model.traverse(part=>{if(part.isMesh)part.material.clippingPlanes=waterline})
+ const friends=Array.from({length:5},()=>{
+  const ship=model.clone()
+  ship.traverse(part=>{
+   if(!part.isMesh)return
+   part.material=part.material.clone()
+   if(part.geometry.type==="PlaneGeometry"&&!part.material.map)part.material.color.setHex(0x1dcfb0)
+   if(part.material.map)part.visible=false
+  })
+  ship.visible=false;scene.add(ship)
+  return ship
+ })
  const boats=rivals.ships.map(()=>{const obj=model.clone();scene.add(obj);return obj})
  return (time,raid)=>{
   const c=Math.cos(boat.a),sn=Math.sin(boat.a)
+  friends.forEach((obj,i)=>{
+   const p=crew.peers[i]
+   obj.visible=!!p&&!raid?.target&&dist(p)<420
+   if(!obj.visible)return
+   const dx=p.x-boat.x,dy=p.y-boat.y,k=Math.max(1,23/Math.max(.01,dist(p)))
+   obj.position.set((dy*c-dx*sn)*k,seaY-.5+.15*Math.sin(time+i),-(dx*c+dy*sn)*k)
+   obj.rotation.set(0,boat.a-p.a+Math.PI/2,.02*Math.sin(time+i),"YXZ")
+  })
   rivals.ships.forEach((ship,i)=>{
    const obj=boats[i]
    obj.visible=!raid?.target&&rivals.visible(ship)
