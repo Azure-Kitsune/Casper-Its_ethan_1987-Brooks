@@ -35,6 +35,51 @@ window.addEventListener("keydown",e=>{
 $("submerge").onclick=()=>{if(!mode)$("scuba").click()}
 
 let reefRenderer
+const diveGuns=[
+ {name:"Speargun",delay:360,color:"#fffbc2",assist:0},
+ {name:"Kitsune Koi",delay:420,color:"#ed94ff",assist:14,requiresImmunity:true},
+ {name:"Bubble Bass",delay:180,color:"#59ffee",assist:0},
+ {name:"Tsunami Shark",delay:750,color:"#68afff",assist:28}
+]
+let diveGun=diveGuns[0]
+function equipDiveGuns(signal){
+ const menu=document.createElement("select")
+ menu.id="diveGun"
+ menu.setAttribute("aria-label","Diving fish gun")
+ const immune=pirateImmunity()
+ diveGuns.forEach(({name,delay,assist,requiresImmunity},i)=>{
+  const trait=assist?assist+"px aim assist":delay<360?"rapid fire":"standard"
+  const locked=requiresImmunity&&!immune
+  const option=new Option((i+1)+" · "+name+" · "+(locked?"Requires pirate immunity":trait),i)
+  option.disabled=!!locked
+  menu.add(option)
+ })
+ function choose(i){
+  if(menu.options[i].disabled)return
+  diveGun=diveGuns[i]
+  menu.selectedIndex=i
+  menu.style.borderColor=diveGun.color
+ }
+ choose(diveGun.requiresImmunity&&!immune?0:diveGuns.indexOf(diveGun))
+ menu.onchange=()=>{choose(menu.selectedIndex);menu.blur()}
+ $("dive").append(menu)
+ window.addEventListener("keydown",e=>{
+  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&/^[1-4]$/.test(e.key))choose(Number(e.key)-1)
+ },{signal})
+ signal.addEventListener("abort",()=>menu.remove(),{once:true})
+}
+// Check the center first, then sample outward only when firing.
+function diveShot(find){
+ const direct=find(0,0)
+ if(direct)return direct
+ for(let radius=14;radius<=diveGun.assist;radius+=14){
+  for(let i=0;i<8;i++){
+   const angle=i*Math.PI/4
+   const hit=find(radius*Math.cos(angle),radius*Math.sin(angle))
+   if(hit)return hit
+  }
+ }
+}
 function startDive(){
  if(!world3D||!window.THREE)return startFlatDive()
  try{
@@ -96,8 +141,9 @@ function startDive(){
    pitch=THREE.MathUtils.clamp(touch.pitch-1.6*dy/innerHeight,-.8,.8)
   }
  }
- function target(){
-  ray.setFromCamera({x:0,y:0},camera)
+ equipDiveGuns(events.signal)
+ function target(dx=0,dy=0){
+  ray.setFromCamera({x:2*dx/innerWidth,y:-2*dy/innerHeight},camera)
   ray.far=30
   const hit=ray.intersectObjects(targets,true).find(({object,uv})=>{
    const mask=object.geometry.userData.mask
@@ -113,10 +159,12 @@ function startDive(){
   return chests.find(item=>!item.opened&&camera.position.distanceToSquared(item.chest.position)<2.6**2)
  }
  const {openChest,openButton,surface,collect,counts}=diveRewards(nearbyChest)
+ let cooldown=0
  function fire(){
-  if(performance.now()-shot<360)return
+  if(performance.now()-shot<cooldown)return
+  cooldown=diveGun.delay
   shot=performance.now()
-  const obj=target()
+  const obj=diveShot(target)
   message="Miss"
   if(!obj)return
   world.remove(obj);targets.splice(targets.indexOf(obj),1)
@@ -270,7 +318,7 @@ function startDive(){
   const steel=["#081a20","#435b60","#b7c9c1","#556d73","#26393e","#0b171c"]
   const rubber=["#091619","#1c3033","#466067","#122429","#061118"]
   rail(57,320,rubber)
-  rail(45,320,["#271c15","#835239","#ae8055","#765033","#312219"])
+  rail(45,320,diveGun.assist||diveGun.delay<360?["#092131",diveGun.color,"#ffffff",diveGun.color,"#092131"]:["#271c15","#835239","#ae8055","#765033","#312219"])
   for(let j=0;j<16;j++)line(-16+j*2,0,-38+j*4.7,320,"rgba(46,24,13,.28)",1.3)
   for(const s of [-1,1]){
    line(s*26,3,s*21,292,"#081316",13)
@@ -279,14 +327,17 @@ function startDive(){
   pen.translate(0,-6);rail(37,22,steel);pen.translate(0,6)
   for(const s of [-1,1])line(s*13,3,s*13,-9,"#081719",5)
   rail(13,320,rubber)
-  if(age>310){
+  if(age>=cooldown){
    pen.translate(0,-52)
    rail(6,372,steel)
    line(0,-15,0,0,"#b4c6bd",2)
    line(1,-6,6,8,"#7b989a",2)
   }
   pen.restore()
-  if(age<150)line(dx,dy,x,y,"#fffbc2",3)
+  if(age<150)line(dx,dy,x,y,diveGun.color,3)
+  if(diveGun.assist){
+   pen.beginPath();pen.arc(x,y,diveGun.assist,0,Math.PI*2);pen.strokeStyle=diveGun.color;pen.lineWidth=1;pen.stroke()
+  }
   const focus=target(),tint=focus?"#ffe14d":"white"
   pen.beginPath();pen.arc(x,y,16,0,Math.PI*2);pen.strokeStyle=tint;pen.lineWidth=2;pen.stroke()
   line(x-24,y,x+24,y,tint,2);line(x,y-24,x,y+24,tint,2)

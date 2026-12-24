@@ -19,6 +19,11 @@
     #collection form { gap:6px; padding:10px }
     .adminShortcut { color:#ffda78; padding:7px 10px }
     #settings header { display:flex; justify-content:space-between; align-items:center; font-size:21px }
+    #roomInfo{border:1px solid #397675;padding:12px;background:#0d2e39;border-radius:16px;display:grid;gap:6px}
+    #roomInfo strong{font-size:13px;color:#99efdd}
+    #roomCode{letter-spacing:.17em;font:bold 26px monospace;color:#ffd36b;user-select:all}
+    #roomInfo small{font-weight:500;line-height:1.45}
+    #roomInfo button{padding:6px 12px}
     #leave { background:#512738; color:#ffd8d5; border-color:#b75c68 }
     @media (max-width:380px) { nav button { padding:9px 10px; font-size:13px } }
     dialog { padding:0; width:min(960px,96vw); height:90dvh; background:#061725; border:1px solid #386172; border-radius:28px; overflow:hidden }
@@ -36,7 +41,7 @@
   <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <header><strong id="settingsTitle">Settings</strong><button id="resume" aria-label="Close settings">×</button></header>
-    <button id="roomSettings" aria-haspopup="dialog">Host a game</button>
+    <button id="roomGear" aria-haspopup="dialog">Host a game</button>
     <button id="fishMarket" aria-haspopup="dialog">Fish Market</button>
     <button id="equipment">Boats &amp; hooks</button>
     <button id="missingHere">Missing fish here</button>
@@ -58,6 +63,7 @@
     </form>
     <iframe title="Fish collection"></iframe>
   </dialog>
+  <script src="Ficsh/invite.js"></script>
   <script>
     const game = document.querySelector('body > iframe')
     if(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
@@ -80,6 +86,33 @@
         openAdmin()
       })
     }
+    const shareRoom=document.querySelector("#shareRoom"),shareFeedback=document.querySelector("#shareFeedback")
+    window.addEventListener("message",event=>{
+      if(event.source!==game.contentWindow||event.data?.type!=="crew-ready")return
+      const code=new URLSearchParams(location.hash.slice(1)).get("join")
+      if(code)game.contentWindow.postMessage({type:"crew-invite",code},"*")
+    })
+    const roomCode=document.querySelector('#roomCode'),copyCode=document.querySelector('#copyCode')
+    copyCode.onclick=async()=>{
+      try{await navigator.clipboard.writeText(roomCode.textContent);copyCode.textContent="Copied!"}
+      catch{
+        const selection=window.getSelection()
+        selection.selectAllChildren(roomCode)
+        copyCode.textContent="Code selected - copy it"
+      }
+    }
+    window.addEventListener("message",event=>{
+      if(event.source!==game.contentWindow||event.data?.type!=="crew-room")return
+      const {host,count,code,server,note}=event.data
+      document.querySelector("#roomLabel").textContent=host||!code?"Host code":"Joined crew"
+      if(roomCode.textContent!==code)shareFeedback.replaceChildren()
+      shareRoom.hidden=!host||!code
+      shareRoom.onclick=()=>shareCrewInvite(code,event.data.inviteUrl,shareFeedback)
+      roomCode.textContent=code
+      copyCode.hidden=!code;copyCode.textContent="Copy code"
+      const hint=server?"Friends open the same game server and choose Join.":"For another tab in this browser. Use Play on WiFi for other devices."
+      document.querySelector("#roomHint").textContent=note||(code?count+"/6 players. "+hint:"Start sailing to host a crew.")
+    })
     const settings = document.querySelector('#settings')
     const roomSettings=document.querySelector('#roomSettings')
     roomSettings.onclick=()=>{
