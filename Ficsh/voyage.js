@@ -52,6 +52,7 @@ function launch(from){
  resize();ocean.focus();keys.clear()
  near=null;$("port").disabled=true
  say("Sail with WASD. Red dots are pirates. B boards within 45 m.")
+ crew.begin()
  previous=performance.now();trip=requestAnimationFrame(sail)
 }
 $("start").onclick=()=>launch(-1)
@@ -352,6 +353,7 @@ function render(now,sorted){
  oval(gx,gy,5,5,"#ffd576")
  poly("#ffd576",53,76,47,92,53,89,59,92)
  if(s.boat!==submarineId)rivals.helm(heading)
+ crew.radar(heading)
  ctx.save();ctx.textBaseline="middle"
  label(Math.round(Math.abs(b.v)*3.6)+" km/h",w-100,54,14)
  ctx.restore()

@@ -133,9 +133,28 @@ function buildFleet(scene){
  const seaY=-1.65
  const waterline=[new T.Plane(new T.Vector3(0,1,0),-seaY)]
  model.traverse(part=>{if(part.isMesh)part.material.clippingPlanes=waterline})
+ const friends=Array.from({length:5},()=>{
+  const ship=model.clone()
+  ship.traverse(part=>{
+   if(!part.isMesh)return
+   part.material=part.material.clone()
+   if(part.geometry.type==="PlaneGeometry"&&!part.material.map)part.material.color.setHex(0x1dcfb0)
+   if(part.material.map)part.visible=false
+  })
+  ship.visible=false;scene.add(ship)
+  return ship
+ })
  const boats=rivals.ships.map(()=>{const obj=model.clone();scene.add(obj);return obj})
  return (time,raid)=>{
   const c=Math.cos(boat.a),sn=Math.sin(boat.a)
+  friends.forEach((obj,i)=>{
+   const p=crew.peers[i]
+   obj.visible=!!p&&!raid?.target&&dist(p)<420
+   if(!obj.visible)return
+   const dx=p.x-boat.x,dy=p.y-boat.y,k=Math.max(1,23/Math.max(.01,dist(p)))
+   obj.position.set((dy*c-dx*sn)*k,seaY-.5+.15*Math.sin(time+i),-(dx*c+dy*sn)*k)
+   obj.rotation.set(0,boat.a-p.a+Math.PI/2,.02*Math.sin(time+i),"YXZ")
+  })
   rivals.ships.forEach((ship,i)=>{
    const obj=boats[i]
    obj.visible=!raid?.target&&rivals.visible(ship)

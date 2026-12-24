@@ -16,7 +16,22 @@ button:active{transform:translateY(2px)}
 .gold{background:#ffd36b;color:#172338;box-shadow:0 5px #c07634;font-weight:850}
 #start{padding:18px 28px;border-radius:40px}
 .titleBadge{display:block;margin:0 auto 6px;padding:5px 13px;font-size:14px;background:#061c32;color:#ffda78;border:1px solid #ba9555}
-#startTitle{margin:20px 0 0}
+#startTitle{margin:0}
+#homeActions{display:flex;flex-wrap:wrap;max-width:100%;align-items:center;gap:12px;margin-top:18px}
+#host,#join{min-width:104px;padding:12px 28px;border-radius:30px;background:#063448ed;color:#9affec;border-color:#4ed7c4}
+#start[hidden]~#homeActions{display:none}
+#hostRoom{width:min(390px,92vw);text-align:center}
+#hostRoom p{font-size:15px;line-height:1.5}
+#hostRoomCode{display:block;color:#ffdc80;letter-spacing:.16em;font:bold 34px monospace;margin:20px auto;user-select:all}
+#hostRoom footer{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
+@media(max-width:440px){#homeActions{gap:7px;justify-content:center}#host,#join{min-width:0;padding:11px 18px}}
+#joinRoom{max-width:min(400px,94vw);text-align:left}
+#joinForm{display:grid;gap:14px}
+#joinCode{border:1px solid #69dcca;background:#031b2e;color:#fff;border-radius:12px;text-transform:uppercase;letter-spacing:.24em;padding:14px;font:700 25px monospace;width:100%;text-align:center}
+#joinHint,#joinError{font-size:14px;margin:0;line-height:1.45}
+#joinError{color:#ffbf86}
+#crewInfo{position:fixed;right:12px;bottom:10px;z-index:3;background:#061c32ed;border:1px solid #388c92;color:#9bfff1;border-radius:16px;padding:7px 12px;font-size:13px;pointer-events:none}
+@media(max-width:900px){#crewInfo{display:none}}
 #start[hidden]+#startTitle,.casting #playTitle{display:none}
 #titleList button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;margin-top:7px;padding:10px 14px}
 #titleList button:disabled{opacity:1;cursor:default;color:#bbccda;background:#10283e}
@@ -159,7 +174,27 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <main>
 <h1>Ficsh</h1>
 <button id="start" class="gold">Start Ficshing Adventure</button>
-<button id="startTitle" class="titleBadge" aria-haspopup="dialog">Titles</button>
+<div id="homeActions"><button id="host" aria-haspopup="dialog">Host</button><button id="join" aria-haspopup="dialog">Join</button><button id="startTitle" class="titleBadge" aria-haspopup="dialog">Titles</button></div>
+<dialog id="hostRoom" aria-labelledby="hostHeading">
+<header><strong id="hostHeading">Host a crew</strong><button type="button" id="cancelHost" aria-label="Cancel hosting">&times;</button></header>
+<output id="hostRoomCode" aria-label="Host code"></output>
+<p id="hostHint" role="status"></p>
+<p id="hostCount"></p>
+<button id="hostShare" disabled style="width:100%;margin-bottom:12px;background:#116154">Share invite</button>
+<div id="hostFeedback" role="status" style="font-size:14px;margin-bottom:12px"></div>
+<footer><button id="hostCopy" disabled>Copy code</button><button id="hostStart" class="gold" disabled>Set sail</button></footer>
+</dialog>
+<dialog id="joinRoom" aria-labelledby="joinHeading">
+<form id="joinForm">
+<header><strong id="joinHeading">Join a crew</strong><button type="button" id="cancelJoin" aria-label="Cancel">&times;</button></header>
+<p id="joinHint"></p>
+<label for="joinCode">8-digit host code</label>
+<input id="joinCode" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" placeholder="12345678" autocomplete="off" spellcheck="false" required>
+<p id="joinError" role="status"></p>
+<button class="gold" id="joinSubmit">Join game</button>
+</form>
+</dialog>
+<output hidden id="crewInfo"></output>
 <section hidden>
 <header><button id="menu" aria-label="Main menu">Ficsh</button><span id="coins"></span></header>
 <button id="playTitle" class="titleBadge" aria-haspopup="dialog">Titles</button>
@@ -407,6 +442,7 @@ function draw(){
  $("scuba").title=$("submerge").title="Same odds per spawn as fishing in "+ports[s.place]+". "+odds.join(" · ")
  $("submerge").textContent=(s.boat===submarineId||s.gear)?"Dive":"Scuba 60"
  $("scuba").textContent=s.boat===submarineId?"Dive in submarine":s.gear?"Dive for fish":"Scuba gear • 60"
+ if(crew.guestTab){$("save").textContent="Local guest session";return}
  try{localStorage.ficsh1=JSON.stringify(s);$("save").textContent="Saved on this device"}catch{$("save").textContent="Saving unavailable in this browser"}
 }
 function say(t){$("message").textContent=t}
@@ -465,6 +501,7 @@ function change(m,t){
  draw()
 }
 function play(on){
+ if(!on){crew.close();if(crew.guestTab)location.reload()}
  playMusic(on)
  if(parent!==window)parent.postMessage({type:"ficsh-play",active:on},"*")
  panel.hidden=!on;$("start").hidden=document.querySelector("h1").hidden=on
@@ -638,7 +675,9 @@ $("scuba").onclick=()=>{
 <script src="three.min.js"></script>
 <script src="tackle.js?v=181"></script>
 <script src="island3d.js?v=153"></script>
-<script src="voyage.js?v=193"></script>
+<script src="voyage.js?v=196"></script>
+<script src="invite.js"></script>
+<script src="crew.js?v=4"></script>
 <script src="titles.js?v=195"></script>
 <script src="profiles.js?v=192"></script>
 <script src="swimmers.js?v=184"></script>
@@ -647,7 +686,7 @@ $("scuba").onclick=()=>{
 <script src="habitat.js?v=175"></script>
 <script src="reef2d.js?v=1"></script>
 <script src="reef.js?v=177"></script>
-<script src="fleet.js?v=190"></script>
+<script src="fleet.js?v=196"></script>
 <script src="galleon.js?v=180"></script>
 <script src="deck.js"></script>
 <script src="boarding.js?v=190"></script>
