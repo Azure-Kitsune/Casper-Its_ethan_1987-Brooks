@@ -130,6 +130,67 @@ function makeGalleon(){
    batch.castShadow=true;batch.receiveShadow=true;scene.add(batch)
   }
  }
+ // The Pirate Galleon's dark canvas and extra rigging are unique to the starter ship.
+ const pirateRig=new T.Group()
+ scene.add(pirateRig)
+ const blackCanvas=new T.MeshStandardMaterial({map:marine.cloth,color:0x37363b,
+  bumpMap:marine.cloth,bumpScale:.04,roughness:.94,side:T.DoubleSide})
+ const jollyRoger=blackCanvas.clone()
+ jollyRoger.color.setHex(0xffffff)
+ jollyRoger.map=pirateSailMap
+ const standardSail=sail.material
+ const topsails=[]
+ function topsail(z,top,span,drop){
+  beam(oak,[-span*.53,top,z],[span*.53,top,z],.096,pirateRig)
+  const geo=new T.PlaneGeometry(span,drop,24,8)
+  const canvas=new T.Mesh(geo,blackCanvas)
+  canvas.position.set(0,top-drop/2,z)
+  pirateRig.add(canvas)
+  topsails.push(geo)
+  for(const side of [-1,1]){
+   beam(rope,[0,top+1.15,z],[side*span*.52,top,z],.032,pirateRig)
+   beam(rope,[side*span*.49,top,z],[side*width(z),1.12,z+1],.027,pirateRig)
+  }
+ }
+ topsail(-11,10.63,8.8,2.73)
+ topsail(-16,9.9,7.6,2.1)
+ topsail(-16,7.48,9.1,3.35)
+ const pennant=new T.PlaneGeometry(3.2,1.08,20,4)
+ const flag=new T.Mesh(pennant,jollyRoger)
+ flag.position.set(-1.6,11.48,-11)
+ pirateRig.add(flag)
+ for(const side of [-1,1]){
+  // Gunwale planks below the lanterns, with raised brass trim.
+  for(let i=0;i<13;i++){
+   const z=8-2*i,x=side*width(z),next=side*width(z-2)
+   const distance=Math.hypot(2,x-next)
+   const wall=box(oak,(x+next)/2,.4,z-1,.18,.8,distance+.02,pirateRig)
+   wall.rotation.y=Math.atan2(x-next,2)
+   beam(gold,[x,.79,z],[next,.79,z-2],.035,pirateRig)
+  }
+  beam(rope,[side*5,1.1,5],[0,11.8,-11],.04,pirateRig)
+ }
+ function trimPirateRig(t){
+  for(const geo of topsails){
+   const {position:p,uv}=geo.attributes
+   for(let i=0;i<p.count;i++){
+    const u=uv.getX(i),v=uv.getY(i)
+    const fill=Math.sin(Math.PI*u)*(1-v)
+    p.setY(i,(v-.5)*geo.parameters.height+.22*fill)
+    p.setZ(i,.12+fill*(.64+.1*Math.sin(t*1.6+u*5))+.07*Math.sin(18*u+t)*(1-v))
+   }
+   p.needsUpdate=true
+   geo.computeVertexNormals()
+  }
+  const {position:p,uv}=pennant.attributes
+  for(let i=0;i<p.count;i++){
+   const u=1-uv.getX(i)
+   p.setZ(i,u*.31*Math.sin(u*8-t*4))
+   p.setY(i,(uv.getY(i)-.5)*1.08+u*.09*Math.cos(u*7-t*3))
+  }
+  p.needsUpdate=true
+  pennant.computeVertexNormals()
+ }
  const fleet=buildFleet(scene)
  const strongbox=pirateChest(mesh,new T.Vector3(-2.87,.04,1.92),.28,true)
  strongbox.chest.scale.setScalar(1.28);scene.add(strongbox.chest)
@@ -246,8 +307,14 @@ function pirate(i){
   wheel.rotation.z=-boat.bank*.86;wheel.visible=!mode&&!lifting
   fleet(t,raid)
   const rival=raid?.target
+  const pirate=s.boat===0&&!rival
+  pirateRig.visible=pirate
+  if(pirate)trimPirateRig(t)
+  sail.material=pirate?jollyRoger:standardSail
+  materials.get(oak).color.setHex(pirate?0x998784:0xdab49b)
+  materials.get(pine).color.setHex(pirate?0xc5a583:0xffefd5)
   sail.material.color.setHex(rival?0xd34844:(catalog.boat[s.boat][3]?.sail??0xffffff))
-  surface.color.setHex(rival?0x99544b:0xffffff)
+  surface.color.setHex(rival?0x99544b:pirate?0xb2a19a:0xffffff)
   strongbox.lid.rotation.x=rival?0:open?-1.9:-.69
   strongbox.hoard.visible=!rival&&!!(s.cash||s.seaGems||Object.keys(s.jewels||{}).length)
   strongbox.hoard.scale.y=open?1:.96
