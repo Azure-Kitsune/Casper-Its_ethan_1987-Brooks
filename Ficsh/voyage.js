@@ -46,12 +46,12 @@ function launch(from){
  cancelAnimationFrame(trip)
  play(true);onFoot(false)
  const p=islands[from],next=islands[(from+1)%islands.length]
- boat={x:p?p.x:0,y:p?p.y+78:0,a:0,v:0,turn:0,bank:0}
+ boat={x:p?p.x:0,y:p?p.y+78:0,a:0,v:0,turn:0,bank:0,pitch:0}
  boat.a=Math.atan2(next.y-boat.y,next.x-boat.x)
  ocean.hidden=false;document.body.classList.add("aboard")
  resize();ocean.focus();keys.clear()
  near=null;$("port").disabled=true
- say("Sail with WASD. Red dots are pirates. B boards within 45 m.")
+ say("WASD sail · ↑ ↓ look · Red dots are pirates · B boards within 45 m")
  previous=performance.now();trip=requestAnimationFrame(sail)
 }
 $("start").onclick=()=>launch(-1)
@@ -129,10 +129,19 @@ $("shake").onclick=()=>{
  }
  say("Something hooked! Press E in green."+(shakes<3?" Q widens the zone.":""))
 }
-const keyName=e=>({ArrowUp:"w",ArrowDown:"s",ArrowLeft:"a",ArrowRight:"d"}[e.key]||e.key.toLowerCase())
+const keyName=e=>({ArrowLeft:"a",ArrowRight:"d"}[e.key]||e.key.toLowerCase())
+function tiltView(view,amount){
+ view.pitch=Math.max(-.31,Math.min(.54,view.pitch+amount))
+}
 window.addEventListener("keydown",e=>{
  if(shipDefense.player||panel.hidden||document.querySelector("dialog[open]")||mode==="dive")return
  const k=keyName(e)
+ if(!ocean.hidden&&(k==="arrowup"||k==="arrowdown")){
+  e.preventDefault()
+  if(!e.repeat)tiltView(castView||walker||boat,k==="arrowup"?.055:-.055)
+  keys.add(k)
+  return
+ }
  if(!ocean.hidden&&["w","a","s","d"].includes(k)){e.preventDefault();keys.add(k);return}
  if(!["q","e","z"," ","f","b","escape"].includes(k))return
  if(k===" "&&ocean.hidden&&e.target.tagName==="BUTTON")return
@@ -158,6 +167,7 @@ function sail(now){
  if($("market").open||$("titles").open||$("roomDialog").open||$("gameSettings").open||$("adminLock")?.open||$("adminPanel")?.open){trip=requestAnimationFrame(sail);return}
  shipDefense.tick(dt)
  if(mode==="dive"||$("store").open){trip=requestAnimationFrame(sail);return}
+ if(!shipDefense.player)tiltView(castView||walker||boat,(keys.has("arrowup")-keys.has("arrowdown"))*dt*.78)
  if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}
  const stopped=shipDefense.player||$("shipChest").open||mode&&!trolling
  b.turn=stopped?0:keys.has("d")-keys.has("a")
@@ -271,7 +281,7 @@ function render(now,sorted){
  const player=shipDefense.player
  const t=now/1000,b=boat,c=w/2,heading=b.a-(player?.yaw||0)
  const f=player?h/(2*Math.tan(deckFov(w/h)*Math.PI/360)):Math.min(w*.78,h)
- const y=player?h/2+f*Math.tan(player.pitch):.35*h+3*Math.sin(t*2)
+ const y=player?h/2+f*Math.tan(player.pitch):(.35+b.pitch)*h+3*Math.sin(t*2)
  const light=drawSea(now,y,heading)
  const cos=Math.cos(heading),sin=Math.sin(heading)
  // Project wave crests from fixed points on the water into the helm view.
@@ -450,7 +460,7 @@ ocean.onpointerdown=e=>{
 ocean.onpointermove=e=>{
  if(!walker||dragX==null||mode)return
  if(lifting)lifting.reveal()
- walker.pitch=Math.max(-.23,Math.min(.26,(walker.pitch||0)+(e.clientY-dragY)/h))
+ walker.pitch=Math.max(-.31,Math.min(.54,(walker.pitch||0)+(e.clientY-dragY)/h))
  walker.angle+=(e.clientX-dragX)*3/w
  dragY=e.clientY
  dragX=e.clientX
@@ -467,7 +477,6 @@ function walk(now,dt){
  else if(!castView)castView={...walker}
  const p=castView||walker
  if(fishing){
-  p.pitch=(p.pitch||0)*Math.exp(-dt*10)
   // Aim the cast out to sea, clearing the pier and beach.
   const target=wreck?(p.x<.5?-Math.PI/2:Math.PI/2):p.y>.59&&Math.abs(p.x-.5)<.02?Math.PI-.85:Math.atan2(p.x-.5,.466-p.y)
   const turn=Math.atan2(Math.sin(target-p.angle),Math.cos(target-p.angle))
