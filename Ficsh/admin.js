@@ -70,10 +70,14 @@
   code.focus()
  }
  $("adminOpen").onclick=requestAccess
+ $("startAdmin").onclick=requestAccess
+ $("startAdmin").hidden=false
+ $("settingsAdmin").onclick=requestAccess
+ $("settingsAdmin").hidden=false
  if(location.hash==="#admin"&&window===parent)requestAccess()
  // Modal dialogs cover the fixed shortcut and make the background inert.
  for(const modal of document.querySelectorAll("dialog")){
-  if(modal===lock||modal===dialog)continue
+  if(modal===lock||modal===dialog||modal===$("gameSettings"))continue
   const button=document.createElement("button")
   button.type="button"
   button.className="adminShortcut"

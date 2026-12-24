@@ -46,7 +46,17 @@ const crew=(()=>{
   }
  }
  $("joinGame").onclick=()=>open(true)
- $("roomGear").onclick=()=>open(false)
+ $("settingsRoom").onclick=()=>{
+  $("gameSettings").close()
+  open(false)
+ }
+ $("roomGear").onclick=()=>{
+  keys.clear()
+  $("settingsRoom").textContent=room?"Crew room · "+room.code:"Host a game"
+  $("settingsEquipment").disabled=shipDefense.active
+  $("gameSettings").showModal()
+ }
+ $("closeSettings").onclick=()=>$("gameSettings").close()
  $("roomClose").onclick=()=>dialog.close()
  dialog.addEventListener("close",()=>{
   if(room&&!room.ready)disconnect()

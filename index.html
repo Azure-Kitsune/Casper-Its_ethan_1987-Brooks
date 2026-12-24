@@ -34,7 +34,7 @@
   </style>
 </head>
 <body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html?v=205"></iframe>
+  <iframe title="Play Ficsh" src="Ficsh/index.html?v=207"></iframe>
   <nav aria-label="Fishing tools">
     <button id="openAdmin" hidden class="adminShortcut" aria-haspopup="dialog" aria-keyshortcuts="F8">Admin</button>
     <button id="openCollection" aria-haspopup="dialog">Fish collection · 163</button>
@@ -42,6 +42,7 @@
   <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <header><strong id="settingsTitle">Settings</strong><button id="resume" aria-label="Close settings">×</button></header>
+    <button id="settingsAdmin" hidden class="adminShortcut" aria-haspopup="dialog">Admin panel · F8</button>
     <button id="roomGear" aria-haspopup="dialog">Host a game</button>
     <button id="fishMarket" aria-haspopup="dialog">Fish Market</button>
     <button id="equipment">Boats &amp; hooks</button>
@@ -85,7 +86,10 @@
         for(const open of document.querySelectorAll('dialog[open]'))open.close()
         game.contentWindow.postMessage({type:'ficsh-admin'},location.protocol==='file:'?'*':location.origin)
       }
-      for(const close of document.querySelectorAll('#resume,#collection form button')){
+      const settingsAdmin=document.querySelector('#settingsAdmin')
+      settingsAdmin.hidden=false
+      settingsAdmin.onclick=openAdmin
+      for(const close of document.querySelectorAll('#collection form button')){
         const button=document.createElement('button')
         button.type='button'
         button.className='adminShortcut'

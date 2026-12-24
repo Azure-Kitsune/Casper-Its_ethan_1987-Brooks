@@ -74,6 +74,24 @@ function leave(i){
  play(i!=null)
  if(i!=null)say("Docked at "+ports[i]+". Sell your catch or set sail.")
 }
+function openGameTool(type){
+ if(type!=="equipment"&&type!=="fish-market")return
+ keys.clear()
+ if(type==="fish-market"){
+  if($("market").open)return
+  if(mode)change("","Fishing stopped to visit the fish market.")
+  $("sell").click()
+ }else if(type==="equipment"&&!shipDefense.active){
+  if(mode)change("","Fishing stopped to change equipment.")
+  $("category").value="boat"
+  shop()
+  if(!$("store").open)$("store").showModal()
+ }
+}
+for(const [id,type] of [["settingsMarket","fish-market"],["settingsEquipment","equipment"]]){
+ $(id).onclick=()=>{$("gameSettings").close();openGameTool(type)}
+}
+$("settingsLeave").onclick=()=>{$("gameSettings").close();requestExit()}
 if(parent!==window){
  $("collectionButton").hidden=true
  window.addEventListener("message",event=>{
@@ -83,23 +101,7 @@ if(parent!==window){
    parent.postMessage({type:"fish-guide",place,boat,hook,bait,level},"*")
    return
   }
-  if(event.data?.type==="fish-market"){
-   if($("market").open)return
-   keys.clear()
-   if(mode)change("","Fishing stopped to visit the fish market.")
-   $("sell").click()
-   return
-  }
-  if(event.data?.type==="equipment"){
-   if(shipDefense.active)return
-   if(mode)change("","Fishing stopped to change equipment.")
-   keys.clear()
-   $("category").value="boat"
-   shop()
-   if(!$("store").open)$("store").showModal()
-   return
-  }
-  if(event.data?.type!=="ficsh-leave")return
+  if(event.data?.type!=="ficsh-leave")return openGameTool(event.data?.type)
   for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close()
   leave()
  })
@@ -153,7 +155,7 @@ function sail(now){
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  const b=boat
  if(lifting&&keys.size)lifting.reveal()
- if($("market").open||$("titles").open||$("roomDialog").open||$("adminLock")?.open||$("adminPanel")?.open){trip=requestAnimationFrame(sail);return}
+ if($("market").open||$("titles").open||$("roomDialog").open||$("gameSettings").open||$("adminLock")?.open||$("adminPanel")?.open){trip=requestAnimationFrame(sail);return}
  shipDefense.tick(dt)
  if(mode==="dive"||$("store").open){trip=requestAnimationFrame(sail);return}
  if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}
