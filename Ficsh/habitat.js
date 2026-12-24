@@ -6,6 +6,28 @@ function reefSpecies(place){
 }
 
 const seaLevel=5,waterDepth=50,seaFloor=seaLevel-waterDepth
+// Roll positions once per dive, independently of the species and loot rolls.
+function reefSpawns(ids,random=Math.random){
+ const between=(a,b)=>a+(b-a)*random()
+ const lanes=[-5,0,5]
+ const gems=[9,22,35].map((depth,i)=>({
+  id:null,lane:i,depth:depth+between(0,4),
+  cx:lanes.splice(Math.floor(random()*lanes.length),1)[0]+between(-1,1),
+  cz:between(-9,-5),phase:between(0,Math.PI*2)
+ }))
+ // Keep a fish in sight at entry and spread the rest across the water column.
+ const spacing=33/Math.max(1,ids.length-1)
+ const swimmers=ids.map((id,i)=>{
+  const jitter=Math.min(1.5,spacing*.28)
+  return {
+   id,lane:i+3,depth:i?4+i*spacing+between(-jitter,jitter):between(3,5),
+   cx:i?between(-3,3):between(-.5,.5),cz:i?between(-9,-5):between(-9,-8),radius:between(3,6),
+   phase:i?between(0,Math.PI*2):between(-.12,.12),
+   speed:between(.21,.36)
+  }
+ })
+ return [...gems,...swimmers]
+}
 function buildHabitat(place,world,mesh,ball){
  const [stone,sand,leaf]=world3D.palettes[place]
  const [water,,surfaceTint]=diveColors[place]

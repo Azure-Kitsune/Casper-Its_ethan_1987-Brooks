@@ -175,11 +175,10 @@ function startDive(){
  const targets=[],gemShape=new THREE.OctahedronGeometry(1)
  materials.set(0x48fffc,new THREE.MeshStandardMaterial({...marine.gem,color:0x48fffc,emissive:0x064b51}))
  const bodies=[]
- const species=reefSpecies(s.place)
- for(let i=0;i<species.length+3;i++){
-  const id=i<3?null:species[i-3],obj=new THREE.Group()
+ for(const spawn of reefSpawns(reefSpecies(s.place))){
+  const {id}=spawn,obj=new THREE.Group()
   world.add(obj);targets.push(obj)
-  obj.userData={id,lane:i}
+  obj.userData=spawn
   if(id===null)mesh(gemShape,0x48fffc,0,0,0,.45,.68,.45,obj)
   else{
    const model=swimmingBody(id)
@@ -322,16 +321,16 @@ function startDive(){
   plankton.position.set(Math.sin(t*.21)*1.35,.48*Math.sin(t*.32),Math.cos(t*.18))
   bubbles.forEach((b,i)=>b.position.y=seaFloor+(t*.9+i*3.73)%waterDepth)
   for(const obj of targets){
-   const i=obj.userData.lane
-   if(i<3){
-    obj.position.set((i-1)*5,seaFloor+1.6,-10)
-    obj.rotation.y=t
+   const {id,lane:i,cx,cz,depth:homeDepth,radius,phase:startPhase,speed}=obj.userData
+   if(id===null){
+    obj.position.set(cx,seaLevel-homeDepth+.14*Math.sin(t+startPhase),cz)
+    obj.rotation.y=t+startPhase
     continue
    }
-   const phase=i*2.4+t*(.22+i%5*.024),radius=4+i%4
-   obj.position.set(Math.sin(phase)*radius+(i%3-1)*3,
-    seaLevel-4-(i-3)*(waterDepth-7)/Math.max(1,species.length-1)+.65*Math.sin(t*.62+i),-3-i*7%10+Math.cos(phase)*1.9)
-   obj.rotation.y=Math.atan2(-1.9*Math.sin(phase),-radius*Math.cos(phase))
+   const phase=startPhase+t*speed
+   obj.position.set(cx+Math.sin(phase)*radius,
+    seaLevel-homeDepth+.55*Math.sin(t*.62+startPhase),cz+Math.cos(phase)*1.45)
+   obj.rotation.y=Math.atan2(-1.45*Math.sin(phase),-radius*Math.cos(phase))
    obj.rotation.z=-.085*Math.cos(t+i)
    const geo=obj.children[0].geometry,points=geo.attributes.position
    const beat=t*(4.1+i%4*.66)+i

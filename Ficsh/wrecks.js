@@ -27,7 +27,9 @@ function wreckField(world,place,random,collisions){
  }
  function hull(x,z,angle,roll,size){
   base.position.set(x,-4.85,z);base.rotation.set(0,angle,roll,"YXZ");base.scale.setScalar(size);base.updateMatrix()
-  const position=new THREE.Vector3(0,.51,holds.length%2?1.5:-1.5).applyMatrix4(base.matrix)
+  // Keep treasure on the keel under the open deck, away from the mast.
+  const slot=Math.floor(Math.random()*4)
+  const position=new THREE.Vector3(0,.51,(slot-1.5)*.9).applyMatrix4(base.matrix)
   holds.push({position,angle})
   part(box,iron,0,.24,0,.44,.47,12)
   for(let j=-5;j<=5;j++){

@@ -8,18 +8,19 @@ function startFlatDive(){
  const sub=s.boat===submarineId,ids=reefSpecies(s.place)
  const [water,deep,tint]=diveColors[s.place]
  const panorama=divePanorama(s.place)
- const targets=ids.map((id,i)=>({id,depth:4+i*39/Math.max(1,ids.length-1),lane:i}))
- for(let i=0;i<3;i++)targets.push({id:null,depth:46,lane:i})
- const chests=Array.from({length:[3,9].includes(s.place)?4:3},()=>{
+ const targets=reefSpawns(ids)
+ const chestCount=[3,9].includes(s.place)?4:3
+ const chests=Array.from({length:chestCount},(_,i)=>{
   const loot={}
   for(let j=0;j<24;j++){
    const [name]=pirateJewels[Math.floor(Math.random()*pirateJewels.length)]
    loot[name]=(loot[name]||0)+1
   }
-  return {loot}
+  return {loot,across:(i+.35+Math.random()*.3)/chestCount,
+   depth:i===chestCount-1?waterDepth:17+i*10+Math.random()*4}
  })
  let look=0,depth=5,x=innerWidth/2,y=innerHeight/2,drag,shot=-Infinity,feedback=""
- const nearby=()=>depth>=46?chests.find(c=>!c.opened):null
+ const nearby=()=>chests.find(c=>!c.opened&&Math.abs(c.depth-1-depth)<2.6)
  const {collect,counts,openButton,openChest,surface}=diveRewards(nearby)
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
  const scale=()=>Math.max(16,innerHeight/16)
@@ -128,15 +129,19 @@ function startFlatDive(){
   }
   const floor=center+(waterDepth-depth)*k
   p.fillStyle=water;p.fillRect(0,floor,w,h)
-  chests.forEach((c,i)=>{
-   const left=w*(i+.5)/chests.length-21
-   p.fillStyle=c.opened?"#402d29":"#b56022";p.fillRect(left,floor-29,42,29)
-   p.fillStyle=c.opened?"#916747":"#ffcf52";p.fillRect(left,floor-21,42,4);p.fillRect(left+18,floor-22,6,10)
+  chests.forEach(c=>{
+   const left=c.across*w-21,base=center+(c.depth-depth)*k
+   if(c.depth<waterDepth){
+    p.fillStyle=deep;p.beginPath();p.moveTo(left-16,base);p.lineTo(left+59,base)
+    p.lineTo(left+39,base+22);p.lineTo(left+3,base+15);p.fill()
+   }
+   p.fillStyle=c.opened?"#402d29":"#b56022";p.fillRect(left,base-29,42,29)
+   p.fillStyle=c.opened?"#916747":"#ffcf52";p.fillRect(left,base-21,42,4);p.fillRect(left+18,base-22,6,10)
   })
   for(const o of targets){
-   const phase=t*(.44+.04*(o.lane%4))+o.lane*2.4
+   const phase=o.phase+t*(o.speed?o.speed*1.7:.4)
    const gem=o.id===null,size=clamp(k*2,54,108)
-   o.x=gem?w*(o.lane+1)/4:w/2+Math.sin(phase)*Math.max(0,w/2-size*.55)
+   o.x=gem?w*(.5+o.cx/16):w/2+(o.cx+Math.sin(phase)*o.radius)/9*Math.max(0,w/2-size*.55)
    o.y=center+(o.depth-depth)*k+6*Math.sin(phase*3)
    o.rx=gem?24:size*.5;o.ry=gem?25:Math.max(20,size*.3)
    if(o.y < -size||o.y>h+size)continue
