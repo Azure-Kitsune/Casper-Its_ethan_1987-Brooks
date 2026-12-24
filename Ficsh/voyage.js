@@ -153,7 +153,7 @@ function sail(now){
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  const b=boat
  if(lifting&&keys.size)lifting.reveal()
- if($("market").open||$("titles").open||$("adminLock")?.open||$("adminPanel")?.open){trip=requestAnimationFrame(sail);return}
+ if($("market").open||$("titles").open||$("roomDialog").open||$("adminLock")?.open||$("adminPanel")?.open){trip=requestAnimationFrame(sail);return}
  shipDefense.tick(dt)
  if(mode==="dive"||$("store").open){trip=requestAnimationFrame(sail);return}
  if(walker){walk(now,dt);trip=requestAnimationFrame(sail);return}
@@ -311,6 +311,7 @@ function render(now,sorted){
    if(p.i!==cursedShip&&d<420)drawPier(f,y,3,(u,v)=>[(d-v)*Math.sin(angle)+u*Math.cos(angle),(d-v)*Math.cos(angle)-u*Math.sin(angle)],d>180)
   }
  }
+ crew.paintBoats(heading,f,y)
  const cockpit=s.boat===submarineId&&!player
  finishLight(light,cockpit)
  if(s.boat!==submarineId)shipDefense.paint(t,light)
@@ -352,6 +353,7 @@ function render(now,sorted){
  oval(gx,gy,5,5,"#ffd576")
  poly("#ffd576",53,76,47,92,53,89,59,92)
  if(s.boat!==submarineId)rivals.helm(heading)
+ crew.paintRadar(heading)
  ctx.save();ctx.textBaseline="middle"
  label(Math.round(Math.abs(b.v)*3.6)+" km/h",w-100,54,14)
  ctx.restore()
