@@ -21,12 +21,15 @@ function startFlatDive(){
  const {collect,counts,openButton,openChest,surface}=diveRewards(nearby)
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
  const scale=()=>Math.max(16,innerHeight/16)
- const focus=()=>targets.find(o=>Math.hypot((o.x-x)/o.rx,(o.y-y)/o.ry)<=1)
+ equipDiveGuns(events.signal)
+ const focus=(dx=0,dy=0)=>targets.find(o=>Math.hypot((o.x-x-dx)/o.rx,(o.y-y-dy)/o.ry)<=1)
+ let cooldown=0
  function fire(){
   const now=performance.now()
-  if(now-shot<360)return
+  if(now-shot<cooldown)return
+  cooldown=diveGun.delay
   shot=now
-  const hit=focus()
+  const hit=diveShot(focus)
   if(!hit){feedback="Miss";return}
   targets.splice(targets.indexOf(hit),1)
   feedback=collect(hit.id)
@@ -122,7 +125,14 @@ function startFlatDive(){
    p.restore()
   }
   const hit=focus()
-  p.strokeStyle=hit?"#ffdd52":"white";p.lineWidth=2
+  p.strokeStyle=diveGun.color;p.lineWidth=2
+  if(now-shot<150){
+   p.beginPath();p.moveTo(w*.65,h);p.lineTo(x,y);p.stroke()
+  }
+  if(diveGun.assist){
+   p.beginPath();p.arc(x,y,diveGun.assist,0,Math.PI*2);p.stroke()
+  }
+  if(hit)p.strokeStyle="#ffdd52"
   p.beginPath();p.arc(x,y,15,0,Math.PI*2);p.moveTo(x-21,y);p.lineTo(x+21,y);p.moveTo(x,y-21);p.lineTo(x,y+21);p.stroke()
   openButton.hidden=!nearby()
   const hint=hit?(hit.id===null?"Gem":fish[hit.id].name)+" · X or tap":"W/S or drag to swim · Arrows aim · X or tap to catch"

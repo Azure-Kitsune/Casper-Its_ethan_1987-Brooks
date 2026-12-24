@@ -61,6 +61,7 @@ small{display:block;color:#9be3eb;margin:18px 0 8px}
 #jewels span::before{content:"";display:inline-block;background:var(--gem);width:9px;height:9px;transform:rotate(45deg);margin:0 8px 0 3px;box-shadow:inset 2px 2px 2px #fff9}
 #openChest{position:absolute;z-index:2;bottom:29%;left:50%;transform:translateX(-50%);white-space:nowrap}
 #surface{bottom:16px}
+#diveGun{position:absolute;z-index:3;bottom:16px;right:12px;max-width:calc(100vw - 130px);background:#042438;color:white;border:2px solid;border-radius:12px;padding:9px;font-weight:bold}
 #music{top:6px;height:32px;z-index:4;}body:has(#dive:not([hidden])) #music{z-index:31;}#music{padding:7px;font-size:14px}
 #dive canvas{animation:descend 1.4s ease-out}
 @keyframes descend{from{filter:brightness(3)}}
@@ -353,8 +354,8 @@ function shop(){
  $("balance").textContent="Outfitter • "+s.cash+" coins"
  const pieces=kitsuneSet.filter(([key,id])=>s[key]===id).length
  $("kitsuneStatus").textContent=fullKitsuneSet()
-  ?"Kitsune 4/4 · You and your chest are invincible against pirates."
-  :"Kitsune "+pieces+"/4 · Equip the rod, hook, boat and lure for pirate immunity."
+  ?"Kitsune 4/4 · Pirate immunity for you and your chest · Kitsune Koi gun unlocked for diving."
+  :"Kitsune "+pieces+"/4 · Equip the rod, hook, boat and lure for pirate immunity and the Kitsune Koi dive gun."
  const gear=key==="boat"||key==="hook"
  $("chances").textContent=gear?ports[s.place]+" · Rare or legendary per catch: "+trophyChance(s)+"%":""
  $("items").replaceChildren()
@@ -691,8 +692,8 @@ $("scuba").onclick=()=>{
 <script src="treasure.js?v=2"></script>
 <script src="wrecks.js?v=3"></script>
 <script src="habitat.js?v=175"></script>
-<script src="reef2d.js?v=196"></script>
-<script src="reef.js?v=196"></script>
+<script src="reef2d.js?v=200"></script>
+<script src="reef.js?v=201"></script>
 <script src="fleet.js?v=190"></script>
 <script src="galleon.js?v=180"></script>
 <script src="deck.js?v=198"></script>
