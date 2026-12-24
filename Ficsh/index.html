@@ -15,6 +15,13 @@ button:hover,select:hover{filter:brightness(1.2)}
 button:active{transform:translateY(2px)}
 .gold{background:#ffd36b;color:#172338;box-shadow:0 5px #c07634;font-weight:850}
 #start{padding:18px 28px;border-radius:40px}
+#joinGame{margin:16px 0 0;padding:12px 26px;border-color:#69d9ce}
+#start[hidden]~#joinGame{display:none}
+#roomGear{position:fixed;right:10px;top:36px;z-index:32;padding:8px 12px}
+#roomDialog p{font-size:15px;line-height:1.4;color:#c1e0ef}
+#roomCode,#joinCode{display:block;width:100%;text-align:center;letter-spacing:.15em;font:bold 26px monospace;color:#ffe198;padding:12px;background:#041832;border:1px solid #48819d;border-radius:14px;margin:10px 0 16px}
+#roomDialog .gold{width:100%;margin-bottom:8px}
+#roomNotice{display:block;color:#91efda;margin-top:12px}
 .titleBadge{display:block;margin:0 auto 6px;padding:5px 13px;font-size:14px;background:#061c32;color:#ffda78;border:1px solid #ba9555}
 #startTitle{margin:0}
 #homeActions{display:flex;flex-wrap:wrap;max-width:100%;align-items:center;gap:12px;margin-top:18px}
@@ -66,7 +73,6 @@ small{display:block;color:#9be3eb;margin:18px 0 8px}
 #treasury{color:#ffe1a1;margin:8px 0}
 #treasury summary{cursor:pointer}
 #jewels{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;padding:10px 0}
-#jewels span::before{content:"";display:inline-block;background:var(--gem);width:9px;height:9px;transform:rotate(45deg);margin:0 8px 0 3px;box-shadow:inset 2px 2px 2px #fff9}
 #openChest{position:absolute;z-index:2;bottom:29%;left:50%;transform:translateX(-50%);white-space:nowrap}
 #surface{bottom:16px}
 #music{top:6px;height:32px;z-index:4;}body:has(#dive:not([hidden])) #music{z-index:31;}#music{padding:7px;font-size:14px}
@@ -96,12 +102,23 @@ dialog::backdrop{background:#001126cc}
 #marketStatus{min-height:1.5em;margin:10px 0;color:#95ffe0}
 #market .row{margin:14px 0 6px}
 dialog select{width:100%}
-#items img{width:68px;height:52px;object-fit:contain}
+#store{width:min(620px,96vw)}
+#items .preview{flex:none;width:112px;min-width:0;padding:6px;cursor:zoom-in;background:radial-gradient(circle,#285776,#0d2a46);border-radius:16px}
+.shopArt{display:block;width:100%;aspect-ratio:1;background-repeat:no-repeat}
+#largeArt{width:min(100%,64dvh);margin:auto}
+#scuba{display:flex;align-items:center;justify-content:center;gap:6px}
+#scuba::before{content:"";width:38px;flex:none;aspect-ratio:1;background:url(shop/boats.png) 50% 100% / 300% 300% no-repeat}
 #items article div{flex:1}
 #items .odds{color:#ffda78;font-weight:700}
 #items article.equipped{border-bottom:2px solid #7ef6ce}
-#items article.equipped button{opacity:1;color:#86f6cb}
-@media(max-width:460px){#items article{gap:6px;font-size:14px}#items img{width:36px}#items button{min-width:74px;padding:9px}}
+#items article.equipped button:disabled{opacity:1;color:#86f6cb}
+@media(max-width:520px){
+ #store{padding:14px}
+ #items article{display:grid;grid-template-columns:30% minmax(0,1fr);gap:8px 14px;font-size:14px}
+ #items .preview{width:100%;grid-row:1/3;padding:3px}
+ #items article button:last-child{grid-column:2;padding:8px}
+ #scuba::before{width:28px}
+}
 
 article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #ffffff24}
 article small{margin:5px 0;font-weight:400}
@@ -155,7 +172,12 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 .boarding #ocean{cursor:none}
 #shipChest{background:linear-gradient(135deg,#412716,#21171a);border:3px solid #e2ac53;color:#ffe1a2}
 #vaultGems{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0}
-#vaultGems span:before{content:"";display:inline-block;width:11px;height:11px;margin:0 10px 0 3px;transform:rotate(45deg);background:var(--gem);box-shadow:inset 3px 2px 3px #fff9}
+#vaultGems span,#jewels span{display:flex;align-items:center;gap:6px}
+#vaultGems span::before,#jewels span::before{content:"";width:38px;flex:none;aspect-ratio:1;background:url(textures/jewels.png) var(--stone) / 300% 300% no-repeat}
+#jewels span::before{width:26px}
+#shipChest{background:radial-gradient(ellipse at top,#23435b,#071928 72%);border:1px solid #c39656}
+#vaultCoins{display:flex;align-items:center;gap:14px;margin:0;min-height:0}
+#vaultCoins::before{content:"";width:56px;aspect-ratio:1;border-radius:50%;background:var(--coin) center/cover;box-shadow:0 3px 0 #8e4d0d,0 5px 12px #0009}
 #vaultCoins{font:700 26px Georgia;color:#ffcf54}
 @media(max-width:600px){#raidStatus,#weapons button,#shipBar button{font-size:12px;padding:7px}#shipBar,#raidStatus{top:112px}#vaultGems{font-size:13px}}
 @media(max-width:680px){
@@ -174,27 +196,8 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <main>
 <h1>Ficsh</h1>
 <button id="start" class="gold">Start Ficshing Adventure</button>
-<div id="homeActions"><button id="host" aria-haspopup="dialog">Host</button><button id="join" aria-haspopup="dialog">Join</button><button id="startTitle" class="titleBadge" aria-haspopup="dialog">Titles</button></div>
-<dialog id="hostRoom" aria-labelledby="hostHeading">
-<header><strong id="hostHeading">Host a crew</strong><button type="button" id="cancelHost" aria-label="Cancel hosting">&times;</button></header>
-<output id="hostRoomCode" aria-label="Host code"></output>
-<p id="hostHint" role="status"></p>
-<p id="hostCount"></p>
-<button id="hostShare" disabled style="width:100%;margin-bottom:12px;background:#116154">Share invite</button>
-<div id="hostFeedback" role="status" style="font-size:14px;margin-bottom:12px"></div>
-<footer><button id="hostCopy" disabled>Copy code</button><button id="hostStart" class="gold" disabled>Set sail</button></footer>
-</dialog>
-<dialog id="joinRoom" aria-labelledby="joinHeading">
-<form id="joinForm">
-<header><strong id="joinHeading">Join a crew</strong><button type="button" id="cancelJoin" aria-label="Cancel">&times;</button></header>
-<p id="joinHint"></p>
-<label for="joinCode">8-digit host code</label>
-<input id="joinCode" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" placeholder="12345678" autocomplete="off" spellcheck="false" required>
-<p id="joinError" role="status"></p>
-<button class="gold" id="joinSubmit">Join game</button>
-</form>
-</dialog>
-<output hidden id="crewInfo"></output>
+<button id="startTitle" class="titleBadge" aria-haspopup="dialog">Titles</button>
+<button id="joinGame" aria-haspopup="dialog">Join game</button>
 <section hidden>
 <header><button id="menu" aria-label="Main menu">Ficsh</button><span id="coins"></span></header>
 <button id="playTitle" class="titleBadge" aria-haspopup="dialog">Titles</button>
@@ -217,6 +220,23 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <small id="save"></small>
 </section>
 </main>
+<button id="roomGear" hidden aria-haspopup="dialog">⚙ Settings</button>
+<dialog id="roomDialog" aria-labelledby="roomHeading">
+ <header><strong id="roomHeading">Play together</strong><button id="roomClose" aria-label="Close">×</button></header>
+ <form id="joinForm">
+  <label for="joinCode">Host’s 8-digit room code</label>
+  <input id="joinCode" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" required>
+  <button class="gold">Join game</button>
+ </form>
+ <div id="hostForm">
+  <p>Invite up to three friends. Keep this tab open while hosting.</p>
+  <button class="gold" id="hostGame">Create room</button>
+ </div>
+ <div id="roomInfo"><output id="roomCode"></output><p id="crewCount"></p></div>
+ <p>Only share codes with friends you trust. Direct connections can reveal your IP address. Boat positions and activity are shared. Saves stay separate.</p>
+ <button id="roomStop">Leave room</button>
+ <output id="roomNotice" role="status"></output>
+</dialog>
 <dialog id="titles" aria-label="Player titles">
 <header><strong id="titleCount">Titles</strong><button id="closeTitles" aria-label="Close titles">×</button></header>
 <div id="titleList"></div>
@@ -229,15 +249,20 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <div id="marketList"></div>
 <div class="row"><button id="discard">Discard garbage</button><button id="sellSelected" class="gold" disabled>Sell selected</button></div>
 </dialog>
+<dialog id="gearPreview" aria-labelledby="previewTitle">
+<header><strong id="previewTitle"></strong><button id="closePreview" aria-label="Close preview">×</button></header>
+<div class="shopArt" id="largeArt"></div>
+</dialog>
 <dialog id="store" aria-label="Island outfitter">
 <header><span id="balance"></span><button id="close" aria-label="Close shop">×</button></header>
 <select id="category" aria-label="Shop category"><option value="level">Fishing rods</option><option value="bait">Bait &amp; lures</option><option value="boat">Boats</option><option value="hook">Fish hooks</option></select>
 <small id="chances"></small>
+<small id="kitsuneStatus" role="status" style="color:#efbaff"></small>
 <div id="items"></div>
 </dialog>
 <link rel="stylesheet" href="../collection.css?v=175">
 <script src="../collection.js?v=193"></script>
-<script src="submarine.js"></script>
+<script src="submarine.js?v=201"></script>
 <script src="fish.js?v=188"></script>
 <script src="salvage.js?v=3"></script>
 <script>
@@ -350,9 +375,30 @@ function trophyChance(gear){
  const pool=catchPool(gear.place,gear.boat,gear.bait,gear.hook,gear.level)
  return (100*regionalShare(gear.place)*pool.filter(i=>trophy(fish[i].rarity)).length/pool.length).toFixed(1)
 }
+const kitsuneSet=["level","hook","boat","bait"].map(key=>[key,catalog[key].findIndex(([name])=>name.startsWith("Kitsune "))])
+function fullKitsuneSet(){
+ return kitsuneSet.every(([key,id])=>s[key]===id)
+}
+function pirateImmunity(){
+ return titlePower.invincible||fullKitsuneSet()
+}
+// Shop sheets have three columns, with items in the same order as the catalog.
+function shopArt(element,key,index){
+ const sheet=key==="bait"&&index>=6?"lures":{level:"rods",boat:"boats",hook:"hooks",bait:"bait"}[key]
+ const cell=sheet==="lures"?index-6:index
+ const rows=sheet==="boats"?3:2
+ element.style.backgroundImage="url(shop/"+sheet+".png)"
+ element.style.backgroundSize="300% "+rows*100+"%"
+ element.style.backgroundPosition=cell%3*50+"% "+Math.floor(cell/3)*100/(rows-1)+"%"
+}
+$("closePreview").onclick=()=>$("gearPreview").close()
 function shop(){
  const key=$("category").value
  $("balance").textContent="Outfitter • "+s.cash+" coins"
+ const pieces=kitsuneSet.filter(([key,id])=>s[key]===id).length
+ $("kitsuneStatus").textContent=fullKitsuneSet()
+  ?"Kitsune 4/4 · You and your chest are invincible against pirates."
+  :"Kitsune "+pieces+"/4 · Equip the rod, hook, boat and lure for pirate immunity."
  const gear=key==="boat"||key==="hook"
  $("chances").textContent=gear?ports[s.place]+" · Rare or legendary per catch: "+trophyChance(s)+"%":""
  $("items").replaceChildren()
@@ -360,14 +406,26 @@ function shop(){
   if(i>=publicCount[key])return
   const bait=key==="bait",owned=bait?(!i||s.stock[i]>0):s.owned[key].includes(i)
   const card=document.createElement("article"),button=document.createElement("button")
-  card.innerHTML="<div>"+name+"<small>"+desc+(bait&&i?" • "+s.stock[i]+" left":"")+"</small></div>"
+  const unlimited=bait&&i&&owned&&titlePower.conserve===1
+  const details=unlimited?"Unlimited with Kitsune Emperor • "+desc.replace(/^5 casts • /,""):desc+(bait&&i?" • "+s.stock[i]+" left":"")
+  card.innerHTML="<div>"+name+"<small>"+details+"</small></div>"
   button.textContent=owned?(s[key]===i?"Equipped":"Equip"):"Buy • "+cost
+  const preview=document.createElement("button")
+  preview.className="preview"
+  preview.title="Enlarge "+name
+  preview.setAttribute("aria-label",preview.title)
+  preview.setAttribute("aria-haspopup","dialog")
+  const art=document.createElement("span")
+  art.className="shopArt"
+  shopArt(art,key,i)
+  preview.append(art)
+  preview.onclick=()=>{
+   $("previewTitle").textContent=name
+   shopArt($("largeArt"),key,i)
+   $("gearPreview").showModal()
+  }
+  card.prepend(preview)
   if(gear){
-   const img=new Image()
-   img.alt=""
-   img.src=key==="hook"?"../fish/hook.svg":i===submarineId?"submarine.svg":"galleon.svg"
-   img.style.filter=catalog[key][i][3]?.filter||"none"
-   card.prepend(img)
    const info=document.createElement("small")
    info.className="odds"
    info.textContent=(owned?"Unlocked":"Locked")+" · "+trophyChance({...s,[key]:i})+"% with this "+key
@@ -415,15 +473,15 @@ function draw(){
  $("coins").textContent="● "+s.cash+" coins"
  $("island").textContent=ports[s.place]+(s.place===cursedShip?" • Back to deck":" • Back to beach")
  $("sky").style.filter=["none","hue-rotate(100deg) saturate(1.4)","hue-rotate(-35deg) brightness(1.3)"][s.place]||"none"
- $("gear").textContent=[catalog.level[s.level][0],catalog.boat[s.boat][0],catalog.hook[s.hook][0],catalog.bait[s.bait][0]+(s.bait?" × "+s.stock[s.bait]:"")].join(" • ")
+ const baitCount=!s.bait?"":titlePower.conserve===1?" (Unlimited)":" × "+s.stock[s.bait]
+ $("gear").textContent=[catalog.level[s.level][0],catalog.boat[s.boat][0],catalog.hook[s.hook][0],catalog.bait[s.bait][0]+baitCount].join(" • ")
  const gems=Object.entries(s.jewels||{})
  $("treasury").hidden=!gems.length
  if(gems.length){
   $("treasury").querySelector("summary").textContent="Stolen gems ("+gems.reduce((n,[,count])=>n+count,0)+")"
   $("jewels").replaceChildren(...gems.map(([name,count])=>{
    const label=document.createElement("span")
-   const color=pirateJewels.find(([type])=>type===name)?.[1]??0xffffff
-   label.style.setProperty("--gem","#"+color.toString(16).padStart(6,"0"))
+   gemIcon(label,name)
    label.textContent=name+" x "+count
    return label
   }))
@@ -480,7 +538,7 @@ function showCatch(i,first=false){
  }
  paintCatch($("specimen"),art)
  $("caughtName").textContent=item.name
- $("caughtInfo").textContent=salvage.has(i)?"Garbage":item.rarity+" · "+item.value+" coins"
+ $("caughtInfo").textContent=salvage.has(i)?"Garbage":item.rarity+" · "+fishPrice(item)+" coins"
  if(ocean.hidden||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return reveal()
  lifting={reveal,sheet,cols,rows,col:cell%cols,row:Math.floor(cell/cols),start:performance.now()}
  landingTimer=setTimeout(reveal,1400)
@@ -501,7 +559,8 @@ function change(m,t){
  draw()
 }
 function play(on){
- if(!on){crew.close();if(crew.guestTab)location.reload()}
+ if(!on)crew.disconnect()
+ $("roomGear").hidden=!on||parent!==window
  playMusic(on)
  if(parent!==window)parent.postMessage({type:"ficsh-play",active:on},"*")
  panel.hidden=!on;$("start").hidden=document.querySelector("h1").hidden=on
@@ -525,30 +584,32 @@ $("action").onclick=()=>{
  if(mode==="dive")return change("","Back on the dock.")
  if(mode==="cast"){
   const i=catchFish()
-  if(s.bait && --s.stock[s.bait]===0)s.bait=0
+  if(s.bait&&(!titlePower.conserve||Math.random()>=titlePower.conserve)&&--s.stock[s.bait]===0)s.bait=0
   if(x<left||x>left+width)return change("","It got away! Try again when the bar is in green.")
 
   const first=!salvage.has(i)&&recordCatch(i)
   s.bag.push(i)
   change("","")
   if(salvage.has(i))say("You caught garbage! "+bagItem(i).name)
-  else catchMessage($("message"),bagItem(i).name,bagItem(i).rarity,first," · "+bagItem(i).value+" coins")
+  else catchMessage($("message"),bagItem(i).name,bagItem(i).rarity,first," · "+fishPrice(bagItem(i))+" coins")
   showCatch(i,first)
   return
  }
  shakes=0
  change("waiting",trolling?"Trolling • Cruising forward. A/D steer, W speeds up, S reverses.":"Line cast. Press Q to shake the bait or wait for a bite.")
  castTime=performance.now()
- timer=setTimeout(hookFish,2400+Math.random()*1400)
+ timer=setTimeout(hookFish,(2400+Math.random()*1400)*(titlePower.wait||1))
 }
 function hookFish(){
  if(mode!=="waiting")return
  clearTimeout(timer)
  change("cast","Something hooked! Press E when the white bar hits green.")
- width=catalog.level[s.level][3];left=15+Math.random()*(80-width)
+ width=titlePower.fullZone?100:Math.min(100,catalog.level[s.level][3]+(titlePower.zone||0))
+ const margin=Math.min(15,(100-width)/2)
+ left=margin+Math.random()*Math.max(0,100-width-2*margin)
  $("zone").style.cssText="left:"+left+"%;width:"+width+"%"
  const start=performance.now()
- function tick(){x=100-Math.abs(100-(performance.now()-start)/(s.level===3?20:13)%200);$("pin").style.left=x+"%";frame=requestAnimationFrame(tick)}
+ function tick(){x=100-Math.abs(100-(performance.now()-start)*(titlePower.reel||1)/(s.level===3?20:13)%200);$("pin").style.left=x+"%";frame=requestAnimationFrame(tick)}
  tick()
 }
 function showMarket(message){
@@ -586,7 +647,7 @@ function showMarket(message){
   return {selected,coins,quantity}
  }
  for(const [id,count] of counts){
-  const art=catchArt(id),{name,rarity,value}=art.item
+  const art=catchArt(id),{name,rarity}=art.item,value=fishPrice(art.item)
   const row=document.createElement("article")
   row.innerHTML=`<input type="checkbox"><i></i><div><strong></strong><small></small></div>
    <div class="quantity"><button>Sell all</button><button>Enter amount</button>
@@ -675,21 +736,22 @@ $("scuba").onclick=()=>{
 <script src="three.min.js"></script>
 <script src="tackle.js?v=181"></script>
 <script src="island3d.js?v=153"></script>
-<script src="voyage.js?v=196"></script>
-<script src="invite.js"></script>
-<script src="crew.js?v=4"></script>
-<script src="titles.js?v=195"></script>
+<script src="peerjs-1.5.5/dist/peerjs.min.js"></script>
+<script src="crew.js?v=1"></script>
+<script src="voyage.js?v=200"></script>
+<script src="titles.js?v=199"></script>
 <script src="profiles.js?v=192"></script>
 <script src="swimmers.js?v=184"></script>
-<script src="treasure.js?v=2"></script>
+<script src="textures/marine.js"></script>
+<script src="treasure.js?v=201"></script>
 <script src="wrecks.js?v=3"></script>
 <script src="habitat.js?v=175"></script>
-<script src="reef2d.js?v=1"></script>
-<script src="reef.js?v=177"></script>
-<script src="fleet.js?v=196"></script>
-<script src="galleon.js?v=180"></script>
-<script src="deck.js"></script>
-<script src="boarding.js?v=190"></script>
+<script src="reef2d.js?v=196"></script>
+<script src="reef.js?v=201"></script>
+<script src="fleet.js?v=201"></script>
+<script src="galleon.js?v=201"></script>
+<script src="deck.js?v=198"></script>
+<script src="boarding.js?v=201"></script>
 <script>
 function openMap(region){
  if(region<0)return

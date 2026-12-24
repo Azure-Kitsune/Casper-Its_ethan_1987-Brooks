@@ -103,7 +103,8 @@ function buildFleet(scene){
     points.setZ(k,1.3*Math.cos(u*Math.PI)*Math.cos(v*3.8))
    }
    geo.computeVertexNormals();sail.geometry=geo
-   sail.rotation.y=.29
+   sail.material.map=marine.cloth
+  sail.rotation.y=.29
    part(gold,x,y-size*.68,.1,size,.12,.14).rotation.y=.29
   }
   part(0xb62020,x-1.7,height-.5,0,3.4,1.12,.09,.08)
@@ -120,11 +121,11 @@ function buildFleet(scene){
  // All the hull planks, spars and fittings share two draw calls per ship.
  for(const luminous of [false,true]){
   const pieces=model.children.filter(o=>o.geometry===box&&!!o.material.emissive.getHex()===luminous)
-  const hull=new T.InstancedMesh(box,new T.MeshLambertMaterial({emissive:luminous?0xe68526:0}),pieces.length)
+  const hull=new T.InstancedMesh(box,new T.MeshLambertMaterial({map:luminous?null:marine.timber.map,emissive:luminous?0xe68526:0}),pieces.length)
   pieces.forEach((piece,i)=>{
    piece.updateMatrix()
    hull.setMatrixAt(i,piece.matrix)
-   hull.setColorAt(i,piece.material.color)
+   hull.setColorAt(i,piece.material.color.clone().lerp(new T.Color(0xffefdc),piece.material.color.getHex()===wood?.55:.12))
    model.remove(piece)
   })
   model.add(hull)

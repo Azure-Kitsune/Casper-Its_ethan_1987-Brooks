@@ -69,14 +69,14 @@
  function open(){
   if(!ready()||raid)return
   keys.clear();held.clear()
+  $("vaultCoins").style.setProperty("--coin","url("+shipTextures.coin+")")
   $("vaultCoins").textContent=s.cash+" coins"
   $("vaultGems").replaceChildren()
   const list=[...Object.entries(s.jewels||{}),["Sea gem",s.seaGems||0]]
   for(const [name,n] of list){
    if(!n)continue
    const row=document.createElement("span")
-   const color=pirateJewels.find(([type])=>type===name)?.[1]??0x42ffe0
-   row.style.setProperty("--gem","#"+color.toString(16).padStart(6,"0"))
+   gemIcon(row,name)
    row.textContent=name+" x "+n
    $("vaultGems").append(row)
   }
@@ -162,7 +162,8 @@
   const threat=raid.enemies.find(p=>p.hp&&p.wind>0&&!p.locked)
   const warning=threat?(threat.gun?"Dodge the shot!":"Step back!"):""
   const goal=raid.target?raid.target.name+" +"+raid.target.coins:"Lock "+Math.ceil(raid.shield)+"%"
-  status.textContent="Health "+player.health+" | "+goal+"  |  "+remaining+" pirates  |  "+(feedback&&flash>0?feedback:reload?(selected>=2?"Recovering":"Reloading"):warning||tips)
+  const health=pirateImmunity()?"Invincible":"Health "+player.health
+  status.textContent=health+" | "+goal+"  |  "+remaining+" pirates  |  "+(feedback&&flash>0?feedback:reload?(selected>=2?"Recovering":"Reloading"):warning||tips)
  }
  function attack(){
   if(piratesPaused||!raid||reload||!ready())return
@@ -177,7 +178,7 @@
   }):alive.filter(p=>p.height>0&&Math.abs(aim.x-p.screenX)<Math.max(18,p.height*.26)&&aim.y>=p.screenY-6&&aim.y<=p.screenY+p.height+5)
    .sort((a,b)=>deckDistance(player,a)-deckDistance(player,b)).slice(0,1)
   feedback=hit.length?"Hit!":selected>=2?"Out of reach":"Miss"
-  for(const p of hit){p.hp=Math.max(0,p.hp-weapon.damage);p.flash=.16}
+  for(const p of hit){p.hp=Math.max(0,p.hp-weapon.damage*(titlePower.damage||1));p.flash=.16}
   if(!raid.enemies.some(p=>p.hp))finish(true)
  }
  ocean.addEventListener("pointermove",e=>{

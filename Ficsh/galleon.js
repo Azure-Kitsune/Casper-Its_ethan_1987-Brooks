@@ -16,7 +16,9 @@ function makeGalleon(){
  const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,14,10),tube=new T.CylinderGeometry(1,1,1,16)
  const materials=new Map()
  function mesh(shape,color,x,y,z,w,h,d,parent=scene){
-  if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.65}))
+  if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial(
+   color===oak||color===pine?{...marine.timber,color:color===oak?0xdab49b:0xffefd5}:
+   color===gold?marine.metal:color===iron?{color,metalness:.65,roughness:.38,envMap:marine.envMap}:{color,roughness:.65}))
   const obj=new T.Mesh(shape,materials.get(color))
   obj.position.set(x,y,z);obj.scale.set(w,h,d);parent.add(obj);return obj
  }
@@ -28,27 +30,7 @@ function makeGalleon(){
   part.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),u.sub(v).normalize())
   return part
  }
- // Staggered plank seams, grain and countersunk nails.
- const wood=document.createElement("canvas");wood.width=1024;wood.height=1024
- const g=wood.getContext("2d")
- let seed=137
- function rand(){seed=seed*16807%2147483647;return seed/2147483647}
- for(let row=0;row<32;row++){
-  const y=row*32
-  g.fillStyle="hsl(27,42%,"+(32+rand()*12)+"%)";g.fillRect(0,y,1024,31)
-  for(let j=0;j<58;j++){
-   const x=rand()*1024,v=y+rand()*31
-   g.strokeStyle=j%2?"#381a103b":"#ffca7a2a";g.lineWidth=.55+rand()
-   g.beginPath();g.moveTo(x,v);g.quadraticCurveTo(x+rand()*155,v+rand()*6-3,x+rand()*270,v);g.stroke()
-  }
-  for(let x=rand()*170;x<1024;x+=167+rand()*140){
-   g.fillStyle="#2b170e";g.fillRect(x,y,2,32)
-   for(const d of [6,24])g.fillRect(x+5,y+d,3,3)
-  }
- }
- const woodMap=new T.CanvasTexture(wood);woodMap.colorSpace=T.SRGBColorSpace
- woodMap.anisotropy=4;woodMap.wrapS=woodMap.wrapT=T.RepeatWrapping
- woodMap.repeat.set(2.6,1)
+ const woodMap=marine.deck
  const surface=new T.MeshStandardMaterial({map:woodMap,bumpMap:woodMap,bumpScale:.023,roughness:.88})
  // Curved gunwales, broadside cannons, rigging and lanterns.
  const width=z=>5.1-.014*Math.min(z+2,0)**2
@@ -72,14 +54,27 @@ function makeGalleon(){
    for(const y of [.15,.46,1.1])beam(y===1.1?pine:oak,[x,y,z],[nx,y,z-2],.14)
    if(j%3===0){
     pole(iron,x,1.54,z,.19,.66,.19)
+    for(const cap of [1.27,1.81])pole(gold,x,cap,z,.24,.065,.24)
+    for(let j=0;j<5;j++)pole(iron,x+.21*Math.sin(j*1.257),1.54,z+.21*Math.cos(j*1.257),.017,.53,.017)
+    orb(iron,x,1.86,z,.21,.11,.21)
     pole(0xffd56b,x,1.54,z,.21,.49,.21).material.emissive.setHex(0xff941a)
    }
   }
   for(const z of [1,-4,-9]){
    const x=side*(width(z)-.84)
-   box(0x76251c,x,.46,z,1.4,.52,.88)
+   for(const y of [.33,.56])box(oak,x,y,z,1.48,.215,.88)
+   for(const sign of [-1,1]){
+    box(pine,x,.73,z+sign*.38,1.3,.22,.12)
+    for(const offset of [-.45,.45])orb(gold,x+offset,.72,z+sign*.45,.05,.05,.025)
+   }
    for(const d of [-.51,.51])for(const k of [-.45,.45])
+   {
     beam(iron,[x+k,.27,z+d-.09],[x+k,.27,z+d+.09],.26)
+    beam(oak,[x+k,.27,z+d-.1],[x+k,.27,z+d+.1],.22)
+    beam(gold,[x+k,.27,z+d-.12],[x+k,.27,z+d+.12],.072)
+   }
+   orb(iron,x-side,.82,z,.22,.31,.31)
+   orb(gold,x-side*1.23,.78,z,.11,.11,.11)
    beam(iron,[x-side,.82,z],[x+side*1.64,1.28,z],.31)
    for(const u of [-.65,.65,1.45])beam(gold,[x+side*u,1+.17*u,z],[x+side*(u+.08),1.014+.17*u,z],.335)
   }
@@ -113,16 +108,27 @@ function makeGalleon(){
  for(const u of [-31,31]){brush.beginPath();brush.arc(u,-28,19,0,7);brush.fill()}
  for(const u of [-22,0,22])brush.fillRect(u-3,37,6,30)
  const fabric=new T.CanvasTexture(cloth);fabric.colorSpace=T.SRGBColorSpace
+ function weave(){
+  brush.resetTransform();brush.globalCompositeOperation="multiply"
+  for(let i=0;i<3;i++)brush.drawImage(marine.cloth.image,i*342,0,342,384)
+  fabric.needsUpdate=true
+ }
+ if(marine.cloth.image)weave()
+ else marine.cloth.onUpdate=()=>{marine.cloth.onUpdate=null;weave()}
  const sailGeo=new T.PlaneGeometry(11.6,3.65,32,10),points=sailGeo.attributes.position
- const sail=new T.Mesh(sailGeo,new T.MeshLambertMaterial({map:fabric,side:T.DoubleSide}))
+ const sail=new T.Mesh(sailGeo,new T.MeshStandardMaterial({map:fabric,bumpMap:marine.cloth,bumpScale:.035,roughness:.94,side:T.DoubleSide}))
  sail.position.set(0,5.68,-11);scene.add(sail)
  // Batch fixed geometry once. Animated objects stay independent.
  for(const geometry of [cube,tube,sphere]){
   const objects=scene.children.filter(o=>o.geometry===geometry&&!o.material.emissive.getHex())
   if(!objects.length)continue
-  const batch=new T.InstancedMesh(geometry,new T.MeshStandardMaterial({roughness:.72}),objects.length)
-  objects.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);batch.setColorAt(i,o.material.color);scene.remove(o)})
-  batch.castShadow=true;batch.receiveShadow=true;scene.add(batch)
+  // Keep material properties while batching the repeated rails and cannon parts.
+  for(const material of new Set(objects.map(o=>o.material))){
+   const parts=objects.filter(o=>o.material===material)
+   const batch=new T.InstancedMesh(geometry,material,parts.length)
+   parts.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);scene.remove(o)})
+   batch.castShadow=true;batch.receiveShadow=true;scene.add(batch)
+  }
  }
  const fleet=buildFleet(scene)
  const strongbox=pirateChest(mesh,new T.Vector3(-2.87,.04,1.92),.28,true)
@@ -133,8 +139,11 @@ function makeGalleon(){
  for(let j=0;j<8;j++){
   const a=j*Math.PI/4,x=Math.cos(a),y=Math.sin(a)
   beam(pine,[0,0,0],[x*1.14,y*1.14,0],.045,wheel)
+  beam(gold,[x*.93,y*.93,0],[x*.99,y*.99,0],.072,wheel)
+  orb(pine,x*1.13,y*1.13,0,.071,.071,.071,wheel)
   orb(gold,x*.86,y*.86,.06,.055,.055,.055,wheel)
  }
+ mesh(new T.TorusGeometry(.855,.017,8,56),gold,0,0,.08,1,1,1,wheel)
  orb(gold,0,0,0,.22,.22,.12,wheel)
 function pirate(i){
   const root=new T.Group(),coat=[0x8e1b1d,0x184656,0x5b293f,0x215442,0x392533][i]
@@ -241,13 +250,13 @@ function pirate(i){
   surface.color.setHex(rival?0x99544b:0xffffff)
   strongbox.lid.rotation.x=rival?0:open?-1.9:-.69
   strongbox.hoard.visible=!rival&&!!(s.cash||s.seaGems||Object.keys(s.jewels||{}).length)
-  strongbox.hoard.scale.y=.87
+  strongbox.hoard.scale.y=open?1:.96
   strongbox.syncLoot()
   for(let i=0;i<points.count;i++){
    const x=points.getX(i),y=points.getY(i)
    points.setZ(i,(1.84-y)*(.21+.08*Math.sin(t*2+x*1.3))+.47*Math.cos(x*.62))
   }
-  points.needsUpdate=true
+  points.needsUpdate=true;sailGeo.computeVertexNormals()
   crew.forEach(({root,legs,arms,hand,flame},i)=>{
    const p=raid?.enemies[i]
    root.visible=!!p&&p.hp>0&&p.delay<=0
