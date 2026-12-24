@@ -6,6 +6,7 @@ function startFlatDive(){
  $("dive").append(canvas)
  const events=new AbortController(),opts={signal:events.signal},held=new Set()
  const sub=s.boat===submarineId,ids=reefSpecies(s.place)
+ const [water,deep,tint]=diveColors[s.place]
  const targets=ids.map((id,i)=>({id,depth:4+i*39/Math.max(1,ids.length-1),lane:i}))
  for(let i=0;i<3;i++)targets.push({id:null,depth:46,lane:i})
  const chests=Array.from({length:[3,9].includes(s.place)?4:3},()=>{
@@ -109,8 +110,9 @@ function startFlatDive(){
   const center=h*(.5+look)
   y=clamp(y,0,h)
   const bg=p.createLinearGradient(0,0,0,h)
-  bg.addColorStop(0,"hsl(188 80% "+(42-depth*.65)+"%)");bg.addColorStop(1,"#021635")
+  bg.addColorStop(0,tint);bg.addColorStop(.28,water);bg.addColorStop(1,deep)
   p.fillStyle=bg;p.fillRect(0,0,w,h)
+  p.globalAlpha=.86*depth/waterDepth;p.fillStyle=deep;p.fillRect(0,0,w,h);p.globalAlpha=1
   const glow=p.createRadialGradient(x,y,0,x,y,sub?280:160)
   glow.addColorStop(0,sub?"#adffff66":"#adffff33");glow.addColorStop(1,"#adffff00")
   p.fillStyle=glow;p.fillRect(0,0,w,h)
@@ -119,7 +121,7 @@ function startFlatDive(){
    p.beginPath();p.arc((i*173)%w+6*Math.sin(t+i),h-(i*79+t*26+depth*k-look*h)%h,1+i%4,0,Math.PI*2);p.stroke()
   }
   const floor=center+(waterDepth-depth)*k
-  p.fillStyle="#135064";p.fillRect(0,floor,w,h)
+  p.fillStyle=water;p.fillRect(0,floor,w,h)
   chests.forEach((c,i)=>{
    const left=w*(i+.5)/chests.length-21
    p.fillStyle=c.opened?"#402d29":"#b56022";p.fillRect(left,floor-29,42,29)

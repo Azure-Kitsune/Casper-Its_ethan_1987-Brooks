@@ -167,7 +167,7 @@ function startDive(){
  }
  const {bubbles,obstacles,plankton,chests,moveDiver}=buildHabitat(s.place,world,mesh,ball)
  const inSub=s.boat===submarineId
- const shallow=world.background.clone(),deep=new THREE.Color(0x031726)
+ const shallow=world.background.clone(),deep=new THREE.Color(diveColors[s.place][1])
  const lamp=new THREE.SpotLight(0xc9efff,65,18,.69,.84,1.65)
  lamp.target.position.set(0,0,-1)
  camera.add(lamp,lamp.target);world.add(camera)

@@ -8,11 +8,10 @@ function reefSpecies(place){
 const seaLevel=5,waterDepth=50,seaFloor=seaLevel-waterDepth
 function buildHabitat(place,world,mesh,ball){
  const [stone,sand,leaf]=world3D.palettes[place]
- const water=[0x186877,0x087e91,0x39779e,0x186977,0x0a96a1,0x42847b,0x39384b,
-  0x357fa3,0x225958,0x12394a,0x315163,0x755292,0x188aba][place]
+ const [water,,surfaceTint]=diveColors[place]
  world.background=new THREE.Color(water)
  world.background.multiplyScalar(.72)
- world.fog=new THREE.FogExp2(world.background,.074)
+ world.fog=new THREE.FogExp2(world.background,.056)
  let seed=721+place
  function random(){seed=seed*16807%2147483647;return seed/2147483647}
  const rock=new THREE.IcosahedronGeometry(1,1)
@@ -90,9 +89,10 @@ function buildHabitat(place,world,mesh,ball){
    if(j%2===0)mesh(rock,sand,j*5,seaLevel-level-2,z+2,3,.38,2.6)
   }
  }
- const ceiling=mesh(new THREE.PlaneGeometry(80,80),0x83dae6,0,seaLevel,0,1,1,1)
+ diveLandmarks(place,world,collisions)
+ const ceiling=mesh(new THREE.PlaneGeometry(80,80),surfaceTint,0,seaLevel,0,1,1,1)
  ceiling.rotation.x=Math.PI/2
- ceiling.material.emissive.setHex(0x326580)
+ ceiling.material.emissive.set(surfaceTint).multiplyScalar(.28)
  const bubbles=[]
  for(let i=0;i<100;i++)bubbles.push(mesh(ball,0xabffff,random()*32-16,seaFloor+random()*waterDepth,random()*30-22,.025,.025,.025))
  const drift=new Float32Array(15000)
@@ -116,4 +116,99 @@ function buildHabitat(place,world,mesh,ball){
  ceiling.onBeforeRender=bed.onBeforeRender
  for(const obj of world.children)if(obj.geometry===rock)collisions.addRock(obj)
  return {bubbles,obstacles,plankton,chests,moveDiver:collisions.move}
+}
+
+// Shallows, depths and surface light in port order.
+const diveColors=[
+ ['#237e78','#052824','#9bf6bf'], ['#168aa0','#10234c','#ffbc87'],
+ ['#569ace','#0b2347','#c2e9ff'], ['#256779','#091c30','#ffcf87'],
+ ['#059fac','#032944','#87ffec'], ['#488e78','#16302c','#ffe496'],
+ ['#593c56','#210d22','#ff8960'], ['#328bbc','#062142','#9cfaff'],
+ ['#255955','#071e2b','#acbcff'], ['#173d50','#0a1023','#59ffcf'],
+ ['#416574','#101c29','#e2fdda'], ['#9658ad','#310f4a','#ffbddd'],
+ ['#168fce','#05265b','#bfffff']
+]
+
+// Batch the scenery along the island wall by shape, keeping the central swim path open.
+function diveLandmarks(place,world,collisions){
+ const batches=new Map(),part=new THREE.Object3D()
+ function piece(kind,color,x,y,z,w,h,d,angle=0){
+  part.position.set(x,y,z)
+  part.rotation.z=angle
+  part.scale.set(w,h,d)
+  part.updateMatrix()
+  if(!batches.has(kind))batches.set(kind,[])
+  batches.get(kind).push([part.matrix.clone(),color])
+  if(kind==='beam')collisions.add(part.matrix,false)
+ }
+ for(let row=0;row<6;row++)for(let side=-1;side<=1;side+=2){
+  const x=side*(6+1.6*Math.sin(row*4+side)),y=1-row*7,z=-13.6+Math.sin(row+side)
+  const beam=(c,a,b,w,h,r=0)=>piece('beam',c,x+a,y+b,z,w,h,.48,r)
+  const orb=(c,a,b,r)=>piece('orb',c,x+a,y+b,z+.25,r,r,r)
+  switch(place){
+   case 0: // Waving kelp fronds
+    for(let j=-3;j<=3;j++)for(let k=0;k<6;k++){
+     const a=j*.49+.43*Math.sin(k+j),b=k*.97-3
+     piece('orb',j%2?0x669339:0x99be52,x+a,y+b,z,.24,1,.09,.42*Math.cos(k+j))
+    }
+    break
+   case 1: case 4: // Branching coral and broad table coral
+    for(let j=-3;j<=3;j++){
+     const a=j*.52,h=3.8-Math.abs(j)*.6
+     piece('orb',place===1?0xff7459:0xf4b156,x+a,y-2,z,.22,h*.69,.21,-j*.22)
+     if(place===4)piece('orb',0xff9778,x+a*1.45,y-2+h*.55,z,1,.22,1)
+     else for(let k=-1;k<=1;k+=2)piece('orb',0xffad81,x+a*1.6+k*.24,y-2+h*.54,z,.13,.68,.14,-k*.55)
+    }
+    break
+   case 2: case 7:
+    for(let j=-2;j<=2;j++)piece('spire',j%2?0x85dfff:0xe0ffff,x+j,y,z,1.5,4+3*Math.abs(Math.cos(j+row)),1.7,place===2?j*.17:Math.PI+j*.08)
+    break
+   case 3: case 9: // Harbor pilings and broken masts
+    beam(0x543421,0,0,.65,8,place===3?0:side*.42)
+    beam(0xab7448,0,1,5,.36,place===3?0:side*.42)
+    if(place===3)beam(0x795133,0,0,.38,6,side*.67)
+    else for(let j=-2;j<=2;j++)orb(0x76ffcd,j*.84,1+j*side*.38,.15)
+    break
+   case 5:
+    for(let j=0;j<5;j++)beam(j%2?0xe6ac68:0xc47c47,0,j*1.4-3,6-j*.77,1.46,.045*side)
+    break
+   case 6:
+    for(let j=-2;j<=2;j++){
+     const h=4+2*Math.sin(row+j)
+     beam(0x302535,j,-3+h/2,1,h)
+     beam(0xff581a,j,h-3,1,.18)
+    }
+    break
+   case 8:
+    for(let j=-2;j<=2;j++)beam(0x513d30,j*.65,-.5,.36,5,j*.31)
+    beam(0x47362b,0,3,1,3)
+    break
+   case 10:
+    for(const a of [-2,2])beam(0x435962,a,0,.18,7)
+    for(let k=-3;k<=3;k+=2){
+     beam(0xa3b4ad,0,k,4.2,.16)
+     for(let j=-2;j<=2;j++)beam([0xfd9843,0x44bfa2,0xd74347][(j+row+2)%3],j*.7,k+.56,.56,.93)
+    }
+    break
+   case 11:
+    beam(0xfff5db,0,-2,.3,4)
+    orb(0xff538d,0,1,2)
+    for(let j=0;j<22;j++){
+     const r=.08*j
+     piece('orb',0xffead7,x+r*Math.cos(j*.47),y+1+r*Math.sin(j*.47),z+.25+Math.sqrt(4-r*r),.29,.29,.29)
+    }
+    break
+   case 12:
+    beam(0x66dfff,0,-1,2,4)
+    beam(0xc4ffff,0,-1,2.04,1.3)
+    beam(0x2872df,0,1.4,.84,.8)
+    for(let j=0;j<8;j++)orb(0xafffff,Math.sin(j)*.55,2+j*.42,.09+j*.024)
+  }
+ }
+ for(const [kind,items] of batches){
+  const geometry=kind==='beam'?new THREE.BoxGeometry():kind==='spire'?new THREE.ConeGeometry(.5,1,5):new THREE.IcosahedronGeometry(1,1)
+  const group=new THREE.InstancedMesh(geometry,new THREE.MeshLambertMaterial(),items.length)
+  items.forEach(([matrix,color],i)=>{group.setMatrixAt(i,matrix);group.setColorAt(i,new THREE.Color(color))})
+  world.add(group)
+ }
 }
