@@ -29,13 +29,14 @@
   </style>
 </head>
 <body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html?v=199"></iframe>
+  <iframe title="Play Ficsh" src="Ficsh/index.html?v=200"></iframe>
   <nav aria-label="Fishing tools">
     <button id="openCollection" aria-haspopup="dialog">Fish collection · 163</button>
   </nav>
   <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <header><strong id="settingsTitle">Settings</strong><button id="resume" aria-label="Close settings">×</button></header>
+    <button id="roomSettings" aria-haspopup="dialog">Host a game</button>
     <button id="fishMarket" aria-haspopup="dialog">Fish Market</button>
     <button id="equipment">Boats &amp; hooks</button>
     <button id="missingHere">Missing fish here</button>
@@ -80,6 +81,11 @@
       })
     }
     const settings = document.querySelector('#settings')
+    const roomSettings=document.querySelector('#roomSettings')
+    roomSettings.onclick=()=>{
+      settings.close()
+      game.contentWindow.postMessage({type:'room-settings'},location.protocol==='file:'?'*':location.origin)
+    }
     document.querySelector('#gear').onclick = () => settings.showModal()
     document.querySelector('#resume').onclick = () => settings.close()
     document.querySelector('#fishMarket').onclick = () => {
@@ -96,6 +102,10 @@
       game.contentWindow.postMessage({type:'ficsh-leave'}, '*')
     }
     window.addEventListener('message', event => {
+      if(event.source===game.contentWindow&&event.data?.type==='room-status'){
+        const {code,count,host}=event.data
+        roomSettings.textContent=code?(host?'Host':'Room')+' · '+code+' · '+count+'/4':'Host a game'
+      }
       if (event.source === game.contentWindow && event.data?.type === 'ficsh-play') {
         document.body.classList.toggle('playing', event.data.active)
       }
