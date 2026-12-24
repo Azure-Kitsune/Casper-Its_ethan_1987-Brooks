@@ -22,6 +22,7 @@ function startFlatDive(){
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
  const scale=()=>Math.max(16,innerHeight/16)
  equipDiveGuns(events.signal)
+ const climbing=diveClimb(events.signal,held)
  const focus=(dx=0,dy=0)=>targets.find(o=>Math.hypot((o.x-x-dx)/o.rx,(o.y-y-dy)/o.ry)<=1)
  let cooldown=0
  function fire(){
@@ -99,7 +100,7 @@ function startFlatDive(){
   const w=innerWidth,h=innerHeight,k=scale()
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   const down=held.has("KeyS")||held.has("ShiftLeft")||held.has("ShiftRight")
-  const up=held.has("KeyW")||held.has("KeyE")
+  const up=climbing()||held.has("KeyW")
   depth=clamp(depth+(down-up)*dt*(sub?7.5:4.5),1,48)
   x=clamp(x+dt*300*((held.has("ArrowRight")||held.has("KeyD"))-(held.has("ArrowLeft")||held.has("KeyA"))),0,w)
   y=clamp(y+dt*300*(held.has("ArrowDown")-held.has("ArrowUp")),0,h)

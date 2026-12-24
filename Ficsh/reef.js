@@ -35,6 +35,30 @@ window.addEventListener("keydown",e=>{
 $("submerge").onclick=()=>{if(!mode)$("scuba").click()}
 
 let reefRenderer
+function diveClimb(signal,held){
+ const button=$("climb"),opts={signal}
+ let pointer=null
+ function release(){
+  pointer=null
+  button.classList.remove("climbing")
+ }
+ button.addEventListener("pointerdown",e=>{
+  if(pointer!==null||e.button!==0)return
+  e.preventDefault()
+  button.setPointerCapture(e.pointerId)
+  pointer=e.pointerId
+ },opts)
+ for(const type of ["pointerup","pointercancel","lostpointercapture"]){
+  button.addEventListener(type,e=>{if(e.pointerId===pointer)release()},opts)
+ }
+ window.addEventListener("blur",release,opts)
+ signal.addEventListener("abort",release,{once:true})
+ return ()=>{
+  const active=pointer!==null||held.has("KeyE")
+  button.classList.toggle("climbing",active)
+  return active
+ }
+}
 function diveMouse(canvas,signal,move){
  const locked=()=>document.pointerLockElement===canvas
  const opts={signal}
@@ -140,7 +164,7 @@ function startDive(){
   obj.scale.set(w,h,d);obj.position.set(x,y,z);parent.add(obj)
   return obj
  }
- const {bubbles,obstacles,plankton,chests}=buildHabitat(s.place,world,mesh,ball)
+ const {bubbles,obstacles,plankton,chests,moveDiver}=buildHabitat(s.place,world,mesh,ball)
  const inSub=s.boat===submarineId
  const shallow=world.background.clone(),deep=new THREE.Color(0x031726)
  const lamp=new THREE.SpotLight(0xc9efff,65,18,.69,.84,1.65)
@@ -166,6 +190,7 @@ function startDive(){
  let previousTime=0,heading=0
  let yaw=0,pitch=0,touch=null,shot=-Infinity,message=""
  const ray=new THREE.Raycaster(),start=performance.now(),events=new AbortController()
+ const climbing=diveClimb(events.signal,held)
  const mouse=diveMouse(hud,events.signal,(dx,dy)=>{
   heading-=dx*.0025
   pitch=THREE.MathUtils.clamp(pitch-dy*.0025,-1.5,1.5)
@@ -273,12 +298,9 @@ function startDive(){
   const side=held.has("KeyD")-held.has("KeyA"),forward=held.has("KeyW")-held.has("KeyS")
   wish.set(0,0,-forward).applyQuaternion(camera.quaternion)
   wish.x+=side*Math.cos(yaw+heading);wish.z-=side*Math.sin(yaw+heading)
-  wish.y+=held.has("KeyE")-(held.has("ShiftLeft")||held.has("ShiftRight"))
+  wish.y+=climbing()-(held.has("ShiftLeft")||held.has("ShiftRight"))
   velocity.lerp(wish.clampLength(0,1).multiplyScalar(inSub?7.5:4.5),1-Math.exp(-6*dt))
-  diver.addScaledVector(velocity,dt)
-  diver.x=THREE.MathUtils.clamp(diver.x,-13,13)
-  diver.z=THREE.MathUtils.clamp(diver.z,-18,7)
-  diver.y=THREE.MathUtils.clamp(diver.y,seaFloor+1.35,seaLevel-1.4)
+  moveDiver(diver,velocity,dt,inSub ? .65 : .34)
   camera.position.copy(diver)
   camera.position.y=Math.min(3.7,diver.y+3.6*Math.exp(-t*2)+.065*Math.sin(t*2))
   const depth=seaLevel-camera.position.y

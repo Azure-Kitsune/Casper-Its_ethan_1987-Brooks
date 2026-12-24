@@ -5,12 +5,19 @@ function wreckField(world,place,random){
  const hoop=new THREE.TorusGeometry(.5,.055,6,20),shell=new THREE.IcosahedronGeometry(.5,0)
  const iron=0x633f30,brass=0xad874e,wood=0x775340
  const obstacles=[],holds=[]
+ const collisions=wreckCollisions()
+ world.updateWorldMatrix(true,false)
  let base=new THREE.Object3D()
  function part(shape,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
   pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(rx,ry,rz)
   pose.updateMatrix()
   if(!batches.has(shape))batches.set(shape,[])
-  batches.get(shape).push([new THREE.Matrix4().multiplyMatrices(base.matrix,pose.matrix),
+  const transform=new THREE.Matrix4().multiplyMatrices(base.matrix,pose.matrix)
+  // Leave cloth and loose rigging passable.
+  if((shape===box&&color!==0xb3a983)||(shape===post&&color!==0x39372c)){
+   collisions.add(new THREE.Matrix4().multiplyMatrices(world.matrixWorld,transform),shape===post)
+  }
+  batches.get(shape).push([transform,
    new THREE.Color(color).multiplyScalar(.65+random()*.55)])
  }
  function beam(a,b,r,color=wood){
@@ -96,5 +103,62 @@ function wreckField(world,place,random){
   world.add(batch)
   if(shape===box||shape===post)obstacles.push(batch)
  }
- return {obstacles,holds}
+ return {obstacles,holds,moveDiver:collisions.move}
+}
+
+// A sphere against each individual plank or post leaves gaps in the hull open.
+function wreckCollisions(){
+ const solids=[]
+ const local=new THREE.Vector3(),nearest=new THREE.Vector3(),last=new THREE.Vector3()
+ let highest=-Infinity
+ function add(matrix,round){
+  const center=new THREE.Vector3().setFromMatrixPosition(matrix)
+  const half=new THREE.Vector3().setFromMatrixScale(matrix).multiplyScalar(.5)
+  const rotation=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(matrix))
+  const reach=half.length()
+  highest=Math.max(highest,center.y+reach)
+  solids.push({center,half,rotation,inverse:rotation.clone().invert(),reach,round})
+ }
+ function move(position,velocity,dt,radius){
+  // Short steps prevent a fast submarine from crossing thin boards.
+  const steps=Math.max(1,Math.ceil(velocity.length()*dt/(radius*.45)))
+  for(let step=0;step<steps;step++){
+   last.copy(position)
+   position.addScaledVector(velocity,dt/steps)
+   for(let pass=0;pass<5;pass++){
+    position.x=THREE.MathUtils.clamp(position.x,-13,13)
+    position.z=THREE.MathUtils.clamp(position.z,-18,7)
+    position.y=THREE.MathUtils.clamp(position.y,seaFloor+1.35,seaLevel-1.4)
+    if(position.y>highest+radius)break
+    let touched=false
+    for(const part of solids){
+     const {center,half,rotation,inverse,reach,round}=part
+     if(position.distanceToSquared(center)>(reach+radius)**2)continue
+     local.copy(position).sub(center).applyQuaternion(inverse)
+     nearest.copy(local)
+     nearest.y=THREE.MathUtils.clamp(local.y,-half.y,half.y)
+     if(round){
+      const scale=half.x/Math.max(half.x,Math.hypot(local.x,local.z))
+      nearest.x*=scale;nearest.z*=scale
+     }else{
+      nearest.x=THREE.MathUtils.clamp(local.x,-half.x,half.x)
+      nearest.z=THREE.MathUtils.clamp(local.z,-half.z,half.z)
+     }
+     const distance=local.sub(nearest).length()
+     if(distance>=radius)continue
+     // Back out of tight corners instead of pushing through a second wall.
+     if(distance<1e-7||pass===4){
+      position.copy(last);velocity.set(0,0,0)
+      return
+     }
+     const normal=local.multiplyScalar(1/distance).applyQuaternion(rotation)
+     position.addScaledVector(normal,radius-distance+.0001)
+     velocity.addScaledVector(normal,-Math.min(0,velocity.dot(normal)))
+     touched=true
+    }
+    if(!touched)break
+   }
+  }
+ }
+ return {add,move}
 }

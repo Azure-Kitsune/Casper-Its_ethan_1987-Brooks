@@ -71,6 +71,9 @@ small{display:block;color:#9be3eb;margin:18px 0 8px}
 #jewels{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;padding:10px 0}
 #openChest{position:absolute;z-index:2;bottom:29%;left:50%;transform:translateX(-50%);white-space:nowrap}
 #surface{bottom:16px}
+#climb{position:absolute;right:12px;bottom:16px;z-index:3;width:106px;padding:12px 4px;background:#07485c;color:#bdfff5;border:2px solid #62ddd0;font:bold 15px system-ui;touch-action:none;user-select:none}
+#climb:active,#climb.climbing{background:#79f3df;color:#062434}
+@media(max-width:540px){#dive #diveGun{max-width:calc(100vw - 242px);padding:9px 3px;font-size:13px}}
 #diveGun{position:absolute;z-index:3;bottom:16px;left:116px;width:fit-content;max-width:min(310px,calc(100vw - 130px));background:#042438;color:white;border:2px solid;border-radius:12px;padding:9px;font-weight:bold}
 #music{top:6px;height:32px;z-index:4;}body:has(#dive:not([hidden])) #music{z-index:31;}#music{padding:7px;font-size:14px}
 #dive canvas{animation:descend 1.4s ease-out}
@@ -191,7 +194,8 @@ body:not(.aboard) #troll,.casting #troll{display:none}
  <figcaption><strong id="caughtName"></strong><span id="caughtInfo"></span></figcaption>
 </figure>
 <button id="music" title="Toggle music (M)" aria-keyshortcuts="M">&#9835; Music on</button>
-<div id="dive" hidden><div id="air"></div><div id="diveCatch" role="status"></div><button hidden class="gold" id="openChest">F &middot; Open treasure chest</button><button id="surface">Surface</button></div>
+<div id="dive" hidden><div id="air"></div><div id="diveCatch" role="status"></div><button hidden class="gold" id="openChest">F &middot; Open treasure chest</button><button id="surface">Surface</button>
+<button id="climb" aria-keyshortcuts="E" title="Hold to swim upward without leaving the dive">↑ Climb · E</button></div>
 <main>
 <h1>Ficsh</h1>
 <button id="start" class="gold">Start Ficshing Adventure</button>
@@ -771,10 +775,10 @@ $("scuba").onclick=()=>{
 <script src="swimmers.js?v=184"></script>
 <script src="textures/marine.js"></script>
 <script src="treasure.js?v=201"></script>
-<script src="wrecks.js?v=3"></script>
-<script src="habitat.js?v=175"></script>
-<script src="reef2d.js?v=212"></script>
-<script src="reef.js?v=212"></script>
+<script src="wrecks.js?v=213"></script>
+<script src="habitat.js?v=213"></script>
+<script src="reef2d.js?v=214"></script>
+<script src="reef.js?v=214"></script>
 <script src="fleet.js?v=201"></script>
 <script src="textures/pirate-sail.js"></script>
 <script src="galleon.js?v=209"></script>
