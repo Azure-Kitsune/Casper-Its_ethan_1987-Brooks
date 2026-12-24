@@ -281,8 +281,12 @@ function render(now,sorted){
  const player=shipDefense.player
  const t=now/1000,b=boat,c=w/2,heading=b.a-(player?.yaw||0)
  const f=player?h/(2*Math.tan(deckFov(w/h)*Math.PI/360)):Math.min(w*.78,h)
- const y=player?h/2+f*Math.tan(player.pitch):(.35+b.pitch)*h+3*Math.sin(t*2)
+ // Keep the float below the horizon even if the helm was tilted toward the sky.
+ const fishing=!player&&(mode==="waiting"||mode==="cast"||!!lifting)
+ const horizon=fishing ? .28 : .35+b.pitch
+ const y=player?h/2+f*Math.tan(player.pitch):horizon*h+3*Math.sin(t*2)
  const light=drawSea(now,y,heading)
+ light.fromBow=fishing
  const cos=Math.cos(heading),sin=Math.sin(heading)
  // Project wave crests from fixed points on the water into the helm view.
  for(let i=0;i<700;i++){
@@ -385,7 +389,7 @@ function render(now,sorted){
  label(Math.round(Math.abs(b.v)*3.6)+" km/h",w-100,54,14)
  ctx.restore()
 
- if((mode==="cast"||mode==="waiting"||lifting)&&world3D?.paint(now,null,y,f)){
+ if(fishing&&world3D?.paint(now,null,y,f)){
   if(lifting)liftFish(now,world3D.tip.x,world3D.tip.y)
  }else drawRod(now)
 }

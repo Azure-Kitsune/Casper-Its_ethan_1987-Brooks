@@ -131,6 +131,12 @@ button:disabled{opacity:.6;cursor:default}
 .aboard p{min-height:0;margin:0 0 6px;font-size:14px;text-align:center}
 .aboard button{padding:8px;font-size:14px;touch-action:none;user-select:none}
 .aboard.casting #action{width:55%}
+@media(max-height:540px){
+ .aboard.casting section{padding:5px 12px}
+ .aboard.casting section button{padding:5px;font-size:13px}
+ .aboard.casting #track{margin:5px 0}
+ .aboard.casting #stopFishing{margin-top:6px}
+}
 #shake{width:42%}
 #stopFishing{width:100%;margin-top:12px;background:#512738;color:#ffd8d5;border-color:#b75c68}
 #helm{display:flex;gap:5px;margin-bottom:7px}
@@ -769,7 +775,7 @@ $("scuba").onclick=()=>{
 <script src="island3d.js?v=211"></script>
 <script src="peerjs-1.5.5/dist/peerjs.min.js"></script>
 <script src="crew.js?v=207"></script>
-<script src="voyage.js?v=218"></script>
+<script src="voyage.js?v=219"></script>
 <script src="titles.js?v=199"></script>
 <script src="profiles.js?v=192"></script>
 <script src="swimmers.js?v=184"></script>
@@ -781,7 +787,7 @@ $("scuba").onclick=()=>{
 <script src="reef.js?v=218"></script>
 <script src="fleet.js?v=201"></script>
 <script src="textures/pirate-sail.js"></script>
-<script src="galleon.js?v=209"></script>
+<script src="galleon.js?v=219"></script>
 <script src="deck.js?v=198"></script>
 <script src="boarding.js?v=203"></script>
 <script>
