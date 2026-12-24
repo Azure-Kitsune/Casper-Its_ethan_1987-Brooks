@@ -342,7 +342,7 @@ function render(now,sorted){
    if(p.i!==cursedShip&&d<420)drawPier(f,y,3,(u,v)=>[(d-v)*Math.sin(angle)+u*Math.cos(angle),(d-v)*Math.cos(angle)-u*Math.sin(angle)],d>180)
   }
  }
- const cockpit=s.boat===submarineId&&!player
+ const cockpit=s.boat===submarineId&&!player&&!fishing
  finishLight(light,cockpit)
  const renderedFleet=s.boat!==submarineId&&shipDefense.paint(t,light)
  crew.paintBoats(heading,f,y,renderedFleet)
