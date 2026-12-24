@@ -34,8 +34,9 @@
   </style>
 </head>
 <body>
-  <iframe title="Play Ficsh" src="Ficsh/index.html?v=204"></iframe>
+  <iframe title="Play Ficsh" src="Ficsh/index.html?v=205"></iframe>
   <nav aria-label="Fishing tools">
+    <button id="openAdmin" hidden class="adminShortcut" aria-haspopup="dialog" aria-keyshortcuts="F8">Admin</button>
     <button id="openCollection" aria-haspopup="dialog">Fish collection · 163</button>
   </nav>
   <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
@@ -67,7 +68,20 @@
   <script>
     const game = document.querySelector('body > iframe')
     if(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
+      const adminButton=document.querySelector('#openAdmin')
+      adminButton.hidden=false
+      adminButton.onclick=openAdmin
+      let adminReady=false, pendingAdmin=location.hash==='#admin'
+      game.addEventListener('load',()=>{
+        adminReady=true
+        if(pendingAdmin)openAdmin()
+      })
+      window.addEventListener('hashchange',()=>{
+        if(location.hash==='#admin')openAdmin()
+      })
       function openAdmin(){
+        if(!adminReady){pendingAdmin=true;return}
+        pendingAdmin=false
         for(const open of document.querySelectorAll('dialog[open]'))open.close()
         game.contentWindow.postMessage({type:'ficsh-admin'},location.protocol==='file:'?'*':location.origin)
       }
