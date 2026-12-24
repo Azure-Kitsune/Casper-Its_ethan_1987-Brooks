@@ -81,12 +81,23 @@ dialog::backdrop{background:#001126cc}
 #marketStatus{min-height:1.5em;margin:10px 0;color:#95ffe0}
 #market .row{margin:14px 0 6px}
 dialog select{width:100%}
-#items img{width:68px;height:52px;object-fit:contain}
+#store{width:min(620px,96vw)}
+#items .preview{flex:none;width:112px;min-width:0;padding:6px;cursor:zoom-in;background:radial-gradient(circle,#285776,#0d2a46);border-radius:16px}
+.shopArt{display:block;width:100%;aspect-ratio:1;background-repeat:no-repeat}
+#largeArt{width:min(100%,64dvh);margin:auto}
+#scuba{display:flex;align-items:center;justify-content:center;gap:6px}
+#scuba::before{content:"";width:38px;flex:none;aspect-ratio:1;background:url(shop/boats.png) 50% 100% / 300% 300% no-repeat}
 #items article div{flex:1}
 #items .odds{color:#ffda78;font-weight:700}
 #items article.equipped{border-bottom:2px solid #7ef6ce}
-#items article.equipped button{opacity:1;color:#86f6cb}
-@media(max-width:460px){#items article{gap:6px;font-size:14px}#items img{width:36px}#items button{min-width:74px;padding:9px}}
+#items article.equipped button:disabled{opacity:1;color:#86f6cb}
+@media(max-width:520px){
+ #store{padding:14px}
+ #items article{display:grid;grid-template-columns:30% minmax(0,1fr);gap:8px 14px;font-size:14px}
+ #items .preview{width:100%;grid-row:1/3;padding:3px}
+ #items article button:last-child{grid-column:2;padding:8px}
+ #scuba::before{width:28px}
+}
 
 article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #ffffff24}
 article small{margin:5px 0;font-weight:400}
@@ -193,6 +204,10 @@ body:not(.aboard) #troll,.casting #troll{display:none}
 <div class="bulk"><button id="selectAllFish">Select all</button></div>
 <div id="marketList"></div>
 <div class="row"><button id="discard">Discard garbage</button><button id="sellSelected" class="gold" disabled>Sell selected</button></div>
+</dialog>
+<dialog id="gearPreview" aria-labelledby="previewTitle">
+<header><strong id="previewTitle"></strong><button id="closePreview" aria-label="Close preview">×</button></header>
+<div class="shopArt" id="largeArt"></div>
 </dialog>
 <dialog id="store" aria-label="Island outfitter">
 <header><span id="balance"></span><button id="close" aria-label="Close shop">×</button></header>
@@ -323,6 +338,16 @@ function fullKitsuneSet(){
 function pirateImmunity(){
  return titlePower.invincible||fullKitsuneSet()
 }
+// Shop sheets have three columns, with items in the same order as the catalog.
+function shopArt(element,key,index){
+ const sheet=key==="bait"&&index>=6?"lures":{level:"rods",boat:"boats",hook:"hooks",bait:"bait"}[key]
+ const cell=sheet==="lures"?index-6:index
+ const rows=sheet==="boats"?3:2
+ element.style.backgroundImage="url(shop/"+sheet+".png)"
+ element.style.backgroundSize="300% "+rows*100+"%"
+ element.style.backgroundPosition=cell%3*50+"% "+Math.floor(cell/3)*100/(rows-1)+"%"
+}
+$("closePreview").onclick=()=>$("gearPreview").close()
 function shop(){
  const key=$("category").value
  $("balance").textContent="Outfitter • "+s.cash+" coins"
@@ -341,12 +366,22 @@ function shop(){
   const details=unlimited?"Unlimited with Kitsune Emperor • "+desc.replace(/^5 casts • /,""):desc+(bait&&i?" • "+s.stock[i]+" left":"")
   card.innerHTML="<div>"+name+"<small>"+details+"</small></div>"
   button.textContent=owned?(s[key]===i?"Equipped":"Equip"):"Buy • "+cost
+  const preview=document.createElement("button")
+  preview.className="preview"
+  preview.title="Enlarge "+name
+  preview.setAttribute("aria-label",preview.title)
+  preview.setAttribute("aria-haspopup","dialog")
+  const art=document.createElement("span")
+  art.className="shopArt"
+  shopArt(art,key,i)
+  preview.append(art)
+  preview.onclick=()=>{
+   $("previewTitle").textContent=name
+   shopArt($("largeArt"),key,i)
+   $("gearPreview").showModal()
+  }
+  card.prepend(preview)
   if(gear){
-   const img=new Image()
-   img.alt=""
-   img.src=key==="hook"?"../fish/hook.svg":i===submarineId?"submarine.svg":"galleon.svg"
-   img.style.filter=catalog[key][i][3]?.filter||"none"
-   card.prepend(img)
    const info=document.createElement("small")
    info.className="odds"
    info.textContent=(owned?"Unlocked":"Locked")+" · "+trophyChance({...s,[key]:i})+"% with this "+key
