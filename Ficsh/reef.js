@@ -256,7 +256,7 @@ function startDive(){
  },opts)
  hud.addEventListener("pointercancel",()=>{touch=null},opts)
  window.addEventListener("keydown",e=>{
-  if(["KeyW","KeyA","KeyS","KeyD","KeyE","ShiftLeft","ShiftRight","ArrowLeft","ArrowRight"].includes(e.code)){
+  if(["KeyW","KeyA","KeyS","KeyD","KeyE","ShiftLeft","ShiftRight","ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.code)){
    e.preventDefault();held.add(e.code)
   }
   if(e.code==="Space"){
@@ -291,6 +291,7 @@ function startDive(){
   const dt=Math.min(.08,t-previousTime)
   previousTime=t
   heading+=(held.has("ArrowLeft")-held.has("ArrowRight"))*dt*1.9
+  pitch=THREE.MathUtils.clamp(pitch+(held.has("ArrowUp")-held.has("ArrowDown"))*dt*1.9,-limit,limit)
   camera.rotation.set(pitch,heading,0,"YXZ")
   const side=held.has("KeyD")-held.has("KeyA"),forward=held.has("KeyW")-held.has("KeyS")
   wish.set(0,0,-forward).applyQuaternion(camera.quaternion)
@@ -382,7 +383,7 @@ function startDive(){
   const focus=target(),tint=focus?"#ffe14d":"white"
   pen.beginPath();pen.arc(x,y,16,0,Math.PI*2);pen.strokeStyle=tint;pen.lineWidth=2;pen.stroke()
   line(x-24,y,x+24,y,tint,2);line(x,y-24,x,y+24,tint,2)
-  const info=focus?(focus.userData.id===null?"Gem":fish[focus.userData.id].name)+" | X to fire":(t<9?"Mouse look | WASD swim | E up | Shift down | Click to fire | Space surface":"X fire | Space surface")
+  const info=focus?(focus.userData.id===null?"Gem":fish[focus.userData.id].name)+" | X to fire":(t<9?"Mouse or arrows to look | WASD swim | E up | Shift down | Click to fire | Space surface":"X fire | Space surface")
   $("air").textContent=ports[s.place]+" | "+depth.toFixed(1)+" m | Air "+Math.floor(air/60)+":"+String(air%60).padStart(2,"0")+" | "+counts()+" | "+(age<1150?message:info)+mouse.hint()
   frame=requestAnimationFrame(animate)
  }
